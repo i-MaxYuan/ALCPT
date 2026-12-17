@@ -1,3 +1,8 @@
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponseBadRequest
+from django.views.decorators.http import require_POST
+from django.db.models import Q
+from django.db import transaction
 from datetime import datetime, timedelta
 import random
 
@@ -16,13 +21,21 @@ from alcpt.proclamation import notify
 from alcpt.achievement.achievement import exam_special_achievement
 from alcpt.definitions import UserType, QuestionType, QuestionTypeCounts, ExamType
 from alcpt.models import User, Exam, TestPaper, Group, Question, Proclamation, AnswerSheet, Answer, Achievement, ExamResult
-from alcpt.email import notification_mail
 from alcpt.exceptions import *
 from django.views.generic import View
 from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+def exam_schedule(data):
+    date, hour, minute = (data.get('start_time_' + key, '') for key in ('date', 'hour', 'minute'))
+    start = timezone.make_aware(datetime.strptime(f'{date} {hour}:{minute}', '%Y-%m-%d %H:%M'))
+    duration = data.get('duration', '')
+    if not duration.isdecimal() or not 1 <= int(duration) <= 32767 or start <= timezone.now():
+        raise ValueError
+    return start, duration, start + timedelta(minutes=int(duration))
+
+
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ExamListView(View,OnlineUserStat):
     
     template_name='exam/exam_list.html'
@@ -44,7 +57,7 @@ class ExamListView(View,OnlineUserStat):
                     now=now)
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ExamCreateView(View,OnlineUserStat):
 
     template_name='exam/exam_create.html'
@@ -76,34 +89,26 @@ class ExamCreateView(View,OnlineUserStat):
                     hourList=hourList,
                     minuteList=minuteList)
     
+    @transaction.atomic
     def post(self,request):
-        date = request.POST.get('start_time_date')
-        hour = request.POST.get('start_time_hour')
-        minute = request.POST.get('start_time_minute')
-        start_time = date + " " + hour + ":" + minute
-        
-        now_datetime = timezone.now()
-        selected_datetime = timezone.make_aware(
-            datetime.strptime(start_time, '%Y-%m-%d %H:%M'),
-            timezone.get_current_timezone(),
-        )
-        if selected_datetime < now_datetime:
-            messages.error(request, "Unvalid time.")
-            return redirect('exam_create')
-        
-        duration = request.POST.get('duration')
-        started_time = selected_datetime
-        finish_time = selected_datetime + timedelta(minutes=int(duration))
-
-        testpaper = TestPaper.objects.get(id=int(request.POST.get('selected_testpaper')))
-        selected_group = Group.objects.get(id=int(request.POST.get('selected_group')))
-        
+        try:
+            started_time, duration, finish_time = exam_schedule(request.POST)
+        except ValueError:
+            return HttpResponseBadRequest('請確認開始時間及作答分鐘數。')
+        start_time = timezone.localtime(started_time).strftime('%Y-%m-%d %H:%M')
+        testpaper = get_object_or_404(TestPaper.objects.select_for_update(),
+                                      pk=request.POST.get('selected_testpaper'), valid=True, is_testpaper=True)
+        selected_group = get_object_or_404(Group, pk=request.POST.get('selected_group'))
+        questions = list(testpaper.question_list.all())
+        members = list(selected_group.member.all())
+        if not members or not questions or any(q.state != 1 for q in questions):
+            return HttpResponseBadRequest('請確認受測群組及試卷內容。')
         try:
             exam_name = request.POST.get('exam_name')
             Exam.objects.get(name = exam_name)
             messages.error(request, "Failed created, exam name had been used.")
             return redirect('exam_create')
-        except:
+        except Exam.DoesNotExist:
             exam_name = request.POST.get('exam_name')
             exam = Exam.objects.create(name=exam_name,
                                        exam_type=ExamType.Exam.value[0],
@@ -114,25 +119,13 @@ class ExamCreateView(View,OnlineUserStat):
                                        testpaper=testpaper,
                                        is_public=True,
                                        created_by=request.user)
-            #testpaper.is_used = True
-            #testpaper.save()
-            notification_mail_content = "You will start " + exam.name + "\n" + \
-                                        "Start Time: " + start_time + "\n" + \
-                                        "Duration: " + duration + " minutes.\n" + \
-                                        "Please notice the time, do not forget it.\n\n" + \
-                                        "This is an automatic notification mail from system, " \
-                                        "please do not reply directly.\n" + \
-                                        "Thanks for your cooperation, hope you get good grades."
-            for testee in selected_group.member.all():
-                exam.testeeList.add(testee)
-                exam.save()
-                AnswerSheet.objects.create(exam=exam, user=testee)
-                answer_sheet = AnswerSheet.objects.get(exam=exam, user=testee)
-                exams = Exam.objects.get(id=exam.id)
-                all_questions = list(exams.testpaper.question_list.all())
-                random.shuffle(all_questions)
-                for question in all_questions:
-                    Answer.objects.create(answer_sheet=answer_sheet, question=question)
+            testpaper.is_used = True
+            testpaper.save(update_fields=["is_used"])
+            exam.testeeList.set(members)
+            for testee in members:
+                sheet = AnswerSheet.objects.create(exam=exam, user=testee)
+                random.shuffle(questions)
+                Answer.objects.bulk_create([Answer(answer_sheet=sheet, question=q) for q in questions])
             proclamation_content = "Start Time: " + start_time + "\n" + \
                                    "Duration: " + duration + " minutes.\n"
             notify(title=exam.name,
@@ -142,16 +135,16 @@ class ExamCreateView(View,OnlineUserStat):
                    announcer=request.user,
                    exam_id=exam.id,
                    report_id=0,
-                   users=list(User.objects.filter(exam__testeeList__exam=exam).distinct()))
+                   users=list(exam.testeeList.all()))
             
             if ExamResult.objects.filter(exam=exam.id).exists() == False:
-                ExamResult.objects.create(exam=exam,testee_num=len(exam.testeeList.all()))
+                ExamResult.objects.create(exam=exam, testee_num=len(members), not_tested_num=len(members))
             
             messages.success(request, "Successfully created a new exam.")
             return redirect('exam_list')
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ExamContentView(View,OnlineUserStat):
     
     template_name='exam/exam_content.html'
@@ -163,7 +156,7 @@ class ExamContentView(View,OnlineUserStat):
             messages.error(request, "Exam does not exist.")
         return dict(exam=exam)
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ExamEditView(View, OnlineUserStat):
     
     template_name = 'exam/exam_edit.html'
@@ -210,25 +203,35 @@ class ExamEditView(View, OnlineUserStat):
             messages.error(request, "Exam does not exist, exam id - {}".format(exam_id))
             return redirect('exam_list')
         
-    def post(self,request,exam_id):
+    @transaction.atomic
+    def post(self, request, exam_id):
         try:
-            exam = Exam.objects.get(id=exam_id)
-            
+            exam = Exam.objects.select_for_update().get(pk=exam_id, is_public=True)
+            if exam.is_started or not exam.start_time or timezone.now() >= exam.start_time or exam.answersheet_set.filter(is_tested=True).exists():
+                messages.error(request, '已開始的考試無法修改。')
+                return redirect('exam_list')
             exam_name = request.POST.get('exam_name')
-            date = request.POST.get('start_time_date')
-            hour = request.POST.get('start_time_hour')
-            minute = request.POST.get('start_time_minute')
-            start_time = date + " " + hour + ":" + minute
-            duration = request.POST.get('duration')
-            started_time = timezone.make_aware(
-                datetime.strptime(str(start_time), '%Y-%m-%d %H:%M'),
-                timezone.get_current_timezone(),
-            )
-            finish_time = started_time + timedelta(minutes=int(duration))
+            try:
+                started_time, duration, finish_time = exam_schedule(request.POST)
+            except ValueError:
+                return HttpResponseBadRequest('請確認開始時間及作答分鐘數。')
+            testpaper = TestPaper.objects.get(pk=request.POST.get('selected_testpaper'), valid=True, is_testpaper=True)
+            group_id = request.POST.get('selected_group')
+            if group_id or exam.testpaper_id != testpaper.pk:
+                users = list(Group.objects.get(pk=group_id).member.all() if group_id else exam.testeeList.all())
+                questions = list(testpaper.question_list.all())
+                if not users or not questions or any(q.state != 1 for q in questions) or exam.answersheet_set.filter(Q(is_finished=True) | Q(score__isnull=False)).exists():
+                    messages.error(request, '請確認受測名單、試題及交卷狀態。')
+                    return redirect('exam_list')
+                exam.answersheet_set.all().delete()
+                exam.testeeList.set(users)
+                for user in users:
+                    sheet = AnswerSheet.objects.create(exam=exam, user=user)
+                    random.shuffle(questions)
+                    Answer.objects.bulk_create([Answer(answer_sheet=sheet, question=q) for q in questions])
+                ExamResult.objects.filter(exam=exam).update(testee_num=len(users), not_tested_num=len(users))
+            TestPaper.objects.filter(pk=testpaper.pk).update(is_used=True)
 
-            testpaper = TestPaper.objects.get(id=int(request.POST.get('selected_testpaper')))
-            TestPaper.objects.filter(id=int(request.POST.get('selected_testpaper'))).update(is_used=True)
-            
             exam.name = exam_name
             exam.start_time = started_time
             exam.duration = duration
@@ -236,13 +239,16 @@ class ExamEditView(View, OnlineUserStat):
             exam.testpaper = testpaper
             exam.save()
             
-            messages.success(request, "Successfully updated exam - {}".format(exam.name))
+            notify(title=exam.name, text=f"Start Time: {timezone.localtime(started_time):%Y-%m-%d %H:%M}\nDuration: {duration} minutes.",
+                   is_read=False, is_public=False, announcer=request.user, exam_id=exam.pk,
+                   report_id=0, users=exam.testeeList.all())
+            messages.success(request, '考試已更新。')
             return redirect('exam_list')
         except ObjectDoesNotExist:
             messages.error(request, "Exam does not exist, exam id - {}".format(exam_id))
             return redirect('exam_list')
 
-# @method_decorator(permission_check(UserType.TestManager),name='get')
+# @method_decorator(permission_check(UserType.TestManager),name='dispatch')
 # class ExamEditView(View,OnlineUserStat):
     
 #     template_name='exam/exam_edit.html'
@@ -327,25 +333,21 @@ class ExamEditView(View, OnlineUserStat):
 #             return redirect('exam_list')
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ExamDeleteView(View):
-    def get(self, request, exam_id):
+    @transaction.atomic
+    def post(self, request, exam_id):
         try:
-            exam = Exam.objects.get(id=exam_id)
-            if timezone.now() > exam.start_time:
-                messages.error(request, "Failed deleted, this Exam had started.")
+            exam = Exam.objects.select_for_update().get(pk=exam_id, is_public=True)
+            recorded = exam.answersheet_set.filter(Q(is_tested=True) | Q(is_finished=True) | Q(score__isnull=False))
+            if exam.is_started or not exam.start_time or timezone.now() >= exam.start_time or recorded.exists():
+                messages.error(request, '已開始或已有作答紀錄的考試無法刪除。')
                 return redirect('exam_list')
-        # proclamation_title = "Cancel " + exam.name + "."
-        # proclamation_content = exam.name + " had been canceled. Thank you for your cooperation."
-        # notify(
-        #        title=proclamation_title,
-        #        text=proclamation_content,
-        #        is_read=False,
-        #        is_public=False,
-        #        announcer=request.user,
-        #        users=list(User.objects.filter(exam__testeeList__exam=exam).distinct()))
             else:
-                exam.testeeList.clear()
+                ExamResult.objects.filter(exam=exam, tested=0).delete()
+                if ExamResult.objects.filter(exam=exam).exists():
+                    messages.error(request, "已有成績，無法刪除考試。")
+                    return redirect("exam_list")
                 exam.delete()
                 messages.success(request, "Successfully deleted.")
                 return redirect('exam_list')
@@ -355,7 +357,7 @@ class ExamDeleteView(View):
             return redirect('exam_list')
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 # def testpaper_list(request):
 #     testpaper_name = request.GET.get('testpaper_name')
 
@@ -405,7 +407,7 @@ class TestpaperListView(View,OnlineUserStat):
                     paginator=paginator)
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class TestpaperContentView(View,OnlineUserStat):
     
     template_name='exam/testpaper_content.html'
@@ -421,7 +423,7 @@ class TestpaperContentView(View,OnlineUserStat):
         return dict(questions=questions)
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class TestpaperCreateView(View,OnlineUserStat):
     
     template_name='exam/testpaper_create.html'
@@ -442,25 +444,32 @@ class TestpaperCreateView(View,OnlineUserStat):
             return dict(testpaper_names=testpaper_names)
 
 
-@permission_check(UserType.TestManager)
-def testpaper_valid(request, testpaper_id):
+def _set_testpaper_validity(request, testpaper_id, valid):
     testpaper = TestPaper.objects.get(id=testpaper_id)
-    testpaper.valid = True
-    messages.success(request, 'Successfully valid test paper.')
-    testpaper.save()
-    return redirect('testpaper_list')
-
-def testpaper_unvalid(request, testpaper_id):
-    testpaper = TestPaper.objects.get(id=testpaper_id)
-    if testpaper.is_used:
+    if valid and (not testmanager.quantity_confirmation(testpaper) or testpaper.question_list.exclude(state=1).exists()):
+        messages.warning(request, '題數不足或包含未通過審核的題目。')
+        return redirect('testpaper_list')
+    if not valid and testpaper.is_used:
         messages.warning(request, "This test paper already used, cannot change valid status.")
         return redirect('testpaper_list')
-    testpaper.valid = False
-    messages.success(request, 'Successfully unvalid test paper.')
+    testpaper.valid = valid
+    messages.success(request, f"Successfully {'valid' if valid else 'unvalid'} test paper.")
     testpaper.save()
     return redirect('testpaper_list')
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+
+@permission_check(UserType.TestManager)
+@require_POST
+def testpaper_valid(request, testpaper_id):
+    return _set_testpaper_validity(request, testpaper_id, True)
+
+
+@permission_check(UserType.TestManager)
+@require_POST
+def testpaper_unvalid(request, testpaper_id):
+    return _set_testpaper_validity(request, testpaper_id, False)
+
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class TestpaperEditView(View,OnlineUserStat):
     
     template_name='exam/testpaper_edit.html'
@@ -511,10 +520,11 @@ class TestpaperEditView(View,OnlineUserStat):
         
 
 @permission_check(UserType.TestManager)
+@require_POST
 def testpaper_delete(request, testpaper_id):
     try:
         testpaper = TestPaper.objects.get(id=testpaper_id)
-        if testpaper.is_testpaper and testpaper.is_used:
+        if testpaper.is_used or testpaper.exam_set.exists():
             messages.warning(request, 'This test paper already used, cannot delete.')
         else:
             for question in testpaper.question_list.all():
@@ -529,7 +539,7 @@ def testpaper_delete(request, testpaper_id):
         return redirect('testpaper_list')
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class ManualPickView(View,OnlineUserStat):
     
     template_name='exam/manual_pick.html'
@@ -553,36 +563,42 @@ class ManualPickView(View,OnlineUserStat):
         except ObjectDoesNotExist:
             messages.error(request, 'Test paper does not exist.') 
                  
-    def post(self,request,testpaper_id,question_type):
-        testpaper = TestPaper.objects.get(id=testpaper_id)
-        selected_question_ids = request.POST.getlist('question')
-
-        selected_questions = []
-        for questionID in selected_question_ids:
-            selected_questions.append(Question.objects.get(id=questionID))
-
-        for question in selected_questions:
-            testpaper.question_list.add(question)
-            
-        for question in testpaper.question_list.all().filter(q_type=question_type):
-            if question not in selected_questions:
-                testpaper.question_list.remove(question)
-
-            messages.success(request, "Successfully picked.")
-            return redirect('testpaper_edit', testpaper_id=testpaper.id)
+    @transaction.atomic
+    def post(self, request, testpaper_id, question_type):
+        paper = get_object_or_404(TestPaper.objects.select_for_update(), pk=testpaper_id,
+                                  is_testpaper=True, is_used=False, valid=False)
+        ids = set(request.POST.getlist('question'))
+        if question_type not in ('1','2','3','4','5') or any(not v.isdecimal() or len(v)>18 for v in ids):
+            return HttpResponseBadRequest('題型或題號無效。')
+        selected = list(Question.objects.filter(pk__in=ids, state=1, q_type=question_type))
+        if len(selected) != len(ids) or len(ids) > QuestionTypeCounts.Exam.value[0][int(question_type)-1]:
+            return HttpResponseBadRequest('選題超過上限或包含未通過審核的題目。')
+        paper.question_list.remove(*paper.question_list.filter(q_type=question_type))
+        paper.question_list.add(*selected)
+        messages.success(request, f'本題型已選 {len(selected)} 題。')
+        return redirect('testpaper_edit', testpaper_id=paper.pk)
 
 
 @permission_check(UserType.TestManager)
+@require_POST
+@transaction.atomic
 def auto_pick(request, testpaper_id, question_type, difficulty):
     try:
-        testpaper = TestPaper.objects.get(id=testpaper_id)
+        if question_type not in ('1','2','3','4','5'):
+            return HttpResponseBadRequest('題型無效。')
+        testpaper = TestPaper.objects.select_for_update().get(pk=testpaper_id, is_testpaper=True, is_used=False, valid=False)
 
         if testmanager.quantity_confirmation(testpaper=testpaper):
             messages.warning(request, 'This type had reached limit amount.')
             return redirect('/exam/testpaper/{}/edit'.format(testpaper_id))
         selected_num = testmanager.auto_pick(testpaper=testpaper, question_type=int(question_type), difficulty=int(difficulty))
 
-        messages.success(request, selected_num)
+        count = testpaper.question_list.filter(q_type=question_type).count()
+        missing = QuestionTypeCounts.Exam.value[0][int(question_type)-1] - count
+        if missing > 0:
+            messages.warning(request, f'符合條件的題目不足，已選 {count} 題，仍缺 {missing} 題。')
+        else:
+            messages.success(request, f'已新增 {selected_num} 題。')
     except ObjectDoesNotExist:
         messages.error(request, 'Test paper does not exist.')
 
@@ -590,6 +606,8 @@ def auto_pick(request, testpaper_id, question_type, difficulty):
 
 
 @permission_check(UserType.TestManager)
+@require_POST
+@transaction.atomic
 def reset_pick(request, testpaper_id, question_type):
     QUESTION_TYPE = {
         '1':'Listening／QA',
@@ -598,7 +616,9 @@ def reset_pick(request, testpaper_id, question_type):
         '4':'Reading／Phrase',
         '5':'Reading／Paragraph',}
     try:
-        testpaper = TestPaper.objects.get(id=testpaper_id)
+        if question_type not in ('1','2','3','4','5'):
+            return HttpResponseBadRequest('題型無效。')
+        testpaper = TestPaper.objects.select_for_update().get(pk=testpaper_id, is_testpaper=True, is_used=False, valid=False)
         for question in testpaper.question_list.all().filter(q_type=question_type):
             testpaper.question_list.remove(question)
         messages.success(request, "{} has been reset".format(QUESTION_TYPE[question_type]))

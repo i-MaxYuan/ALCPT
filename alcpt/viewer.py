@@ -284,6 +284,7 @@ def export_exam_list(request):
 
 # 假設 permission_check、UserType、Exam、ExamResult 已正確導入
 
+@method_decorator(permission_check(UserType.Viewer), name='dispatch')
 class ExamScoreDetail(View):
     template_name = 'viewer/exam_score_detail.html'
 
@@ -417,8 +418,8 @@ class ViewTesteeInfo(View, OnlineUserStat):
         try:
             exam = Exam.objects.get(id=exam_id)
             try:
-                viewed_testee = User.objects.get(reg_id=reg_id)
-                answer_sheets = AnswerSheet.objects.filter(user=viewed_testee).order_by("-finish_time")
+                viewed_testee = exam.testeeList.get(reg_id=reg_id)
+                answer_sheets = AnswerSheet.objects.filter(user=viewed_testee, exam=exam, is_finished=True).order_by("-finish_time")
 
                 if viewed_testee.last_login is None:
                     messages.error(request, f"User hasn't login before, user register id - {reg_id}")
@@ -441,7 +442,7 @@ class ViewTesteeInfo(View, OnlineUserStat):
 
     def get(self, request, exam_id, reg_id):
         context = self.get_context_data(request, exam_id, reg_id)
-        if isinstance(context, redirect):
+        if isinstance(context, HttpResponseRedirect):
             return context
         from django.template.response import TemplateResponse
         return TemplateResponse(request, self.template_name, context)

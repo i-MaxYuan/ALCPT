@@ -1,7 +1,6 @@
-
-<title>ALCPT - Exam Testee Info</title>
-
-{% extends 'new_base.html' %} {% block path %}
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Exam Testee Info{% endblock %}
+ {% block path %}
 <li class="breadcrumb-item" aria-current="page">
     <a href="{{ url('exam_score_list') }}">{{trans("View Testee Score")}}</a>
 </li>
@@ -20,6 +19,7 @@
                     <div class="card-header">{{trans("Student Profile")}}</div>
 
                     <div class="card-body">
+                        {% if viewed_testee.student %}
                         <h5 class="subtitle mb-2 text-muted">{{trans("Student ID")}}</h5>
                         <p>{{ viewed_testee.student.stu_id }}</p>
                         <h5 class="subtitle mb-2 text-muted">{{trans("Department")}}</h5>
@@ -28,6 +28,10 @@
                         <p>{{ viewed_testee.student.squadron }}</p>
                         <h5 class="subtitle mb-2 text-muted">{{trans("Grade")}}</h5>
                         <p>{{ viewed_testee.student.grade }}</p>
+                        {% else %}
+                        <p>{{ viewed_testee.name or viewed_testee.reg_id }}</p>
+                        <p>尚無學生資料</p>
+                        {% endif %}
                     </div>
 
                     <div class="card-footer text-muted">

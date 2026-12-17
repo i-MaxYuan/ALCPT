@@ -1,0 +1,40 @@
+<dialog id="guide" aria-labelledby="guide-title" style="max-width:min(90vw,32rem);border:0;border-radius:1rem;padding:2rem">
+<h2 id="guide-title" class="h4">新手操作引導</h2>
+<div aria-live="polite">
+<p>從側邊選單進入「班級與好友」，即可調整引導與通知設定。</p>
+{% if user|has_perm('Testee') %}<p>在考試清單確認開放時間。選取答案後會自動儲存，交卷後無法再修改。</p>{% endif %}
+{% if user|has_perm('TestManager') %}<p>建立考試前，請先確認試卷、受測群組與考試時間。發布後請核對名單。</p>{% endif %}
+{% if user|has_perm('TBOperator') %}<p>新增試題時，請先選擇題型，填寫題幹與選項，再確認正確答案並送審。</p>{% endif %}
+{% if user|has_perm('TBManager') %}<p>在題庫審核清單逐題確認題幹、選項與正解，再決定通過或退回。</p>{% endif %}
+{% if user|has_perm('Viewer') %}<p>查看統計前，請確認考試名稱與受測範圍。</p>{% endif %}
+{% if user|has_perm('SystemManager') %}<p>在「班級與好友」建立班級，指定管理員，預覽成員名單後再確認加入。</p>{% endif %}
+</div>
+<form method="post" action="{{ url('community') }}">
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+<input type="hidden" name="action" value="guide_done">
+<button type="button" id="guide-prev">上一步</button>
+<button type="button" id="guide-next">開始導覽</button>
+<button type="submit">略過</button>
+<button type="submit" id="guide-close">關閉</button>
+</form>
+</dialog>
+<script>
+(() => {
+ const dialog = document.querySelector('#guide');
+ if (!dialog.showModal) return;
+ const steps = dialog.querySelectorAll('p'), prev = dialog.querySelector('#guide-prev'), next = dialog.querySelector('#guide-next');
+ let index = 0;
+ function show() {
+   steps.forEach((step,i) => step.hidden = i !== index);
+   prev.disabled = !index;
+   next.hidden = index === steps.length - 1;
+   next.textContent = index ? '下一步' : '開始導覽';
+   if (next.hidden) dialog.querySelector('#guide-close').focus();
+ }
+ prev.onclick = () => { index--; show(); };
+ next.onclick = () => { index++; show(); };
+ dialog.oncancel = () => dialog.querySelector('form').requestSubmit();
+ show();
+ dialog.showModal();
+})();
+</script>

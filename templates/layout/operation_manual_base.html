@@ -1,0 +1,62 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ALCPT - Operation Manual{% endblock %}
+{% block body_class %}operation-manual-page{% endblock %}
+{% block before_content %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+    .operation-manual-page .operation-manual-content { padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+    .operation-manual-page #om-content { max-width: 1100px; margin: 0 auto; color: #26384d; }
+    .operation-manual-page #om-content img { max-width: 100%; height: auto; }
+    .operation-manual-page .manual-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .operation-manual-page .manual-toolbar h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 2rem); }
+    .operation-manual-page .manual-toolbar .btn { white-space: nowrap; }
+    .operation-manual-page #om-content ul { padding-left: 1.5rem; }
+    .operation-manual-page #om-content li { margin-bottom: .5rem; line-height: 1.7; }
+    @media (max-width: 575.98px) {
+        .operation-manual-page .operation-manual-content { padding: 1rem .75rem 2rem; }
+        .operation-manual-page .manual-toolbar { align-items: flex-start; flex-direction: column; }
+        .operation-manual-page .manual-toolbar .btn { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="operation-manual-content" aria-labelledby="operation-manual-title">
+    <div class="manual-toolbar">
+        <h1 id="operation-manual-title">{{ trans("Operation Manual") }}</h1>
+        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#ModalOperationManual">
+            <i class="fas fa-list" aria-hidden="true"></i> {{ trans("Browse manuals") }}
+        </button>
+    </div>
+
+    <div class="modal fade" id="ModalOperationManual" tabindex="-1" role="dialog" aria-labelledby="ModalOperationManualTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="ModalOperationManualTitle">{{ trans("Operation Manual") }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('Close') }}"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body" id="modal-menu">
+                    <a class="btn btn-outline-primary btn-block" href="{{ url('OM_System') }}">{{ trans("System") }}</a>
+                    <a class="btn btn-outline-primary btn-block" href="{{ url('OM_User') }}">{{ trans("User") }}</a>
+                    <a class="btn btn-outline-primary btn-block" href="{{ url('OM_Report') }}">{{ trans("Report") }}</a>
+                    <a class="btn btn-outline-primary btn-block" href="{{ url('OM_Sidebar') }}">{{ trans("Sidebar") }}</a>
+                    {% if request.user|has_perm('SystemManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_SystemManager') }}">{{ trans("System Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TestManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TestManager') }}">{{ trans("Test Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TBManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBManager') }}">{{ trans("TB Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TBOperator') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBOperator') }}">{{ trans("TB Operator") }}</a>{% endif %}
+                    {% if request.user|has_perm('Viewer') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Viewer') }}">{{ trans("Viewer") }}</a>{% endif %}
+                    {% if request.user|has_perm('Testee') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Testee') }}">{{ trans("Testee") }}</a>{% endif %}
+                    <a class="btn btn-outline-secondary btn-block" href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i> {{ trans("Download Operation Manual") }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section id="om-content" class="text-left">
+        {% block manual_content %}{% endblock %}
+    </section>
+</main>
+{% endblock %}

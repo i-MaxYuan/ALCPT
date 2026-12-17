@@ -1,15 +1,83 @@
 from django.templatetags.static import static
 from django.urls import reverse
-from django.utils.translation import gettext
+from django.utils.translation import gettext, get_language
+from .definitions import UserType
 
 from jinja2 import Environment
 
-from .templatetags.web_filters import *
+from .templatetags import web_filters
+
+
+# The dashboard and navigation use the same ordered list of permitted tasks.
+ROLE_TASKS = {
+    UserType.SystemManager: ('系統管理員', [
+        ('使用者管理', 'User List', 'user_list'),
+        ('單位管理', 'Unit List', 'unit_list'),
+        ('班級管理', 'Classes', 'community'),
+        ('發布公告', 'Proclamation Create', 'proclamation_create'),
+        ('回報分類', 'ReportCategory List', 'report_category_list'),
+        ('管理共用單字庫', 'Manage vocabulary', 'word_library'),
+        ('成就管理', 'Achievement List', 'achievement_list'),
+    ]),
+    UserType.TestManager: ('考試管理員', [
+        ('管理試卷', 'TestPaper List', 'testpaper_list'),
+        ('設定受測群組', 'Testee Group List', 'testee_group_list'),
+        ('安排考試', 'Exam List', 'exam_list'),
+    ]),
+    UserType.TBManager: ('題庫管理員', [
+        ('審核待審題目', 'Review questions', 'question_review'),
+        ('查看題庫', 'Question List', 'tbmanager_question_list'),
+    ]),
+    UserType.TBOperator: ('題目操作員', [
+        ('新增聽力題', 'Add listening question', 'question_create', 'listening'),
+        ('新增閱讀題', 'Add reading question', 'question_create', 'reading'),
+        ('我的題目與送審', 'My questions', 'tboperator_question_list'),
+    ]),
+    UserType.Viewer: ('成績檢閱者', [
+        ('查詢與匯出成績', 'View and export scores', 'exam_score_list'),
+    ]),
+    UserType.Testee: ('受測者', [
+        ('參加考試', 'My exams', 'testee_exam_list', 1),
+        ('查看成績', 'Score Record', 'testee_score_list', 1),
+        ('繼續練習', 'My practice sessions', 'testee_exam_list', 3),
+        ('聽力練習', 'Listening Practice', 'testee_practice_create', 'listening'),
+        ('閱讀練習', 'Reading Practice', 'testee_practice_create', 'reading'),
+        ('收藏題目', 'Favorite Question', 'favorite_question_list'),
+        ('討論區', 'Forum', 'forum'),
+        ('共用單字庫', 'Word Library', 'word_library'),
+        ('我的成就', 'Achievement', 'testee_achievement_list'),
+        ('排行榜', 'Leaderboard', 'leaderboard'),
+    ]),
+}
+
+
+def role_menu(request):
+    if not request.user.is_authenticated:
+        return []
+    if hasattr(request, '_role_menu'):
+        return request._role_menu
+    zh = (get_language() or 'zh').startswith('zh')
+    menu = []
+    for role, (label, tasks) in ROLE_TASKS.items():
+        if not request.user.has_perm(role):
+            continue
+        if role == UserType.Testee and request.user.has_perm(UserType.SystemManager):
+            tasks = [task for task in tasks if task[2] != 'word_library']
+        links = [(cn if zh else gettext(en), reverse(route, args=args), 0)
+                 for cn, en, route, *args in tasks]
+        if role in (UserType.SystemManager, UserType.TestManager, UserType.TBManager):
+            count = web_filters._get_report_notification_for_responsibility(role.value[0])
+            links.append(('處理問題回報' if zh else 'Handle reports',
+                          reverse('responsible_report_list', args=[role.name]), count))
+        menu.append((role.name, label if zh else gettext(role.name), links))
+    request._role_menu = menu
+    return menu
 
 
 def environment(**options):
     env = Environment(**options)
     env.globals.update({
+        'role_menu': role_menu,
         'static': static,
         'url': reverse,
         'trans': gettext,
@@ -27,9 +95,6 @@ def environment(**options):
         'readable_question_difficulty',
         'linebreaksbr',
         'unread_count',
-        'get_TBManager_report_notification',
-        'get_TestManager_report_notification',
-        'get_SystemManager_report_notification',
         'range_to',
         'loop_up',
         'is_student',
@@ -55,6 +120,6 @@ def environment(**options):
     ]
 
     for f in filters:
-        env.filters.update({f: eval(f)})
+        env.filters[f] = getattr(web_filters, f)
 
     return env

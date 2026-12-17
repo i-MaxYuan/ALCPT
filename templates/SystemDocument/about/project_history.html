@@ -1,15 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+    <head>
     <title>ALCPT - Project History</title>
-
-<head>
     {% include 'about_head.html' %}
 </head>
-
-<!-- JS that disable right mouse click -->
-
-<!-- <body oncontextmenu=self.event.returnValue=false onselectstart="return false"> -->
+<body>
 
 <!-- Header Section Start -->
 <header id="home" class="hero-area">
@@ -168,7 +164,8 @@
 
 
 <!-- Footer Section Start -->
-{% include 'footer.html' %}
+{% include 'layout/components/footer.html' %}
+{% include "layout/components/common_scripts.html" %}
 <!-- Footer Section End -->
 
 <!-- Go To Top Link -->
@@ -184,6 +181,5 @@
 
 <!-- jQuery first, then Tether, then Bootstrap JS. -->
 {% include 'about_foot.html' %}
-
-
+</body>
 </html>

@@ -1,7 +1,6 @@
-
-<title>ALCPT - 考試管理員說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 考試管理員說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -18,14 +17,14 @@
                 >測驗紀錄</a
               ></code>」看見這些公開的測驗。
             </li>
-            <img src="{{ static('/images/om/tm/nom-tm01.png') }}" width="70%" />
+            <img src="{{ static('/images/om/tm/nom-tm01.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
           </p>
         </ul>
         <hr />
 
         <h3>測驗列表</h3>
-        <img src="{{ static('/images/om/tm/nom-tm02.png') }}" width="20%" />
-        <img src="{{ static('/images/om/tm/nom-tm06.png') }}" width="75%" />
+        <img src="{{ static('/images/om/tm/nom-tm02.png') }}" width="20%"  alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/tm/nom-tm06.png') }}" width="75%"  alt="{{ trans("Illustration") }}"/>
         <p></p>
         <ul>
           <li>
@@ -37,8 +36,8 @@
           <p></p>
 
           <h4>檢閱測驗內容</h4>
-          <img src="{{ static('/images/om/tm/nom-tm07.png') }}" width="50%" />
-          <img src="{{ static('/images/om/tm/nom-tm08.png') }}" width="45%" />
+          <img src="{{ static('/images/om/tm/nom-tm07.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/tm/nom-tm08.png') }}" width="45%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>查看測驗的相關資訊</li>
@@ -48,8 +47,8 @@
           </ul>
 
           <h4>建立及編輯測驗卷</h4>
-          <img src="{{ static('/images/om/tm/nom-tm09.png') }}" width="47%" />
-          <img src="{{ static('/images/om/tm/nom-tm10.png') }}" width="47%" />
+          <img src="{{ static('/images/om/tm/nom-tm09.png') }}" width="47%"  alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/tm/nom-tm10.png') }}" width="47%"  alt="{{ trans("Illustration") }}"/>
           
           <ul>
             <li>
@@ -81,8 +80,8 @@
         <hr />
 
         <h3>試卷列表</h3>
-        <img src="{{ static('/images/om/tm/nom-tm03.png') }}" width="20%" />
-        <img src="{{ static('/images/om/tm/nom-tm11.png') }}" width="75%" />
+        <img src="{{ static('/images/om/tm/nom-tm03.png') }}" width="20%"  alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/tm/nom-tm11.png') }}" width="75%"  alt="{{ trans("Illustration") }}"/>
         <p></p>
         <ul>
           <li>
@@ -101,7 +100,7 @@
             </ul>
 
             <h4>檢閱試卷內容</h4>
-            <img src="{{ static('/images/om/tm/nom-tm12.png') }}" width="60%" />
+            <img src="{{ static('/images/om/tm/nom-tm12.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <li>
                 左邊區塊為「類型標籤」，右邊區塊為「試題內容」。
@@ -123,8 +122,8 @@
             </ul>
 
             <h4>創建及編輯試卷</h4>
-            <img src="{{ static('/images/om/tm/nom-tm13.png') }}" width="50%" />
-            <img src="{{ static('/images/om/tm/nom-tm14.png') }}" width="75%" />
+            <img src="{{ static('/images/om/tm/nom-tm13.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/tm/nom-tm14.png') }}" width="75%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>
@@ -170,8 +169,8 @@
         <hr />
 
         <h3>受測者群組列表</h3>
-        <img src="{{ static('/images/om/tm/nom-tm04.png') }}" width="20%" />
-        <img src="{{ static('/images/om/tm/nom-tm15.png') }}" width="75%" />
+        <img src="{{ static('/images/om/tm/nom-tm04.png') }}" width="20%"  alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/tm/nom-tm15.png') }}" width="75%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>
@@ -182,7 +181,7 @@
             </li>
           </p>
           <h4>檢閱受測者群組</h4>
-          <img src="{{ static('/images/om/tm/nom-tm18.png') }}" width="60%" />
+          <img src="{{ static('/images/om/tm/nom-tm18.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>顯示所有在該群組內之人員。</li>
@@ -193,7 +192,7 @@
           </ul>
 
           <h4>新增受測者群組</h4>
-          <img src="{{ static('/images/om/tm/nom-tm16.png') }}" width="40%" />
+          <img src="{{ static('/images/om/tm/nom-tm16.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -203,13 +202,13 @@
           </ul>
 
           <h4>編輯受測者群組</h4>
-          <img src="{{ static('/images/om/tm/nom-tm17.png') }}" width="60%" />
+          <img src="{{ static('/images/om/tm/nom-tm17.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
         </ul>
         <hr />
 
         <h3>使用者問題處理進度</h3>
-        <img src="{{ static('/images/om/report/nom-report07.png') }}" width="20%"/>
-        <img src="{{ static('/images/om/report/nom-report05.png') }}" width="75%"/>
+        <img src="{{ static('/images/om/report/nom-report07.png') }}" width="20%" alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/report/nom-report05.png') }}" width="75%" alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>
@@ -219,8 +218,8 @@
           </p>
         </ul>
           <p></p>
-          <img src="{{ static('/images/om/report/nom-report12.png') }}" width="48%" />
-          <img src="{{ static('/images/om/report/nom-report13.png') }}" width="48%" />
+          <img src="{{ static('/images/om/report/nom-report12.png') }}" width="48%"  alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/report/nom-report13.png') }}" width="48%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>左邊區塊是顯示使用者問題回報的相關資訊</li>
@@ -229,15 +228,15 @@
               若管理員認為本次的問題回報是簡已處理完成，即可點擊「關閉」按鈕來結束本次的問題回報。本次回報也會更改狀態為<code>已解決</code>。
             </li>
             <li>若本次問題回報被管理員「關閉」的話，代表本次回報已處理完成，使用者也無法繼續回覆。</li>
-            <img src="{{ static('/images/om/report/nom-report08.png') }}" width="35%" />
-            <img src="{{ static('/images/om/report/nom-report09.png') }}" width="63%" />
+            <img src="{{ static('/images/om/report/nom-report08.png') }}" width="35%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/report/nom-report09.png') }}" width="63%"  alt="{{ trans("Illustration") }}"/>
             <li>
               若管理員已回覆使用者的問題回報，則在使用者的頁面會看到「鈴鐺」有
               <label class="notification-badge">1</label>的標示。
             </li>
             <li>若想查看詳細資訊可以點選「顯示全部」，頁面會跳轉到通知中心(如右上圖)。</li>
             <li>點選欄位即可查看完整公告資料。</li>
-            <img src="{{ static('/images/om/sm/nom-sm24.png') }}" width="60%" />
+            <img src="{{ static('/images/om/sm/nom-sm24.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
             
           </p>
         </ul>

@@ -1,4 +1,4 @@
-{% extends 'new_base.html' %} 
+{% extends 'layout/new_base.html' %}
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{trans("Word Library")}}</li>
 {% endblock %} 
@@ -16,7 +16,9 @@
                             <th scope="col" class="text-center">{{trans("Chinese")}}</th>
                             <th scope="col" class="text-center" >
                                 <div class="add">
+                                    {% if user|has_perm('SystemManager') %}
                                     <button type="button" class="btn btn-secondary " onclick="window.location.href='{{ url('word_library_create') }}'"><i class="fa fa-plus"></i></button>
+                                    {% endif %}
                                     <button type="button" class="btn" data-toggle="modal" data-target="#promptContent" ><i class="fa fa-question-circle"></i></button>
                                 </div>
                                 <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
@@ -65,9 +67,10 @@
                             <td class="text-center" data-title="Chineses">
                                 {{word.translations}}
                             <td class="text-center">
-                                    <a href="{{ url('word_library_edit',args=[word.words,word.translations])}}"><i class="fa fa-pencil-square-o"></i></a>
-                                    <a href="{{ url('word_library_del',args=[word.words])}}" onclick="return confirm('{{trans("Sure to delete this word?")}}')">
-                                        <i class="fa fa-trash" style="color:red"></i></a>
+                                {% if user|has_perm('SystemManager') %}
+                                <a href="{{ url('word_library_edit',args=[word.words, word.translations]) }}" aria-label="編輯單字"><i class="fa fa-pencil-square-o"></i></a>
+                                <button class="btn btn-link text-danger" form="post-action" formaction="{{ url('word_library_del',args=[word.words]) }}" onclick="return confirm('確定從共用單字庫刪除？')" aria-label="刪除單字"><i class="fa fa-trash"></i></button>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

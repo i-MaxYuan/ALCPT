@@ -63,11 +63,9 @@ class UserManager(BaseUserManager):
             reg_id=reg_id,
             email=email,
             password=password,
-            privilege=99,  # 假設 99 是管理員
+            privilege=sum(role.value[0] for role in UserType),
             **extra_fields
         )
-        user.is_admin = True
-        user.save(using=self._db)
         return user
 
 
@@ -98,6 +96,11 @@ class User(AbstractBaseUser):
     level = models.PositiveSmallIntegerField(default=1)
     experience = models.IntegerField(default=0)
     browser = models.TextField(null=True)
+    guide_enabled = models.BooleanField(default=True)
+    guide_done = models.BooleanField(default=False)
+    friend_alerts = models.BooleanField(default=True)
+    invitation_window = models.DateTimeField(null=True)
+    invitation_count = models.PositiveSmallIntegerField(default=0)
     mfa_enabled = models.BooleanField(default=False)
     mfa_totp_secret = models.CharField(max_length=64, blank=True, null=True)
     mfa_backup_codes = models.TextField(default='[]', blank=True)
@@ -113,13 +116,17 @@ class User(AbstractBaseUser):
     def get_full_name(self):
         return self.name
 
-    def has_perm(self, require_privilege: UserType):
-        # if require_privilege is UserType.SystemManager:
-        #     return self.privilege & UserType.SystemManager.value[0]
-        #
-        # else:
-        #     return (self.privilege & require_privilege.value[0]) > 0
-        return (self.privilege & require_privilege.value[0]) > 0
+    @property
+    def is_staff(self):
+        return self.has_perm(UserType.SystemManager)
+
+    def has_module_perms(self, app_label):
+        return self.is_staff and app_label == 'alcpt'
+
+    def has_perm(self, require_privilege, obj=None):
+        if isinstance(require_privilege, UserType):
+            return bool(self.privilege & require_privilege.value[0])
+        return self.is_staff and str(require_privilege).startswith('alcpt.')
 
 
 class MfaRememberedDevice(models.Model):
@@ -132,6 +139,17 @@ class MfaRememberedDevice(models.Model):
 
     class Meta:
         ordering = ('-created_at',)
+
+
+class EmailToken(models.Model):
+    id = models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")
+    user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='email_tokens', db_constraint=False)
+    kind = models.CharField(max_length=16)
+    selector = models.CharField(max_length=32, unique=True)
+    token_hash = models.CharField(max_length=64)
+    pending_email = models.EmailField(blank=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
 
 
 
@@ -235,7 +253,7 @@ class TestPaper(models.Model):
 class Exam(models.Model):
     name = models.CharField(max_length=100, unique=True)
     exam_type = models.PositiveSmallIntegerField(default=2)
-    testpaper = models.ForeignKey('TestPaper', on_delete=models.CASCADE, null=True)
+    testpaper = models.ForeignKey('TestPaper', on_delete=models.PROTECT, null=True)
     use_freq = models.IntegerField(default=0)       # 似乎沒用到
     modified_time = models.DateTimeField(blank=True, null=True)
     average_score = models.FloatField(default=0)     # 資料庫我有加一欄，不影響可以不用刪掉
@@ -491,7 +509,7 @@ class LocationUrl(models.Model):
     url_name = models.URLField(max_length=50)
  
     def __str__(self):
-        return self.from_class,':',str(self.url_name)
+        return f"{self.from_class}: {self.url_name}"
 
 class ScoreRecord(models.Model):
     user = models.ForeignKey('User',on_delete=models.CASCADE)
@@ -500,7 +518,7 @@ class ScoreRecord(models.Model):
     unqualified_times = models.PositiveIntegerField(default=0)
     
     def __str__(self):
-        return f"{self.user.username} - {self.get_exam_type_display()}" 
+        return f"{self.user.reg_id} - {self.get_exam_type_display()}"
     
 class ExamResult(models.Model):
     exam = models.OneToOneField('Exam', on_delete=models.DO_NOTHING, null=True)
@@ -515,3 +533,42 @@ class ExamResult(models.Model):
     
     def __str__(self):
         return str(self.exam)
+
+
+class Classroom(models.Model):
+    name = models.CharField(max_length=80, unique=True)
+    description = models.TextField(blank=True)
+    notice = models.TextField(blank=True)
+    manager = models.ForeignKey(User, on_delete=models.PROTECT, related_name='managed_rooms')
+    members = models.ManyToManyField(User, related_name='rooms', blank=True)
+    archived = models.BooleanField(default=False)
+
+
+class ClassroomEvent(models.Model):
+    room = models.ForeignKey(Classroom, on_delete=models.PROTECT)
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    action = models.CharField(max_length=24)
+    targets = models.JSONField(default=list)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Friendship(models.Model):
+    first = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    second = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    accepted = models.BooleanField(default=False)
+    blocked = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['first', 'second'], name='friend_pair'),
+            models.CheckConstraint(condition=models.Q(first__lt=models.F('second')), name='ordered_pair'),
+        ]
+
+
+class MfaAttempt(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    window = models.DateTimeField(null=True)
+    failures = models.PositiveIntegerField(default=0)
+    last_step = models.BigIntegerField(default=-1)

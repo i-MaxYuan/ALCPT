@@ -1,7 +1,6 @@
-
-<title>ALCPT - TestPaper Edit</title>
-
-{% extends 'new_base.html' %} {% block scripts %}
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - TestPaper Edit{% endblock %}
+ {% block scripts %}
 <script type="text/javascript">
     passName = true;
 </script>
@@ -35,22 +34,22 @@
                                 </div>
                                 <div class="card-footer text-center">選題 :
                                     <a class="btn btn-primary" href="{{ url('manual_pick', args=[testpaper.id, question_type.value.0]) }}" class="card-link">{{trans("Manual")}}</a>
-                                    <a class="btn btn-warning" href="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 0]) }}" class="card-link">{{trans("Automatic")}}</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 0]) }}" class="btn btn-warning" onclick="event.stopPropagation();">{{trans("Automatic")}}</button>
                                 </div>
                                
 
                                 <div class="card-footer text-center">難易度 : 
 
-                                    <a class="btn btn-success" href="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 1]) }}" class="card-link">{{trans("Easy")}}</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 1]) }}" class="btn btn-success" onclick="event.stopPropagation();">{{trans("Easy")}}</button>
 
-                                    <a class="btn btn-warning" href="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 2]) }}" class="card-link">{{trans("Medium")}}</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 2]) }}" class="btn btn-warning" onclick="event.stopPropagation();">{{trans("Medium")}}</button>
 
-                                    <a class="btn btn-danger" href="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 3]) }}" class="card-link">{{trans("Hard")}}</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('auto_pick', args=[testpaper.id, question_type.value.0, 3]) }}" class="btn btn-danger" onclick="event.stopPropagation();">{{trans("Hard")}}</button>
 
                                 </div>
 
                                 <div class="card-footer text-center">
-                                    <a class="btn btn-secondary" href="{{ url('reset_pick', args=[testpaper.id, question_type.value.0]) }}" class="card-link">&nbsp;&nbsp;{{trans("Reset")}}&nbsp;&nbsp;</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('reset_pick', args=[testpaper.id, question_type.value.0]) }}" class="btn btn-secondary" onclick="event.stopPropagation();">&nbsp;&nbsp;{{trans("Reset")}}&nbsp;&nbsp;</button>
                                 </div>
                             </div>
                             {% endfor %}

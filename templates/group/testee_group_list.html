@@ -1,6 +1,6 @@
-<title>ALCPT - Testee Group List</title>
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Testee Group List{% endblock %}
 
-{% extends 'new_base.html' %}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("Testee Group List") }}</li>
@@ -52,9 +52,9 @@
                                         <a href="{{ url('testee_group_edit', args=[group.id]) }}" class="btn btn-outline-secondary btn-sm mr-2">
                                             <i class="fa fa-pencil-square-o"></i>
                                         </a>
-                                        <a href="{{ url('testee_group_delete', args=[group.id]) }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('{{ trans("Sure to delete") }}?');">
+                                        <button type="submit" form="post-action" formaction="{{ url('testee_group_delete', args=[group.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();return confirm('確定執行此操作？')">
                                             <i class="fa fa-trash"></i>
-                                        </a>
+                                        </button>
                                     </td>
                                 </tr>
                                 {% endfor %}

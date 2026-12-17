@@ -1,6 +1,6 @@
-<title>ALCPT - Exam List</title>
+{% extends 'layout/new_base.html'%}
+{% block title %}ALCPT - Exam List{% endblock %}
 
-{% extends 'new_base.html'%}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("Exam List") }}</li>
@@ -67,11 +67,9 @@
                                                 <i class="fa fa-pencil-square-o"></i>
                                             </a>
                                         {% endif %}
-                                        <a href="{{ url('exam_delete', args=[exam.id]) }}"
-                                           onclick="event.stopPropagation(); return confirm('{{ trans('Sure to delete') }}?')"
-                                           class="btn btn-outline-danger btn-sm">
+                                        <button type="submit" form="post-action" formaction="{{ url('exam_delete', args=[exam.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();return confirm('確定執行此操作？')">
                                             <i class="fa fa-trash"></i>
-                                        </a>
+                                        </button>
                                     </td>
                                 </tr>
                                 {% endfor %}

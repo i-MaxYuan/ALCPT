@@ -1,19 +1,17 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+    <head>
     <title>ALCPT - About SystemManager</title>
-
-<head>
-    {% include 'head.html' %}
+    {% include 'layout/components/head.html' %}
     {% block stylesheets %}
     {% endblock %}
     {% block scripts %}
     {% endblock %}
 </head>
-{% include 'header.html' %}
-
 <body>
+    {% include 'layout/components/header.html' %}
     <main class="about" role="main">
         <div class="jumbotron">
             <h1 class="display-2" style="font-weight: 400">{{trans("SystemManager")}}</h1>
@@ -29,8 +27,7 @@
 
         <hr class="featurette-divider" />
     </main>
+{% include "layout/components/footer.html" %}
+{% include "layout/components/common_scripts.html" %}
 </body>
-
-{% include "footer.html" %}
-
 </html>

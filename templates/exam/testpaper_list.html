@@ -1,6 +1,6 @@
-<title>ALCPT - TestPaper List</title>
+{% extends 'layout/new_base.html'%}
+{% block title %}ALCPT - TestPaper List{% endblock %}
 
-{% extends 'new_base.html'%}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("TestPaper List") }}</li>
@@ -69,12 +69,12 @@
                                     <td class="text-center">{{ testpaper.created_by.name }}</td>
                                     <td class="text-center d-flex justify-content-center align-items-center">
                                         {% if testpaper.is_testpaper %}
-                                            <a href="{{ url('testpaper_valid', args=[testpaper.id]) }}" class="btn btn-outline-success btn-sm mr-2" onclick="event.stopPropagation();">
+                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_valid', args=[testpaper.id]) }}" class="btn btn-outline-success btn-sm mr-2" onclick="event.stopPropagation();">
                                                 <i class="fa fa-check-circle"></i>
-                                            </a>
-                                            <a href="{{ url('testpaper_unvalid', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm mr-2" onclick="event.stopPropagation();">
+                                            </button>
+                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_unvalid', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm mr-2" onclick="event.stopPropagation();">
                                                 <i class="fa fa-times"></i>
-                                            </a>
+                                            </button>
                                             {% if testpaper.valid and testpaper.is_used %}
                                             <a href="#" class="btn btn-outline-secondary btn-sm mr-2" onclick="event.stopPropagation(); alert('{{ trans("This test paper already used, cannot edit again.") }}');">
                                                 <i class="fa fa-pencil-square-o"></i>
@@ -84,9 +84,9 @@
                                                 <i class="fa fa-pencil-square-o"></i>
                                             </a>
                                             {% endif %}
-                                            <a href="{{ url('testpaper_delete', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation(); return confirm('{{ trans("Sure to delete") }}?');">
+                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_delete', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();return confirm('確定執行此操作？')">
                                                 <i class="fa fa-trash"></i>
-                                            </a>
+                                            </button>
                                         {% endif %}
                                     </td>
                                 </tr>

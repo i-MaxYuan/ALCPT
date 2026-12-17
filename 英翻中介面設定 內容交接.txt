@@ -1,0 +1,29 @@
+中翻英頁面下載:
+1.進入github網頁，參閱第11點:
+網址連結：https://github.com/i-MaxYuan/ALCPT/wiki/%E6%99%AF%E7%9D%BF_%E5%9C%A8Ubuntu-20.04.01%E5%BB%BA%E7%BD%AE%E9%96%8B%E7%99%BC%E7%94%A8%E7%92%B0%E5%A2%83(ALCPT-112)在第11點 安裝中翻英頁面 內容
+
+2. 開啟終端機
+
+3. 在終端機輸入
+sudo apt-get install gettext (安裝gettext)
+
+4. 再輸入
+./manage.py compilemessages (生成.mo檔)
+
+5.重新進入ALCPT網頁，即完成中英頁面設定
+
+進入ALCPT網頁程式碼:
+pyenv activate django3
+cd (ALCPT檔案位置)
+python3 manage.py runserver
+
+-----------------------------------------------------
+
+• 為什麼要執行 compilemessages？
+Django 無法直接讀取人類可讀的翻譯文字檔（.po），必須透過這個指令將其編譯成機器可讀的二進位檔案（.mo）。
+如果跳過這一步，網頁上的中文/英文切換將不會有任何反應。
+
+• 關於 ./manage.py 與 python3 manage.py：
+原本提到的 ./manage.py 需要檔案有執行權限。為了保險起見，建議使用 python3 manage.py compilemessages，效果是一樣的且較不易出錯。
+
+------------------------------------------------alcpt/ALCPT/alcpt/locale/zh

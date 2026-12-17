@@ -1,17 +1,22 @@
-import base64
-
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.contrib import auth
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.contrib.auth.password_validation import validate_password
+from django.conf import settings
+from django.core.cache import cache
 
 from Online_Exam.settings import LOGIN_REDIRECT_URL, LOGOUT_REDIRECT_URL
 from alcpt.definitions import UserType, Identity
 from alcpt.forms import CaptchaForm
 from alcpt.models import User, Department, Squadron, Report, Reply, OnlineStatus, Student
-from alcpt.email import email_verified, reset_password_mail
+from alcpt.email import email_verified, reset_password_mail, inspect_token, redeem_token
+from django.views.decorators.http import require_POST
 from alcpt.managerfuncs import systemmanager
 from django.utils.translation import gettext as _
 
@@ -22,14 +27,18 @@ from django.contrib.auth import login, authenticate
 from alcpt.mfa import (
     MFA_NEW_BACKUP_CODES,
     MFA_PENDING_NEXT,
+    MFA_PENDING_STARTED_AT,
     MFA_PENDING_USER_ID,
     MFA_REMEMBER_COOKIE,
+    MFA_SESSION_VERIFIED,
     MFA_SETUP_SECRET,
+    MFA_SETUP_STARTED_AT,
     backup_code_count,
     clear_remembered_devices,
     encode_backup_codes,
     generate_backup_codes,
     generate_totp_secret,
+    get_totp,
     get_provisioning_uri,
     get_qr_data_uri,
     is_remembered_device,
@@ -128,9 +137,10 @@ def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False
     login_user.save()
 
     if user.last_login is None and not force_next:
+        request.session[MFA_SESSION_VERIFIED] = user.mfa_enabled
         auth.login(request, user)
         user.browser = request.session.session_key
-        user.save()
+        user.save(update_fields=['browser'])
 
         departments = Department.objects.all()
         squadrons = Squadron.objects.all()
@@ -144,10 +154,15 @@ def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False
                            departments=departments,
                            squadrons=squadrons))
 
+    request.session[MFA_SESSION_VERIFIED] = user.mfa_enabled
     auth.login(request, user)
     user.browser = request.session.session_key
-    user.save()
+    user.save(update_fields=['browser'])
     messages.success(request, _('Login Success.'))
+    if next_page == LOGIN_REDIRECT_URL:
+        return redirect('Homepage')
+    if not url_has_allowed_host_and_scheme(next_page, {request.get_host()}, require_https=request.is_secure()):
+        next_page = '/'
     return redirect(next_page)
 
 
@@ -156,13 +171,14 @@ def user_is_active(user):
 
 
 def clear_pending_mfa(request):
-    for key in (MFA_PENDING_USER_ID, MFA_PENDING_NEXT):
+    for key in (MFA_PENDING_USER_ID, MFA_PENDING_NEXT, MFA_PENDING_STARTED_AT):
         request.session.pop(key, None)
 
 
 def start_mfa_challenge(request, user, next_page):
     request.session[MFA_PENDING_USER_ID] = user.id
     request.session[MFA_PENDING_NEXT] = next_page
+    request.session[MFA_PENDING_STARTED_AT] = timezone.now().timestamp()
     request.session.modified = True
     return redirect('mfa_verify')
 
@@ -219,7 +235,12 @@ class MfaVerify(View):
 
     def get_pending_user(self, request):
         user_id = request.session.get(MFA_PENDING_USER_ID)
-        if not user_id:
+        started_at = request.session.get(MFA_PENDING_STARTED_AT)
+        if not user_id or not started_at:
+            clear_pending_mfa(request)
+            return None
+        if timezone.now().timestamp() - started_at > settings.MFA_CHALLENGE_TIMEOUT_SECONDS:
+            clear_pending_mfa(request)
             return None
         try:
             user = User.objects.get(id=user_id, mfa_enabled=True)
@@ -232,11 +253,10 @@ class MfaVerify(View):
         return user
 
     def get(self, request):
-        if request.user.is_authenticated:
-            return redirect('/')
-
         user = self.get_pending_user(request)
         if user is None:
+            if request.user.is_authenticated:
+                return redirect('/')
             messages.error(request, _('Please login first.'))
             return redirect('login')
 
@@ -251,7 +271,7 @@ class MfaVerify(View):
         if verify_mfa_code(user, request.POST.get('code')):
             next_page = request.session.get(MFA_PENDING_NEXT, LOGIN_REDIRECT_URL)
             clear_pending_mfa(request)
-            response = complete_login(request, user, next_page)
+            response = complete_login(request, user, next_page, force_next=True)
             if request.POST.get('remember_device'):
                 cookie_value = remember_device_cookie_value(user, request)
                 set_remembered_device_cookie(response, cookie_value)
@@ -266,9 +286,13 @@ class MfaSecurity(View, OnlineUserStat):
     template_name = 'registration/security.html'
 
     def do_content_works(self, request):
+        remembered_devices = request.user.mfa_remembered_devices.filter(
+            expires_at__gt=timezone.now()
+        )
         return {
             'backup_code_count': backup_code_count(request.user),
-            'remembered_device_count': request.user.mfa_remembered_devices.filter(expires_at__gt=timezone.now()).count(),
+            'remembered_device_count': remembered_devices.count(),
+            'remembered_devices': remembered_devices,
         }
 
 
@@ -282,9 +306,15 @@ class MfaSetup(View, OnlineUserStat):
             return redirect('account_security')
 
         secret = request.session.get(MFA_SETUP_SECRET)
+        started_at = request.session.get(MFA_SETUP_STARTED_AT)
+        if secret and (not started_at or timezone.now().timestamp() - started_at > settings.MFA_SETUP_TIMEOUT_SECONDS):
+            request.session.pop(MFA_SETUP_SECRET, None)
+            request.session.pop(MFA_SETUP_STARTED_AT, None)
+            secret = None
         if not secret:
             secret = generate_totp_secret()
             request.session[MFA_SETUP_SECRET] = secret
+            request.session[MFA_SETUP_STARTED_AT] = timezone.now().timestamp()
             request.session.modified = True
 
         uri = get_provisioning_uri(request.user, secret)
@@ -298,16 +328,15 @@ class MfaSetup(View, OnlineUserStat):
             return redirect('account_security')
 
         secret = request.session.get(MFA_SETUP_SECRET)
-        if not secret:
+        started_at = request.session.get(MFA_SETUP_STARTED_AT)
+        if (not secret or not started_at or
+                timezone.now().timestamp() - started_at > settings.MFA_SETUP_TIMEOUT_SECONDS):
+            request.session.pop(MFA_SETUP_SECRET, None)
+            request.session.pop(MFA_SETUP_STARTED_AT, None)
             messages.error(request, _('Verification code error'))
             return redirect('mfa_setup')
 
-        temp_user = request.user
-        original_secret = temp_user.mfa_totp_secret
-        temp_user.mfa_totp_secret = secret
-        verified = verify_mfa_code(temp_user, request.POST.get('code')) == 'totp'
-        temp_user.mfa_totp_secret = original_secret
-
+        verified = verify_mfa_code(request.user, request.POST.get('code'), setup_secret=secret)
         if not verified:
             messages.error(request, _('Verification code error'))
             return redirect('mfa_setup')
@@ -324,6 +353,8 @@ class MfaSetup(View, OnlineUserStat):
             'mfa_confirmed_at',
         ])
         request.session.pop(MFA_SETUP_SECRET, None)
+        request.session.pop(MFA_SETUP_STARTED_AT, None)
+        request.session[MFA_SESSION_VERIFIED] = True
         request.session[MFA_NEW_BACKUP_CODES] = backup_codes
         request.session.modified = True
         messages.success(request, _('Multi-factor authentication enabled.'))
@@ -388,6 +419,16 @@ def mfa_disable(request):
     return response
 
 
+@login_required
+def mfa_remove_remembered_device(request, device_id):
+    if request.method != 'POST':
+        return redirect('account_security')
+
+    request.user.mfa_remembered_devices.filter(id=device_id).delete()
+    messages.success(request, _('Remembered device removed.'))
+    return redirect('account_security')
+
+
 # 登出
 @login_required
 def logout(request, relogin=False):
@@ -411,7 +452,7 @@ def logout(request, relogin=False):
 
 
 # 檢視個人資料
-@method_decorator(login_required, name='get')
+@method_decorator(login_required, name='dispatch')
 class Profile(View, OnlineUserStat):
 
     template_name = 'registration/profile.html'
@@ -425,7 +466,7 @@ class Profile(View, OnlineUserStat):
 
 
 # 編輯個人資料
-@method_decorator(login_required,name='get')
+@method_decorator(login_required,name='dispatch')
 class EditProfile(View,OnlineUserStat):
     
     template_name = 'registration/edit_profile.html'
@@ -557,7 +598,7 @@ class EditProfile(View,OnlineUserStat):
 #        return redirect('profile')  # 導向自己的個人資料頁
     
 
-@method_decorator(login_required, name='get')
+@method_decorator(login_required, name='dispatch')
 class ChangePassword(View, OnlineUserStat):
 
     template_name = 'registration/password_change.html'
@@ -575,6 +616,10 @@ class ChangePassword(View, OnlineUserStat):
             messages.error(request, _('Old password does not match.'))
             return redirect('password_change')
 
+        if user.mfa_enabled and not verify_mfa_code(user, request.POST.get('mfa_code')):
+            messages.error(request, _('Verification code error'))
+            return redirect('password_change')
+
         if new_password != verification_password:
             messages.error(request, _('New password and confirm password do not match.'))
             return redirect('password_change')
@@ -586,13 +631,19 @@ class ChangePassword(View, OnlineUserStat):
         user.set_password(new_password)
         user.update_time = timezone.now()
         user.save()
+        clear_remembered_devices(user)
 
         messages.success(request, _('Password changed successfully. Please login again.'))
         return redirect('login')
 
 
 
+@transaction.atomic
 def reset_password(request, encode_reg_id):
+    token_record = inspect_token(encode_reg_id, 'reset')
+    if token_record is None:
+        messages.error(request, _("Invalid or expired reset link."))
+        return redirect('login')
     if request.method == 'POST':
         new_password = request.POST.get('new_password')
         verification_password = request.POST.get('verification_password')
@@ -601,21 +652,24 @@ def reset_password(request, encode_reg_id):
             messages.warning(request, _("New password and verificaiton password doesn't match."))
             return render(request, 'registration/password_reset.html', locals())
         else:
-            # 安全 Base64 解碼
+            if not new_password:
+                messages.error(request, _("Password cannot be empty."))
+                return render(request, 'registration/password_reset.html', locals())
             try:
-                decode_reg_id = base64.b64decode(encode_reg_id.encode('ascii')).decode('ascii')
-            except (binascii.Error, UnicodeDecodeError):
-                messages.error(request, _("Invalid reset link."))
+                validate_password(new_password, token_record.user)
+            except ValidationError as error:
+                for message in error.messages:
+                    messages.error(request, message)
+                return render(request, 'registration/password_reset.html', locals())
+            redeemed = redeem_token(encode_reg_id, 'reset')
+            if redeemed is None:
+                messages.error(request, _("Invalid or expired reset link."))
                 return redirect('login')
-
-            try:
-                user = User.objects.get(reg_id=decode_reg_id)
-            except ObjectDoesNotExist:
-                messages.error(request, _("User does not exist."))
-                return redirect('login')
+            user = redeemed.user
 
             user.set_password(new_password)
             user.save()
+            clear_remembered_devices(user)
             messages.success(request, _("Reset password successfully, please login with new password."))
             return redirect('login')
     else:
@@ -623,33 +677,33 @@ def reset_password(request, encode_reg_id):
 
 
 @login_required
+@require_POST
 def verification(request):
     user = request.user
-    user.email = request.POST.get('verified_email')
-    user.email_is_verified = False
-    user.save()
+    new_email = (request.POST.get('verified_email') or '').strip()
+    if not new_email:
+        messages.error(request, _("Email cannot be empty."))
+        return redirect('email_setting')
     try:
-        email_verified(user, request.POST.get('verified_email'), request.user)
+        email_verified(user, new_email, request.user)
         messages.success(request, _("Verification email has been sent, please check out."))
     except Exception as e:
         messages.error(request, _("Failed to send verification email: {}").format(e))
+    return redirect('email_setting')
 
 
 @login_required
 def verify_done(request, encode_email):
     user = request.user
-    # 安全 Base64 解碼
-    try:
-        decode_email = base64.b64decode(encode_email.encode('ascii')).decode('ascii')
-    except (binascii.Error, UnicodeDecodeError):
+    record = inspect_token(encode_email, 'verify')
+    if record is None or record.user_id != user.pk:
         messages.error(request, _("Invalid verification link."))
         return redirect('profile')
-    
-    if user.email and user.email != decode_email:
-        messages.error(request, _("Verification email does not match current user."))
+    record = redeem_token(encode_email, 'verify')
+    if record is None:
+        messages.error(request, _("Invalid verification link."))
         return redirect('profile')
-
-    user.email = decode_email
+    user.email = record.pending_email
     user.email_is_verified = True
     user.save()
     messages.success(request, _("Verfication Success"))
@@ -661,19 +715,24 @@ def forget_password(request):
         reg_id = request.POST.get('reg_id')
         email = request.POST.get('email')
 
-        if User.objects.filter(reg_id=reg_id, email=email):
-            reset_password_mail(reg_id, email)
-            messages.success(request, _("Reset link has been sent, please check your email."))
-            return redirect('login')
-        else:
-            messages.error(request, _("User does not exist. Try again."))
-            return render(request, 'email_to_reset_password.html', locals())
+        from django.core.cache import cache
+        import hashlib
+        key = 'email-ratelimit:' + hashlib.sha256((request.META.get('REMOTE_ADDR', '') + ':' + str(reg_id)).encode()).hexdigest()
+        if cache.get(key, 0) < 5:
+            cache.set(key, cache.get(key, 0) + 1, 900)
+            if User.objects.filter(reg_id=reg_id, email=email).exists():
+                try:
+                    reset_password_mail(reg_id, email)
+                except Exception:
+                    pass
+        messages.success(request, _("If the account matches, a reset link will be sent."))
+        return redirect('login')
     else:
         return render(request, 'email_to_reset_password.html')
 
 
 # 取得個人所回報的所有問題
-@method_decorator(login_required, name='get')
+@method_decorator(login_required, name='dispatch')
 class ReportList(View, OnlineUserStat):
 
     template_name = 'registration/report_list.html'
@@ -683,7 +742,7 @@ class ReportList(View, OnlineUserStat):
         return dict(reports=reports)
 
 
-@method_decorator(login_required, name='get')
+@method_decorator(login_required, name='dispatch')
 class ReportDetail(View, OnlineUserStat):
 
     template_name = 'registration/report_detail.html'
@@ -708,7 +767,7 @@ class ReportDetail(View, OnlineUserStat):
         return dict(viewed_report=viewed_report, replies=replies)
 
     def post(self, request, report_id):
-        viewed_report = Report.objects.get(id=report_id)
+        viewed_report = get_object_or_404(Report, pk=report_id, created_by=request.user)
 
         if viewed_report.state == 3 or viewed_report.resolved_by:
             messages.warning(request, _('This report had been resolved.'))

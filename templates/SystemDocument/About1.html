@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
 
 <head>
-    {% include 'head.html' %}
+    <title>ALCPT - About</title>
+    {% include 'layout/components/head.html' %}
+    {% block stylesheets %} {% endblock %}
 </head>
 
 <body>
-    {% block stylesheets %} {% endblock %}
     {% block scripts %}
     <script type="text/javascript">
         function dropdown_toggle(kind) {
@@ -21,7 +22,7 @@
         }
     </script>
     {% endblock %}
-    {% include 'header.html' %}
+    {% include 'layout/components/header.html' %}
     <main class="about" role="main">
         <div class="jumbotron">
             <h1 class="display-2" style="font-weight: 400">
@@ -35,7 +36,7 @@
                 {{trans("If you have any suggestions, please leave us a message. Thank you for your using")}}
             </p>
             <a class="btn btn-primary" href="{{ url('Homepage') }}" role="button">{{trans("Start")}}</a>
-            <a class="btn btn-secondary" href="{{ url('download_system_pdf') }}" data-toggle="tooltip" data-placement="top" title="Download System PDF">{{trans("About System")}}</a>
+            <a class="btn btn-secondary" href="{{ url('Download_system_pdf') }}" data-toggle="tooltip" data-placement="top" title="Download System PDF">{{trans("About System")}}</a>
             <a class="btn btn-light" data-toggle="modal" data-target="#ModalOperationManual">{{trans("Operation Manual")}}</a>
             <div class="modal fade" id="ModalOperationManual" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
@@ -82,7 +83,7 @@
                                 {{trans("Testee")}}
                             </button>
                             <div class="dropdown-divider custom"></div>
-                            <button onclick="window.location.href='{{ url('download_OM_pdf') }}'" data-toggle="tooltip" data-placement="top" title="Download OM PDF">
+                            <button onclick="window.location.href='{{ url('Download_OM_pdf') }}'" data-toggle="tooltip" data-placement="top" title="Download OM PDF">
                                 {{trans("Download Operation Manual")}}
                             </button>
                         </div>
@@ -313,7 +314,8 @@
             </div>
         </div>
     </main>
-    {% include "footer.html" %}
+    {% include "layout/components/footer.html" %}
+{% include "layout/components/common_scripts.html" %}
 </body>
 
 </html>

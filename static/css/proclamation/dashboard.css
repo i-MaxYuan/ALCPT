@@ -1,0 +1,54 @@
+:root { --dashboard-brand: #a6a77b; --dashboard-brand-dark: #7e8058; --dashboard-ink: #26384d; --dashboard-page: #eef1f5; }
+.dashboard-home { background: var(--dashboard-page); }
+.dashboard-home #sidebar { left: -100%; width: 230px; background: #858c8b; }
+.dashboard-home.sidebar-open #sidebar { left: 0; }
+.dashboard-home #content { min-height: calc(100vh - 60px); margin-left: 0; transition: margin-left .25s ease; }
+.dashboard-home.sidebar-open #content { margin-left: 230px; }
+.dashboard-home.sidebar-collapsed #sidebar { left: -100%; }
+.dashboard-home.sidebar-collapsed #content { margin-left: 0; }
+.dashboard-home #path, .dashboard-home #pagination { display: none; }
+.dashboard-home .main-navbar { min-height: 60px; }
+.dashboard-home .dashboard-page { min-height: calc(100vh - 68px); padding: 2.1rem clamp(1rem, 4vw, 3.5rem) 3rem; background: var(--dashboard-page); color: var(--dashboard-ink); }
+.dashboard-container { width: min(1120px, 100%); margin: 0 auto; }
+.home-hero { display: grid; min-height: 490px; padding: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 6vw, 5.5rem); align-items: center; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); gap: 1.5rem; background: #e8eaec; }
+.home-eyebrow { display: block; margin-bottom: .55rem; color: var(--dashboard-brand-dark); font-size: .74rem; font-weight: 700; letter-spacing: .16em; }
+.home-hero h1 { max-width: none; margin: 0; color: #b28361; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.25; letter-spacing: -.045em; white-space: nowrap; }
+.home-hero p { max-width: 520px; margin: 1rem 0 1.75rem; color: #b78968; font-size: 1rem; line-height: 1.8; }
+.home-hero-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
+.home-primary-action { display: inline-flex; min-width: 280px; min-height: 56px; padding: .85rem 1.4rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--dashboard-brand); color: #fff; font-size: 1.1rem; font-weight: 600; box-shadow: 0 7px 14px rgba(126,128,88,.22); }
+.home-primary-action:hover, .home-primary-action:focus-visible { background: var(--dashboard-brand-dark); color: #fff; text-decoration: none; }
+.home-secondary-actions { display: flex; min-width: 155px; flex-direction: column; overflow: hidden; border-radius: .2rem; background: rgba(166,167,123,.38); }
+.home-secondary-actions a { display: flex; min-height: 42px; padding: .55rem .85rem; align-items: center; gap: .55rem; color: #fff; font-size: .9rem; }
+.home-secondary-actions a + a { border-top: 1px dashed rgba(255,255,255,.75); }
+.home-secondary-actions a:hover, .home-secondary-actions a:focus-visible { background: rgba(126,128,88,.58); color: #fff; text-decoration: none; }
+.home-hero-art { display: flex; min-height: 280px; align-items: center; justify-content: center; }
+.home-hero-art img {
+    display: block;
+    width: min(100%, 470px);
+    height: auto;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    opacity: .95;
+}
+.home-news-card { width: min(820px, 100%); margin: 5.5rem auto 0; overflow: hidden; background: #fff; border-left: 34px solid var(--dashboard-brand); box-shadow: 0 8px 24px rgba(27,42,57,.1); }
+.home-news-heading { display: flex; padding: 1.35rem 2.1rem .9rem; align-items: center; justify-content: space-between; gap: 1rem; }
+.home-news-heading h2 { margin: 0; color: var(--dashboard-ink); font-size: clamp(1.75rem, 3vw, 2.35rem); font-weight: 700; }
+.home-news-heading h2 i { margin-right: .6rem; color: #536b85; font-size: .8em; }
+.home-news-more { color: var(--dashboard-ink); font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.home-news-more:hover, .home-news-more:focus-visible { color: var(--dashboard-brand-dark); }
+.home-news-list { padding: .2rem 2.1rem 1.25rem; }
+.home-news-row { display: flex; width: 100%; min-height: 64px; padding: .75rem 0; align-items: center; gap: .8rem; border: 0; border-bottom: 2px dashed #4b76a5; background: transparent; color: var(--dashboard-ink); text-align: left; cursor: pointer; }
+.home-news-row:hover, .home-news-row:focus-visible { background: #f7f9fb; }
+.home-news-label { flex: 0 0 auto; padding: .15rem .4rem; border-radius: .35rem; background: #b6b9b9; color: #454a4d; font-size: .9rem; }
+.home-news-label.is-important { background: #ff7777; color: #fff; }
+.home-news-content { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.home-news-content strong { overflow: hidden; font-size: 1rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.home-news-content time { margin-top: .25rem; color: #9aa3aa; font-size: .75rem; }
+.home-news-content time i { margin-right: .3rem; }
+.home-news-arrow { display: inline-flex; width: 43px; height: 43px; align-items: center; justify-content: center; border: 2px solid #111; border-radius: 50%; color: #111; font-size: 1.15rem; }
+.home-news-row:hover .home-news-arrow, .home-news-row:focus-visible .home-news-arrow { background: #111; color: #fff; }
+.home-empty-state { padding: 2rem 0; color: #8a98a8; text-align: center; }
+@media (max-width: 800px) { .dashboard-home #sidebar { left: -100%; } .dashboard-home #content, .dashboard-home.sidebar-collapsed #content, .dashboard-home.sidebar-open #content { margin-left: 0; } .home-hero { grid-template-columns: 1fr; text-align: center; } .home-hero h1 { font-size: clamp(1.65rem, 5.5vw, 2.35rem); white-space: normal; } .home-hero p { margin-left: auto; margin-right: auto; } .home-hero-actions { justify-content: center; } .home-hero-art { min-height: 190px; } .home-hero-art img { width: min(82%, 360px); } }
+@media (max-width: 575.98px) { .dashboard-home .dashboard-page { padding: 1rem .75rem 2rem; } .home-hero { min-height: 0; padding: 2rem 1.1rem 1.5rem; } .home-hero h1 { font-size: clamp(1.15rem, 5.8vw, 1.65rem); letter-spacing: -.045em; } .home-primary-action { width: 100%; min-width: 0; } .home-secondary-actions { width: 100%; } .home-news-card { width: 100%; margin-top: 2.5rem; border-left-width: 12px; } .home-news-heading, .home-news-list { padding-left: 1rem; padding-right: 1rem; } .home-news-heading { align-items: flex-end; } .home-news-more { font-size: .82rem; } .home-news-label { font-size: .78rem; } .home-news-arrow { width: 36px; height: 36px; font-size: .95rem; } }

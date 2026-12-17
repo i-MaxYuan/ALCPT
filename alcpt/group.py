@@ -1,3 +1,4 @@
+from django.views.decorators.http import require_POST
 from string import punctuation
 
 from django.shortcuts import render, redirect
@@ -17,7 +18,7 @@ from django.views.generic import View
 from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 @method_decorator(require_http_methods(["GET"]),name='get')
 class GroupList(View,OnlineUserStat):
 
@@ -66,7 +67,7 @@ class GroupList(View,OnlineUserStat):
 
 #     return render(request, 'group/testee_group_list.html', locals())
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class GroupCreate(View,OnlineUserStat):
 
     template_name = 'group/testee_group_create.html'
@@ -104,7 +105,7 @@ class GroupCreate(View,OnlineUserStat):
 #     else:
 #         return render(request, 'group/testee_group_create.html', locals())
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class GroupEdit(View, OnlineUserStat):
 
     template_name = 'group/testee_group_edit.html'
@@ -112,7 +113,7 @@ class GroupEdit(View, OnlineUserStat):
     def do_content_works(self,request,group_id):
         try:
             group = Group.objects.get(id=group_id)
-            group_members = group.member.all()
+            group_members = group.member.order_by('pk')
             page = request.GET.get('page', 1)
             paginator = Paginator(group_members, 10)
             groupList = paginator.page(page)
@@ -189,6 +190,7 @@ class GroupEdit(View, OnlineUserStat):
 
 
 @permission_check(UserType.TestManager)
+@require_POST
 def group_delete(request, group_id):
     try:
         group = Group.objects.get(id=group_id)
@@ -201,7 +203,7 @@ def group_delete(request, group_id):
         return redirect(request.META.get('HTTP_REFERER'))
 
 
-@method_decorator(permission_check(UserType.TestManager),name='get')
+@method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class GroupContent(View,OnlineUserStat):
 
     template_name = 'group/testee_group_member_list.html'
@@ -209,7 +211,7 @@ class GroupContent(View,OnlineUserStat):
     def do_content_works(self,request,group_id):
         try:
             group = Group.objects.get(id=group_id)
-            group_members = group.member.all()
+            group_members = group.member.order_by('pk')
             
             page = request.GET.get('page', 1)
             paginator = Paginator(group_members, 10)

@@ -1,7 +1,6 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Practice Record List{% endblock %}
 
-<title>ALCPT - Practice Record List</title>
-
-{% extends 'new_base.html' %}
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/exam_list.css') }}" />
@@ -53,19 +52,23 @@
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
                                             <td class="text-center">
-                                                {{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}
+                                                {{ exam.local_start.strftime('%Y/%m/%d %H:%M') if exam.start_time else '尚未排定' }}
                                             </td>
                                             <td class="text-center">{{ exam.duration }} min.</td>
                                             <td class="text-center">
-                                                {% if exam.finish_time >= now %}
-                                                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_start_exam', args=[exam.id]) }}'">
-                                                    {% if exam.is_started %}
+                                                {% if exam.finished_by_me %}已交卷
+                                                {% elif not exam.start_time or not exam.finish_time or now < exam.start_time %}尚未開始
+                                                {% elif exam.finish_time > now %}
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                    {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
                                                     {{trans("Start")}}
                                                     {% endif %}
                                                 </button>
-                                                {% elif exam.finish_time < now %}
+                                                {% elif exam.started_by_me %}
+                                                <button type="submit" form="post-action" class="btn btn-primary" formaction="{{ url('submit_answersheet', args=[exam.id]) }}">結算已儲存答案</button>
+                                                {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
                                                     {{trans("Finished")}}
                                                 </button>
@@ -134,17 +137,18 @@
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
                                             <td class="text-center" data-title="Other">
-                                                {% if not exam|is_finished(request.user) %}
-                                                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_start_practice', args=[exam.id]) }}'">
-                                                    {% if exam.is_started %}
+                                                {% if not exam.finished_by_me %}
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_practice', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                    {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
                                                     {{trans("Start")}}
                                                     {% endif %}
                                                 </button>
-                                                <button type="button" class="btn btn-danger" onclick="window.location.href='{{ url('testee_settle_exam', args=[exam.id]) }}'">
-                                                    {{trans("Settle")}}
-                                                </button>
+                                                <form method="post" action="{{ url('testee_settle_exam', args=[exam.id]) }}">
+                                                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                                                    <button class="btn btn-danger" type="submit">結算成績</button>
+                                                </form>
                                                 {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
                                                     {{trans("Finished")}}
@@ -197,9 +201,9 @@
                                             </td>
                                             <td class="text-center">{{ exam.duration }} min.</td>
                                             <td class="text-center">
-                                                {% if not exam|is_finished(request.user) %}
-                                                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_start_exam', args=[exam.id]) }}'">
-                                                    {% if exam.is_started %}
+                                                {% if not exam.finished_by_me %}
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                    {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
                                                     {{trans("Start")}}

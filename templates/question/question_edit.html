@@ -1,7 +1,6 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Question Edit{% endblock %}
 
-<title>ALCPT - Question Edit</title>
-
-{% extends 'new_base.html' %}
 
 {% block path %}
 <li class="breadcrumb-item" aria-current="page">
@@ -58,7 +57,7 @@
                                     {{trans("Update")}}
                                 </button>
                                 {% else %}
-                                <a href="{{ url('question_pass', args=[question.id]) }}" class="btn btn-success" onclick="return confirm('{{trans("Sure to pass")}}?')">{{trans("Pass")}}</a>
+                                <button type="submit" form="post-action" formaction="{{ url('question_pass', args=[question.id]) }}" class="btn btn-success" onclick="event.stopPropagation();return confirm('確定執行此操作？')">{{trans("Pass")}}</button>
                                 <button type="submit" id="submit" class="btn btn-primary" onclick="return confirm('{{trans("Sure to change the answer of this question and modified its state into handled")}}?')">
                                     {{trans("Handle")}}
                                 </button>

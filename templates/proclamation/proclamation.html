@@ -1,120 +1,101 @@
-<title>ALCPT - Proclamation</title>
+{% extends 'layout/new_base.html' %}
 
-{% extends 'new_base.html' %}
+{% block title %}ALCPT - Proclamation{% endblock %}
+{% block body_class %}dashboard-home{% endblock %}
+{% block before_content %}{% endblock %}
+
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/proclamation/dashboard.css') }}?v=20261210">
+{% endblock %}
 
 {% block content %}
-<div class="container py-5">
+<main class="dashboard-page" aria-labelledby="dashboard-title">
+    <div class="dashboard-container">
+        <section class="home-hero" aria-labelledby="dashboard-title">
+            <div class="home-hero-copy">
+                <span class="home-eyebrow">ALCPT ONLINE LEARNING PLATFORM</span>
+                <h1 id="dashboard-title">{{ trans("歡迎來到ALCPT線上練習平台") }}</h1>
+                <p>{{ trans("本平台是一個可幫助您提高英文水平評估學習效果的網站") }}</p>
 
-  <!-- 上方標題與小提醒 -->
-  <div class="row mb-4">
-    <div class="col-md-8">
-      <h1 class="text-white">{{ trans("歡迎來到ALCPT測驗網") }}</h1>
-      <p class="text-white-50">{{ trans("最新公告與功能選單") }}</p>
-    </div>
-  </div>
+                <div class="home-hero-actions">
+                    {% if not user.is_authenticated %}
+                    <a class="home-primary-action" href="{{ url('login') }}">{{ trans('Login') }}</a>
+                    {% elif user|has_perm('Testee') %}
+                    <a class="home-primary-action" href="{{ url('testee_exam_list', args=[1]) }}">
+                        {{ trans("開始測驗") }}
+                    </a>
 
-  <div class="row">
-    <!-- 左側公告區 (2/3) -->
-    <div class="col-md-8">
-      <h3 class="text-white mb-3">{{ trans("最新公告") }}</h3>
-      <div class="card">
-        <div class="card-body" style="max-height:600px; overflow-y:auto;">
-          {% if pros %}
-            {% for pro in pros %}
-            <div class="announcement-item mb-3 p-3 border-left-primary" data-toggle="modal" data-target="#pro_{{ pro.id }}">
-              <div class="text-muted small">{{ pro.created_time.strftime('%Y/%m/%d %H:%M') }}</div>
-              <div class="font-weight-bold">{{ pro.title }}</div>
-              <div class="text-truncate">{{ pro.text|striptags|truncate(60) }}</div>
+                    <div class="home-secondary-actions" aria-label="{{ trans('Practice options') }}">
+                        <a href="{{ url('testee_practice_create', args=['listening']) }}">
+                            <i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("聽力練習") }}
+                        </a>
+                        <a href="{{ url('testee_practice_create', args=['reading']) }}">
+                            <i class="fas fa-book" aria-hidden="true"></i>{{ trans("閱讀練習") }}
+                        </a>
+                    </div>
+                    {% else %}
+                    {% set menus = role_menu(request) %}
+                    {% if menus %}
+                    <a class="home-primary-action" href="{{ menus[0][2][0][1] }}">{{ menus[0][2][0][0] }}</a>
+                    {% else %}
+                    <a class="home-primary-action" href="{{ url('community') }}">班級與好友</a>
+                    {% endif %}
+                    {% endif %}
+                </div>
             </div>
-            {% endfor %}
-
-            <!-- 分頁 -->
-            {% if pros.paginator.num_pages  %}
-            <nav aria-label="Page navigation">
-              <ul class="pagination justify-content-center">
-                {% if pros.has_previous %}
-                  <li class="page-item"><a class="page-link" href="?page={{ pros.previous_page_number }}">&laquo;</a></li>
-                {% else %}
-                  <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-                {% endif %}
-
-                {% for num in pros.paginator.page_range %}
-                  {% if pros.number == num %}
-                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-                  {% else %}
-                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
-                  {% endif %}
-                {% endfor %}
-
-                {% if pros.has_next %}
-                  <li class="page-item"><a class="page-link" href="?page={{ pros.next_page_number }}">&raquo;</a></li>
-                {% else %}
-                  <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
-                {% endif %}
-              </ul>
-            </nav>
-            {% endif %}
-          {% else %}
-            <div class="text-center text-muted py-5">{{ trans("目前沒有公告。") }}</div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-
-     <!-- 右側功能區 (1/3) -->
-     <div class="col-md-4">
-      <h3 class="text-white mb-3">{{ trans("功能選單") }}</h3>
-      <div class="row">
-        {% set features = [
-          {"title": "Achievement", "icon": "fa-medal", "color": "bg-warning", "url": url('testee_achievement_list')},
-          {"title": "Favorite Question", "icon": "fa-heart", "color": "bg-success", "url": url('favorite_question_list')},
-          {"title": "Forum", "icon": "fa-comments", "color": "bg-info", "url": url('forum')},
-          {"title": "Word Library", "icon": "fa-file-word", "color": "bg-primary", "url": url('word_library')},
-          {"title": "Test Record", "icon": "fa-list", "color": "bg-pink", "url": url('testee_exam_list', args=[3])},
-          {"title": "Score Record", "icon": "fa-tasks", "color": "bg-indigo", "url": url('testee_score_list', args=[1])},
-          {"title": "Listening Practice", "icon": "fa-headphones-alt", "color": "bg-blue", "url": url('testee_practice_create', args=['listening'])},
-          {"title": "Reading Practice", "icon": "fa-book", "color": "bg-purple", "url": url('testee_practice_create', args=['reading'])}
-        ] %}
-
-        {% for f in features %}
-        <div class="col-6 mb-4">
-          <a href="{{ f.url }}" class="d-flex flex-column align-items-center justify-content-center bg-white rounded shadow p-3 text-center hover-shadow">
-            <div class="w-16 h-16 d-flex align-items-center justify-content-center {{ f.color }} rounded-circle mb-2">
-              <i class="fa {{ f.icon }} text-2xl text-indigo-600"></i>
+            <div class="home-hero-art" aria-hidden="true">
+                <img src="{{ static('/images/about/alcpt_intro.png') }}" alt="">
             </div>
-            <span class="font-weight-bold text-dark">{{ trans(f.title) }}</span>
-          </a>
-        </div>
-        {% endfor %}
-      </div>
-     </div>
-  </div>
-</div>
+        </section>
 
-<!-- Modal -->
+        <section class="home-news-card" aria-labelledby="announcements-title">
+            <div class="home-news-heading">
+                <h2 id="announcements-title"><i class="far fa-newspaper" aria-hidden="true"></i>{{ trans("最新消息") }}</h2>
+                {% if pros.has_previous() %}<a href="?page={{ pros.previous_page_number() }}" class="home-news-more">上一頁</a>{% endif %}
+                {% if pros.has_next() %}<a href="?page={{ pros.next_page_number() }}" class="home-news-more">下一頁 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+            </div>
+
+            <div class="home-news-list">
+                {% if pros %}
+                    {% for pro in pros %}
+                    <button type="button" class="home-news-row" data-toggle="modal" data-target="#pro_{{ pro.id }}">
+                        <span class="home-news-label {% if loop.first %}is-important{% endif %}">
+                            {% if loop.first %}{{ trans("重要") }}{% else %}{{ trans("通知") }}{{ loop.index }}{% endif %}
+                        </span>
+                        <span class="home-news-content">
+                            <strong>{{ pro.title }}</strong>
+                            <time datetime="{{ pro.created_time.isoformat() }}"><i class="far fa-clock" aria-hidden="true"></i>{{ pro.created_time.strftime('%Y/%m/%d %H:%M') }}</time>
+                        </span>
+                        <span class="home-news-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+                    </button>
+                    {% endfor %}
+                {% else %}
+                    <p class="home-empty-state">{{ trans("目前沒有公告。") }}</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</main>
+
 {% if pros %}
-  {% for pro in pros %}
-  <div class="modal fade" id="pro_{{ pro.id }}" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ pro.title }}</h5>
-          <button type="button" class="close" data-dismiss="modal">&times;</button>
+    {% for pro in pros %}
+    <div class="modal fade" id="pro_{{ pro.id }}" tabindex="-1" role="dialog" aria-labelledby="pro_title_{{ pro.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="pro_title_{{ pro.id }}">{{ pro.title }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('Close') }}"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body" style="white-space:pre-wrap">{{ pro.text }}</div>
+                <div class="modal-footer">
+                    <small class="text-muted">{{ pro.created_time.strftime('%Y/%m/%d %H:%M') }}</small>
+                    <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("Close") }}</button>
+                </div>
+            </div>
         </div>
-        <div class="modal-body">{{ pro.text|safe|linebreaksbr }}</div>
-        <div class="modal-footer d-flex justify-content-between">
-          <small class="text-muted">{{ pro.created_by.name }} | {{ pro.created_time }}</small>
-          <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button>
-        </div>
-      </div>
     </div>
-  </div>
-  {% endfor %}
+    {% endfor %}
 {% endif %}
-
-<style>
-body { font-family: 'DFKai-SB','BiauKai','標楷體', serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height:100vh; }
-.announcement-item { background:#f7fafc; border-left:4px solid #667eea; cursor:pointer; transition:0.3s; }
-.announcement-item:hover { background:#edf2f7; transform:translateX(5px); }
-</style>
 {% endblock %}
+
+{% block pagination %}{% endblock %}

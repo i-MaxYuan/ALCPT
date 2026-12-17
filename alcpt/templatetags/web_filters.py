@@ -328,61 +328,28 @@ def get_report_notification(user: User):
     return unread
 
 
+def _get_report_notification_for_responsibility(responsibility: int):
+    return sum(
+        report.staff_notification
+        for category in ReportCategory.objects.all()
+        if category.responsibility & responsibility
+        for report in category.report_set.all()
+    )
+
+
 @register.filter(name='get_SystemManager_report_notification')
 def get_SystemManager_report_notification(user: User):
-    categories = []
-
-    for category in ReportCategory.objects.all():
-        if (category.responsibility & 32) > 0:
-            categories.append(category)
-
-    unread = 0
-    for category in categories:
-        for report in category.report_set.all():
-            if report.staff_notification:
-                unread += 1
-            else:
-                pass
-
-    return unread
+    return _get_report_notification_for_responsibility(32)
 
 
 @register.filter(name='get_TestManager_report_notification')
 def get_TestManager_report_notification(user: User):
-    categories = []
-
-    for category in ReportCategory.objects.all():
-        if (category.responsibility & 16) > 0:
-            categories.append(category)
-
-    unread = 0
-    for category in categories:
-        for report in category.report_set.all():
-            if report.staff_notification:
-                unread += 1
-            else:
-                pass
-
-    return unread
+    return _get_report_notification_for_responsibility(16)
 
 
 @register.filter(name='get_TBManager_report_notification')
 def get_TBManager_report_notification(user: User):
-    categories = []
-
-    for category in ReportCategory.objects.all():
-        if (category.responsibility & 8) > 0:
-            categories.append(category)
-
-    unread = 0
-    for category in categories:
-        for report in category.report_set.all():
-            if report.staff_notification:
-                unread += 1
-            else:
-                pass
-
-    return unread
+    return _get_report_notification_for_responsibility(8)
 
 
 @register.filter(name='isAlpha')

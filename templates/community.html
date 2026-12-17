@@ -1,0 +1,66 @@
+{% extends 'layout/new_base.html' %}
+{% macro token() %}<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">{% endmacro %}
+{% macro person_form(person, actions, room_id='') %}
+<form class="my-2" method="post">{{ token() }}
+  <input type="hidden" name="person" value="{{ person.pk }}">
+  <input type="hidden" name="room" value="{{ room_id }}">
+  {{ person.name or '使用者' }} #{{ person.pk }}
+  {% for key,label in actions %}<button class="btn btn-sm btn-outline-primary" name="action" value="{{ key }}">{{ label }}</button>{% endfor %}
+</form>
+{% endmacro %}
+{% block content %}
+<main class="container py-3" style="max-width:850px">
+{% if preview %}
+<h2>{{ room.name }}｜加入成員預覽</h2>
+<table class="table"><thead><tr><th>列</th><th>帳號</th><th>檢查結果</th></tr></thead>
+<tbody>{% for i,key,result in preview %}<tr><td>{{ i }}</td><td>{{ key }}</td><td>{{ result }}</td></tr>{% endfor %}</tbody></table>
+<form method="post">{{ token() }}<input type="hidden" name="room" value="{{ room.pk }}">
+<textarea class="form-control" name="accounts" aria-label="成員帳號">{{ raw }}</textarea>
+<button name="action" value="preview">重新預覽</button>
+{% if not errors %}<button name="action" value="import">確認全部加入</button>{% else %}請先修正錯誤，尚未加入任何成員。{% endif %}
+<a href="{{ url('community') }}">取消</a></form>
+{% else %}
+<h1 class="h3">班級與好友</h1>
+<section class="card card-body mb-3"><h2 class="h5">個人設定</h2>
+<form method="post">{{ token() }}
+<label><input type="checkbox" name="guide" {% if user.guide_enabled %}checked{% endif %}> 新手操作引導</label>
+<label><input type="checkbox" name="alerts" {% if user.friend_alerts %}checked{% endif %}> 好友通知</label>
+<button class="btn btn-primary btn-sm" name="action" value="preferences">儲存設定</button>
+<a href="?guide=1">重新查看引導</a></form></section>
+<section class="card card-body mb-3"><h2 class="h5">好友與邀請</h2>
+<form method="get"><label>姓名或帳號 <input name="q" value="{{ query }}" required></label> <button>搜尋</button></form>
+{% for p in matches %}{{ person_form(p,[('invite','邀請')]) }}{% else %}{% if query %}找不到可邀請的對象。{% endif %}{% endfor %}
+{% for p,state in people %}
+<div class="border-top pt-2">{{ state }}
+{% if state == '好友' %}{{ person_form(p,[('remove','移除好友'),('block','封鎖')]) }}
+{% elif state == '待回覆' %}{{ person_form(p,[('accept','接受'),('decline','婉拒'),('block','封鎖')]) }}
+{% else %}{{ person_form(p,[('withdraw','撤回')]) }}{% endif %}</div>
+{% else %}<p>目前沒有好友或邀請。</p>{% endfor %}</section>
+<h2 class="h4">我的班級</h2>
+{% if admin %}<form method="post" class="mb-3">{{ token() }}
+<label>班級名稱 <input name="name" maxlength="80" required></label> <button name="action" value="create">建立班級</button></form>{% endif %}
+{% for r in rooms %}
+<section class="card card-body mb-3">
+<h3 class="h5">{{ r.name }}</h3><p>{{ r.description }}</p>
+<p>班級公告　{{ r.notice or '尚無公告' }}</p>
+{% if admin or r.manager_id == user.pk %}
+<details><summary>管理班級</summary>
+<form method="post">{{ token() }}<input type="hidden" name="room" value="{{ r.pk }}">
+<label>名稱 <input name="name" value="{{ r.name }}" maxlength="80" required></label>
+{% if admin %}<label>管理員帳號 <input name="manager" value="{{ r.manager.reg_id }}"></label>{% endif %}
+<label class="d-block">說明<textarea class="form-control" name="description">{{ r.description }}</textarea></label>
+<label class="d-block">公告<textarea class="form-control" name="notice">{{ r.notice }}</textarea></label>
+<button name="action" value="edit">儲存變更</button>
+<button name="action" value="archive" onclick="return confirm('封存後班級將停止顯示，確定封存？')">封存班級</button></form>
+<form method="post" class="my-3">{{ token() }}<input type="hidden" name="room" value="{{ r.pk }}">
+<label>加入成員（每列一個帳號，最多 500 列）<textarea class="form-control" name="accounts" placeholder="student01&#10;student02" required></textarea></label>
+<button name="action" value="preview">預覽名單</button></form></details>
+{% for p in r.members.all() %}{{ person_form(p,[('remove_member','移除成員')],r.pk) }}{% endfor %}
+{% else %}
+<details><summary>班級成員</summary>{% for p in r.members.all() %}<div>{{ p.name or '使用者' }} #{{ p.pk }}</div>{% endfor %}</details>
+{% endif %}
+</section>{% else %}尚未加入班級。{% endfor %}
+{% if user|has_perm('Testee') %}<p><a href="{{ url('testee_exam_list',args=[1]) }}">查看我的考試</a>　考試資格依受測名單決定。</p>{% endif %}
+{% endif %}
+</main>
+{% endblock %}

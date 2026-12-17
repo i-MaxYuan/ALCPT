@@ -1,7 +1,6 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Review{% endblock %}
 
-<title>ALCPT - Review</title>
-
-{% extends 'new_base.html' %}
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/question/review.css') }}" />
@@ -109,7 +108,7 @@
                                 </td>
 
                                 <td>
-                                    <a href="{{ url('question_pass', args=[question.id]) }}" class="btn btn-success" onclick="return confirm('{{trans("Sure to pass")}}?')">{{trans("Pass")}}</a>
+                                    <button type="submit" form="post-action" formaction="{{ url('question_pass', args=[question.id]) }}" class="btn btn-success" onclick="event.stopPropagation();return confirm('確定執行此操作？')">{{trans("Pass")}}</button>
                                     <button type="button" class="btn btn-warning" onclick="window.location.href='{{ url('question_edit', args=[question.id]) }}'">
                                         {{trans("Edit")}}
                                     </button>

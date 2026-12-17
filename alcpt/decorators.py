@@ -1,3 +1,4 @@
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.http import HttpResponseRedirect
@@ -6,18 +7,15 @@ from . import registration
 
 
 # Function's permission authorize user to use that function
-def permission_check(required_privilege):
+def permission_check(required_privilege, *alternatives):
     def decorator(view):
         @login_required
         def check(request, *args, **kwargs):
             if not required_privilege:
                 raise ValueError("Missing required_privilege")
 
-            # 使用自訂 bit 權限檢查
-            user_privilege = getattr(request.user, 'privilege', 0)
-            if user_privilege & required_privilege.value[0] == 0:
-                # 直接重導向到權限不足提示頁，而不是報 500
-                return redirect('/')  
+            if not any(request.user.has_perm(role) for role in (required_privilege, *alternatives)):
+                raise PermissionDenied
 
             # 檢查 session
             if request.COOKIES.get('sessionid') != getattr(request.user, 'browser', None):

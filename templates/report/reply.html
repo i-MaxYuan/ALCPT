@@ -1,7 +1,6 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Reply{% endblock %}
 
-<title>ALCPT - Reply</title>
-
-{% extends 'new_base.html' %}
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/report/reply.css') }}" />
@@ -108,7 +107,7 @@
                                         {{trans("Cancel")}}
                                     </button>
                                     {% if replying_report.state != 3 %}
-                                    <button type="button" class="btn btn-success" onclick="window.location.href='{{ url('report_done', args=[replying_report.id]) }}'">
+                                    <button type="submit" form="post-action" class="btn btn-success" formaction="{{ url('report_done', args=[replying_report.id]) }}" onclick="return confirm('確定結案？')">
                                         {{trans("Close")}}
                                     </button>
                                     {% endif %}

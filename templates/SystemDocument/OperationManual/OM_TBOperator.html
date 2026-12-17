@@ -1,7 +1,6 @@
-
-<title>ALCPT - 題庫操作員說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 題庫操作員說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -14,7 +13,7 @@
               >題庫管理員</a
             >審核。
           </li>
-          <img src="{{ static('/images/om/tbo/nom-tbo01.png') }}" width="50%" />
+          <img src="{{ static('/images/om/tbo/nom-tbo01.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <li>包含「試題列表」、「建立聽力試題」、「建立閱讀試題」</li>
           </ul>
@@ -23,7 +22,7 @@
         <hr />
 
         <h3>試題列表</h3>
-        <img src="{{ static('/images/om/tbo/nom-tbo06.png') }}" width="70%" />
+        <img src="{{ static('/images/om/tbo/nom-tbo06.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>
             功能表功能：
@@ -47,7 +46,7 @@
         <hr />
 
         <h3>建立聽力試題</h3>
-        <img src="{{ static('/images/om/tbo/nom-tbo02.png') }}" width="50%" />
+        <img src="{{ static('/images/om/tbo/nom-tbo02.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>「檔案」：選擇該試題音檔。</li>
           <li>
@@ -66,7 +65,7 @@
         <hr />
 
         <h3>建立閱讀試題</h3>
-        <img src="{{ static('/images/om/tbo/nom-tbo03.png') }}" width="60%" />
+        <img src="{{ static('/images/om/tbo/nom-tbo03.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>「試題內容」：閱讀試題的題目內容。</li>
@@ -76,7 +75,7 @@
         <hr />
 
         <h3>多重建立試題</h3>
-        <img src="{{ static('/images/om/tbo/nom-tbo04.png') }}" width="40%" />
+        <img src="{{ static('/images/om/tbo/nom-tbo04.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>以匯入Excel檔（xls, xlsx）來建立試題。</li>
           <li>

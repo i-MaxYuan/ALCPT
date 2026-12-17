@@ -90,13 +90,17 @@ celerybeat-schedule
 .env.*
 !.env.example
 credentials.json
+credentials.csv
 token.json
 .venv
+alcpt-env/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+logs/
+backup_files/
 
 # Spyder project settings
 .spyderproject

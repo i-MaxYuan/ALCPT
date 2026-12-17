@@ -52,6 +52,10 @@ html {
             </div>
             {% endif %}
 
+            {% if user.is_authenticated and ((request.resolver_match.url_name == 'Homepage' and user.guide_enabled and not user.guide_done) or (request.resolver_match.url_name == 'community' and replay)) %}
+                {% include 'components/guide.html' %}
+            {% endif %}
+            <form id="post-action" method="post" hidden><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"></form>
             {% block content %} {% endblock %}
             <div id="pagination">
                 <div class="container-fluid">

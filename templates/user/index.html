@@ -1,6 +1,6 @@
-<title>ALCPT - User List(index)</title>
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - User List(index){% endblock %}
 
-{% extends 'new_base.html' %}
 
 {% block scripts %}
 <script>
@@ -127,10 +127,11 @@
                                 </a>
                             </td>
                             <td>
-                                <a href="{{ url('user_del', args=[user.reg_id]) }}" onclick="return confirm('{{ trans("Sure to delete this user") }}?')" 
-                                   class="btn btn-sm btn-outline-danger">
+                                {% if request.user.pk != user.pk %}
+                                <button type="submit" form="post-action" formaction="{{ url('user_del', args=[user.reg_id]) }}" onclick="return confirm('確定刪除此使用者及其關聯資料？')" class="btn btn-sm btn-outline-danger" aria-label="刪除使用者">
                                    <i class="fa fa-trash"></i>
-                                </a>
+                                </button>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

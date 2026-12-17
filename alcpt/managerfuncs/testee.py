@@ -61,27 +61,9 @@ def query_questions(question_type: int, difficulty: int, testee: int, question_c
 # ParagraphUnderstanding = (5, '閱讀／段落理解')
 
 def question_correction(answer_sheet: AnswerSheet):
-    answers = answer_sheet.answer_set.all()
-    correction_list = []
-    q_type_list = []
-    # listening, listening_correct ,reading, reading_correct = 0, 0, 0, 0
-    # listening_correct_percent, reading_correct_percent = 0, 0
-    for answer in answers:
-        if answer.selected == -1:
-            pass
-        else:
-            tmp = []
-            for choice in answer.question.choice_set.all():
-                tmp.append(choice)
-
-            if tmp[answer.selected-1].is_answer:
-                correction_list.append(1)
-                q_type_list.append(answer.question.q_type)
-
-            else:
-                correction_list.append(0)
-                q_type_list.append(answer.question.q_type)
-    # listening_correct_percent = int(listening_correct / listening) * 100
-    # reading_correct_percent = int(reading_correct / reading) *  100
-
-    return correction_list, q_type_list
+    results, types = [], []
+    for answer in answer_sheet.answer_set.select_related('question').prefetch_related('question__choice_set').order_by('pk'):
+        choices = list(answer.question.choice_set.all())
+        results.append(int(1 <= answer.selected <= len(choices) and choices[answer.selected - 1].is_answer))
+        types.append(answer.question.q_type)
+    return results, types

@@ -1,19 +1,16 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+    <head>
     <title>ALCPT - developer</title>
-
-<head>
-    {% include 'head.html' %}
+    {% include 'layout/components/head.html' %}
     {% block stylesheets %}
     {% endblock %}
     {% block scripts %}
     {% endblock %}
 </head>
-
-{% include 'header.html' %}
-
 <body>
+    {% include 'layout/components/header.html' %}
     <main class="about" role="main">
         <!--For 109 year class.-->
         <div class="developer-intro" id="developer109">
@@ -105,7 +102,7 @@
                                 <div class="col-md-3 col-sm-6">
                                     <div class="card">
                                         <div class="card-header">Program Design.</div>
-                                        <img src="{{ static('/images/黃柏豪.jpg') }}" class="card-img-top" alt="..." />
+                                        <img src="{{ static('/images/黃柏豪.png') }}" class="card-img-top" alt="..." />
                                         <div class="card-body">
                                             <div class="card-title">黃柏豪</div>
                                             <p class="card-text">
@@ -157,7 +154,7 @@
             </div>
         </div>
     </main>
+{% include "layout/components/footer.html" %}
+{% include "layout/components/common_scripts.html" %}
 </body>
-{% include "footer.html" %}
-
 </html>

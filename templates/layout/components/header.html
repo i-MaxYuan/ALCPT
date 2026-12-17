@@ -1,0 +1,219 @@
+<header class="site-header">
+<nav class="navbar navbar-expand-lg navbar-light main-navbar">
+    <div class="container-fluid">
+
+        <button type="button" id="sidebarCollapse" class="btn btn-info sidebar-toggle" aria-label="{{ trans('Open sidebar') }}" aria-expanded="false" aria-controls="sidebar">
+            <i class="fas fa-align-left" aria-hidden="true"></i>
+
+        </button>
+        <a class="site-brand" href="{{ url('Homepage') }}" aria-label="ALCPT">
+            <img src="{{ static('/logo/alcpt_logo116.png') }}" alt="ALCPT">
+        </a>
+        <button class="btn btn-dark d-inline-flex d-lg-none ml-auto mobile-nav-toggle" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="fas fa-caret-down" aria-hidden="true"></i>
+        </button>
+
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="nav navbar-nav ml-auto">
+
+
+                {% if request.user|has_perm('SystemManager') %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link " href="#" id="SystemManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
+
+                        {{ trans("SystemManager") }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="SystemManager_navbar">
+                        <a class="dropdown-item" href="{{ url('proclamation_create') }}"><i class="fas fa-bullhorn"></i>{{ trans("Proclamation Create") }}</a>
+                        <a class="dropdown-item" href="{{ url('user_list') }}"><i class="fas fa-users"></i>{{ trans("User List") }}</a>
+                        <a class="dropdown-item" href="{{ url('unit_list') }}"><i class="fas fa-school"></i>{{ trans("Unit List") }}</a>
+                        <a class="dropdown-item" href="{{ url('report_category_list') }}"><i class="fas fa-question"></i>{{ trans("ReportCategory List") }}</a>
+                        <a class="dropdown-item" href="{{ url('achievement_list') }}"><i class="fas fa-medal"></i>{{ trans("Achievement List") }}</a>
+                        {% if request.user|get_SystemManager_report_notification == 0 %}
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['SystemManager']) }}"><i class="fas fa-comment-dots"></i>{{ trans("User Response Handling") }}</a>
+                        {% else %}
+
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['SystemManager']) }}">
+                            <i class="fas fa-comment-dots"></i>{{ trans("User Response Handling") }}&ensp;
+                            <span class="badge badge-pill badge-danger">{{ request.user|get_SystemManager_report_notification }}</span></a>
+                        {% endif %}
+
+                    </div>
+                </li>
+                {% endif %}
+                {% if request.user|has_perm('TestManager') %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link " href="#" id="TestManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
+
+                        {{ trans("TestManager") }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="TestManager_navbar">
+                        <a class="dropdown-item" href="{{ url('exam_list') }}"><i class="fas fa-file-signature"></i>{{ trans("Exam List") }}</a>
+                        <a class="dropdown-item" href="{{ url('testpaper_list') }}"><i class="fas fa-file-alt"></i>{{ trans("TestPaper List") }}</a>
+                        <a class="dropdown-item" href="{{ url('testee_group_list') }}"><i class="fas fa-layer-group"></i>{{ trans("Testee Group List") }}</a>
+                        {% if request.user|get_TestManager_report_notification == 0 %}
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['TestManager']) }}"><i class="fas fa-comment-dots"></i>{{ trans("User Response Handling") }}</a>
+                        {% else %}
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['TestManager']) }}"><i class="fas fa-comment-dots"></i>{{ trans("User Response Handling") }}&ensp;
+                            <span class="badge badge-pill badge-danger">{{ request.user|get_TestManager_report_notification }}</span></a>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endif %} {% if request.user|has_perm('TBManager') %}
+                <li class="nav-item dropdown">
+
+                    <a class="nav-link " href="#" id="TBManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
+
+                        {{ trans("TBManager") }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="TBManager_navbar">
+                        <a class="dropdown-item" href="{{ url('tbmanager_question_list') }}"><i class="fas fa-file-contract"></i>{{ trans("Question List") }}</a>
+                        <a class="dropdown-item" href="{{ url('question_review') }}"><i class="fas fa-list"></i>{{ trans("Question Review") }}</a>
+                        {% if request.user|get_TBManager_report_notification == 0 %}
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['TBManager']) }}"><i class="fas fa-comment-dots"></i>{{ trans("User Response Handling") }}</a>
+                        {% else %}
+                        <a class="dropdown-item" href="{{ url('responsible_report_list', args=['TBManager']) }}"><i class="fas fa-comment-dots"></i> {{ trans("User Response Handling") }}&ensp;
+                            <span class="badge badge-pill badge-danger">{{ request.user|get_TBManager_report_notification }}</span></a>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endif %} {% if request.user|has_perm('TBOperator') %}
+                <li class="nav-item dropdown">
+
+                    <a class="nav-link " href="#" id="TBOperator_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
+
+                        {{ trans("TBOperator") }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="TBOperator_navbar">
+                        <a class="dropdown-item" href="{{ url('tboperator_question_list') }}"><i class="fas fa-list-ol"></i>{{ trans("Question List") }}</a>
+                        <a class="dropdown-item" href="{{ url('question_create', args=['listening']) }}"><i class="fas fa-headphones-alt"></i>{{ trans("Create Listening Question") }}</a>
+                        <a class="dropdown-item" href="{{ url('question_create', args=['reading']) }}"><i class="fas fa-book"></i>{{ trans("Create Reading Question") }}</a>
+                    </div>
+                </li>
+                {% endif %} {% if request.user|has_perm('Viewer') %}
+                <li class="nav-item dropdown">
+
+                    <a class="nav-link " href="#" id="Viewer_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;"> 
+
+                        {{ trans("Viewer") }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="Viewer_navbar">
+
+                        <a class="dropdown-item" href="{{ url('exam_score_list') }}"><i class="fas fa-tasks"></i>{{ trans("View Testee Score") }}</a>
+                    </div>
+                </li>
+                {% endif %}
+                {% if user.is_authenticated %}
+                <li class="nav-item dropdown header-notification-item">
+                    <a class="nav-link " href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="{{ trans('Notifications') }}" style="font-size:27px;">
+
+                        <i class="fa fa-bell"></i>
+
+                        {% if request.user.proclamation_set.all()|unread_count != 0 %}
+                        <label style="padding-top: 1px;width: 15px;height: 15px;background-color: red;border-radius: 24px;color: white;text-align: center;"
+                            class=" notification-custom"><sup>{{ request.user.proclamation_set.all()|unread_count }}</sup></label>
+                        {% endif %}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
+                        {% for proclamation in request.user.proclamation_set.all()[:4] %}
+                        {% if proclamation.is_read %}
+                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}">
+                            {{ proclamation.title }}<br>
+                            {{ proclamation.text|truncate(30, True)  }}<br>
+
+                        </a>
+                        {% else %}
+                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}" style="background: #efefef; ">
+                            <i class="fas fa-circle" style="color: red; font-size: 10px;"></i>
+                            {{ proclamation.title }}<br>
+                            {{ proclamation.text|truncate(30, True) }}
+                        </a>
+                        {% endif %}
+                        {% else %}
+                        <a class="dropdown-item" href="#" style="background: #efefef; padding: 5px 100px 5px">
+                            No notification
+                        </a>
+
+                        {% endfor %}
+                        <a class="dropdown-item" style="color: #70a8e0; text-align:center" href="{{ url('notification_center') }}">{{trans("Show all")}}</a>
+
+                    </div>
+
+                </li>
+                <!-- <li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link " href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fas fa-medal"></i>
+
+
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
+                        {% for userachievement in request.user.userachievement_set.all()[:4] %}
+                        {% if userachievement.unlock == True  %}
+
+                        <a class="dropdown-item" href="{{ url('testee_achievement_list') }}" style="padding-left: 20%; padding-right: 20%">
+                            {{ userachievement.achievement.name }}
+
+                        </a>
+                        {% endif %}
+
+                        {% else %}
+                        <a class="dropdown-item" href="#" style="background: #efefef; padding: 5px 100px 5px">
+                            No achievement
+                        </a>
+                        {% endfor %}
+                        <a style="color: #70a8e0; margin-left: 30%; margin-right: 33%; text-decoration: underline" href="{{ url('testee_achievement_list') }}">show all</a>
+
+                    </div>
+
+                </li> -->
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url('login') }}">{{ trans("Login") }}</a>
+                </li>
+                {% endif %}
+                {% if user.is_authenticated %}
+                <li class="nav-item dropdown account-menu header-account-item">
+                    <a class="nav-link account-link" href="#" id="accountDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        {% if request.user.photo and request.user.photo.name != 'default_propic/default_propic.png' %}
+                        <img class="account-avatar" src="{{ request.user.photo.url }}" alt="{{ request.user.name|default(request.user.reg_id, true) }}">
+                        {% else %}
+                        <i class="fas fa-user-circle" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ request.user.name|default(request.user.reg_id, true) }}</span>
+                        <i class="fas fa-chevron-up account-chevron" aria-hidden="true"></i>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right account-dropdown" aria-labelledby="accountDropdown">
+                        <div class="account-summary">LV.{{ request.user.level }} (EXP {{ request.user.experience }})</div>
+                        <a class="dropdown-item" href="{{ url('profile') }}"><i class="fas fa-id-card" aria-hidden="true"></i>{{ trans("Profile") }}</a>
+                        <a class="dropdown-item" href="{{ url('account_security') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i>帳號安全</a>
+                        <a class="dropdown-item" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i>班級與好友 · 引導設定</a>
+                        {% if user|has_perm('Testee') %}
+                        <a class="dropdown-item" href="{{ url('leaderboard') }}"><i class="fas fa-trophy" aria-hidden="true"></i>{{ trans("Leaderboard") }}</a>
+                        {% endif %}
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{{ url('logout') }}"><i class="fas fa-sign-out-alt" aria-hidden="true"></i>{{ trans("Logout") }}</a>
+                    </div>
+                </li>
+                {% endif %}
+                <li class="nav-item dropdown language-menu header-language-item">
+                    <a class="nav-link" href="#" id="languageDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="{{ trans('Language') }}">
+                        <i class="fas fa-globe" aria-hidden="true"></i><span>{{ trans("中文") }}</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="languageDropdown">
+                        <button type="button" class="dropdown-item" data-language-switch="zh">繁體中文</button>
+                        <button type="button" class="dropdown-item" data-language-switch="en-us">English</button>
+                    </div>
+                </li>
+                <li class="nav-item online-count header-online-item">
+                    <a class="nav-link" href="{{ url('reg_online_list') }}" aria-label="{{ trans('Online users') }}">
+                        <i class="fas fa-user" aria-hidden="true"></i><span>{{ online_num|default(0) }}/{{ reg_num|default(0) }}</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+</nav>
+</header>

@@ -1,3 +1,168 @@
-from django.test import TestCase
+from django.contrib.auth.hashers import make_password
+from django.test import TestCase, override_settings
+from unittest.mock import patch
+from urllib.parse import urlparse
+from django.core import mail
+from django.urls import reverse
+from django.utils import timezone
 
-# Create your tests here.
+from alcpt.mfa import (
+    MFA_PENDING_NEXT,
+    MFA_PENDING_STARTED_AT,
+    MFA_PENDING_USER_ID,
+    MFA_SESSION_VERIFIED,
+    backup_code_count,
+    encode_backup_codes,
+    generate_totp_secret,
+    get_totp,
+    verify_mfa_code,
+)
+from alcpt.models import MfaRememberedDevice, User
+from alcpt.models import EmailToken
+from alcpt.email import issue_token, inspect_token, redeem_token
+
+
+@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'email-tests'}})
+class EmailTokenTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.user = User.objects.create_user(reg_id='email-token-user', email='old@example.test', password='old-password')
+
+    def test_reset_token_is_single_use_and_route_resolves(self):
+        from django.urls import resolve
+        token = issue_token(self.user, 'reset')
+        self.assertEqual(resolve('/accounts/password/reset/' + token).url_name, 'password_reset')
+        self.assertEqual(redeem_token(token, 'reset').user_id, self.user.pk)
+        self.assertIsNone(redeem_token(token, 'reset'))
+
+    def test_new_request_invalidates_old_token_and_expiry_is_enforced(self):
+        old = issue_token(self.user, 'reset')
+        new = issue_token(self.user, 'reset')
+        self.assertIsNone(inspect_token(old, 'reset'))
+        self.assertIsNotNone(inspect_token(new, 'reset'))
+        EmailToken.objects.filter(user=self.user, kind='reset', used_at__isnull=True).update(expires_at=timezone.now() - timezone.timedelta(seconds=1))
+        self.assertIsNone(inspect_token(new, 'reset'))
+
+    def test_verification_keeps_existing_email_until_redeemed(self):
+        from django.urls import resolve
+        token = issue_token(self.user, 'verify', 'new@example.test')
+        self.assertEqual(resolve('/email_verification_done/' + token).url_name, 'verify_done')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'old@example.test')
+        self.assertEqual(redeem_token(token, 'verify').pending_email, 'new@example.test')
+
+    def test_anonymous_email_setting_redirects_to_login(self):
+        response = self.client.get('/email_setting')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
+
+    def test_get_verification_cannot_change_email(self):
+        self.user.mfa_enabled = True
+        self.user.save(update_fields=['mfa_enabled'])
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        response = self.client.get('/email_verification', {'verified_email': 'attacker@example.test'})
+        self.assertEqual(response.status_code, 405)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'old@example.test')
+
+    def test_forget_password_same_response_for_unknown_account_and_smtp_failure(self):
+        with patch('alcpt.registration.reset_password_mail', side_effect=RuntimeError('smtp down')):
+            known = self.client.post('/accounts/password/forget', {'reg_id': self.user.reg_id, 'email': self.user.email})
+        unknown = self.client.post('/accounts/password/forget', {'reg_id': 'unknown', 'email': 'unknown@example.test'})
+        self.assertEqual(known.status_code, 302)
+        self.assertEqual(known['Location'], unknown['Location'])
+        self.assertEqual(unknown.status_code, 302)
+
+    def test_forget_password_limits_mail_to_five_requests(self):
+        with patch('alcpt.registration.reset_password_mail') as send:
+            responses = [self.client.post('/accounts/password/forget', {'reg_id': self.user.reg_id, 'email': self.user.email}) for _ in range(6)]
+        self.assertEqual(send.call_count, 5)
+        self.assertTrue(all(response.status_code == 302 for response in responses))
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_email_link_allows_password_reset_once(self):
+        response = self.client.post('/accounts/password/forget', {
+            'reg_id': self.user.reg_id, 'email': self.user.email,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        url = next(line for line in mail.outbox[0].body.splitlines() if line.startswith('http'))
+        path = urlparse(url).path
+        self.assertEqual(self.client.get(path).status_code, 200)
+        response = self.client.post(path, {
+            'new_password': 'CorrectHorseBatteryStaple42!',
+            'verification_password': 'CorrectHorseBatteryStaple42!',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('CorrectHorseBatteryStaple42!'))
+        self.assertEqual(self.client.get(path).status_code, 302)
+
+
+class MfaSecurityTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            reg_id='mfa-test-user', email='mfa@example.test', password='old-password'
+        )
+        self.user.mfa_enabled = True
+        self.user.mfa_totp_secret = generate_totp_secret()
+        self.user.save(update_fields=['mfa_enabled', 'mfa_totp_secret'])
+
+    def test_backup_code_is_single_use(self):
+        self.user.mfa_backup_codes = encode_backup_codes(['ABCDE-23456'])
+        self.user.save(update_fields=['mfa_backup_codes'])
+
+        self.assertEqual(verify_mfa_code(self.user, 'ABCDE-23456'), 'backup')
+        self.assertEqual(backup_code_count(self.user), 0)
+        self.assertIsNone(verify_mfa_code(self.user, 'ABCDE-23456'))
+
+    def test_mfa_challenge_logs_in_only_after_valid_code(self):
+        session = self.client.session
+        session[MFA_PENDING_USER_ID] = self.user.pk
+        session[MFA_PENDING_NEXT] = '/'
+        session[MFA_PENDING_STARTED_AT] = timezone.now().timestamp()
+        session.save()
+
+        invalid = self.client.post(reverse('mfa_verify'), {'code': '000000'})
+        self.assertRedirects(invalid, reverse('mfa_verify'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+        valid_code = get_totp(self.user.mfa_totp_secret).now()
+        valid = self.client.post(reverse('mfa_verify'), {'code': valid_code})
+        self.assertRedirects(valid, '/')
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
+        self.assertTrue(self.client.session[MFA_SESSION_VERIFIED])
+
+    def test_password_change_requires_mfa_and_revokes_remembered_devices(self):
+        MfaRememberedDevice.objects.create(
+            user=self.user,
+            selector='selector-for-test',
+            token_hash=make_password('token'),
+            expires_at=timezone.now() + timezone.timedelta(days=1),
+        )
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+
+        missing_code = self.client.post(reverse('password_change'), {
+            'old_password': 'old-password',
+            'new_password': 'new-password',
+            'verification_password': 'new-password',
+        })
+        self.assertRedirects(missing_code, reverse('password_change'))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('old-password'))
+
+        changed = self.client.post(reverse('password_change'), {
+            'old_password': 'old-password',
+            'mfa_code': get_totp(self.user.mfa_totp_secret).now(),
+            'new_password': 'new-password',
+            'verification_password': 'new-password',
+        })
+        self.assertRedirects(changed, reverse('login'))
+        self.assertEqual(MfaRememberedDevice.objects.filter(user=self.user).count(), 0)

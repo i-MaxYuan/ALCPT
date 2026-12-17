@@ -10,10 +10,10 @@ from alcpt.exceptions import IllegalArgumentError
 
 
 # practicemanager create a practice
-def create_practice(*, user: User, practice_type: ExamType, question_types: list, question_num: int, integration: bool = False, finish_time=None, remaining_time=None):
-    now = datetime.now()
+def create_practice(*, user: User, practice_type: ExamType, question_types: list, question_num: int, integration: bool = False, finish_time=None, remaining_time=None, difficulty=0):
+    now = timezone.localtime()
 
-    practice_name = "{}-{}".format(practice_type.value[1], now.strftime('%Y/%m/%d %H:%M:%S'))
+    practice_name = "{}-{}".format(practice_type.value[1], now.strftime('%Y/%m/%d %H:%M:%S.%f'))
 
     question_type_counts = QuestionTypeCounts.Exam.value[0] if integration else []
 
@@ -33,7 +33,9 @@ def create_practice(*, user: User, practice_type: ExamType, question_types: list
             question_type_counts[i] += question_num - sum(question_type_counts)
 
     # use testmanager.random_select to shuffle question
-    selected_questions = testmanager.random_select(question_type_counts)
+    selected_questions = testmanager.random_select(question_type_counts, difficulty)
+    if len(selected_questions) != sum(question_type_counts):
+        raise ValueError(f'符合題型與難度的題目只有 {len(selected_questions)} 題，請調整條件。')
 
     practice_testpaper = testmanager.create_testpaper(name=practice_name, created_by=user, is_testpaper=0)
 

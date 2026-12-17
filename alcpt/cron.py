@@ -3,6 +3,7 @@ import time
 from datetime import datetime
 from django.core import management
 from django.conf import settings
+from alcpt.mfa import cleanup_expired_remembered_devices
 #from django_cron import CronJobBase, Schedule
 
 #from Online_Exam import urls
@@ -21,6 +22,11 @@ def backup():
 
 def restore():
     management.call_command("dbrestore")
+
+
+def cleanup_expired_mfa_devices():
+    deleted, _ = cleanup_expired_remembered_devices()
+    print("removed {} expired MFA remembered device(s)".format(deleted))
 
 '''
 def cron_time(): #unused

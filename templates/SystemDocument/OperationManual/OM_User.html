@@ -1,7 +1,6 @@
-
-<title>ALCPT - 使用者說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 使用者說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -23,11 +22,11 @@
                   <code><a href="{{ url('OM_Testee') }}">受測者</a></code>
               
             </li>
-            <img src="{{ static('/images/om/user/nom-user02.png') }}" width="80%"/>
+            <img src="{{ static('/images/om/user/nom-user02.png') }}" width="80%" alt="{{ trans("Illustration") }}"/>
 
             <li>點擊左上角的圖示，即可查看一般使用者功能表。</li>
-            <img src="{{ static('/images/om/user/nom-user03.png') }}"width="80%"/>
-            <img src="{{ static('/images/om/user/nom-user04.png') }}" width="80%"/>
+            <img src="{{ static('/images/om/user/nom-user03.png') }}"width="80%" alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/user/nom-user04.png') }}" width="80%" alt="{{ trans("Illustration") }}"/>
             <li>
               使用者選單說明，如下：個人積分、個人資料、通知中心、排行榜、問題回報、關於系統</li>
               
@@ -48,8 +47,8 @@
             </ul>
               
             <h4>檢視個人資料</h4>
-            <img src="{{ static('/images/om/sm/nom-sm09.png') }}" width="45%" />
-            <img src="{{ static('/images/om/sm/nom-sm08.png') }}" width="50%" />
+            <img src="{{ static('/images/om/sm/nom-sm09.png') }}" width="45%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/sm/nom-sm08.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>若該使用者為「學生」，才會顯示右邊學生基本資料。</li>
@@ -57,7 +56,7 @@
             </ul>
             
             <h4>編輯個人資料</h4>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar04.png') }}" width="60%" />
+            <img src="{{ static('/images/om/sidebar/nom-sidebar04.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>此圖以身份為「學生」的使用者為例，若身份為非「學生」之使用者，則不會有右邊學生基本資料可進行編輯。</li>
@@ -68,7 +67,7 @@
             </ul>
 
             <h4>電子郵件</h4>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar05.png') }}" width="60%" />
+            <img src="{{ static('/images/om/sidebar/nom-sidebar05.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>使用者可更改電子郵件。</li>
@@ -83,7 +82,7 @@
             </ul>
 
             <h4>更改密碼</h4>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar06.png') }}" width="50%" />
+            <img src="{{ static('/images/om/sidebar/nom-sidebar06.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>更改成功會顯示 : 密碼更新成功，請重新登入新密碼。</li>
@@ -101,12 +100,12 @@
                 </p>
             </ul>
 
-            <img src="{{ static('/images/om/sidebar/nom-sidebar07.png') }}" width="95%"/>
+            <img src="{{ static('/images/om/sidebar/nom-sidebar07.png') }}" width="95%" alt="{{ trans("Illustration") }}"/>
             <p></p>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar08.png') }}" width="45%"/><p></p>
+            <img src="{{ static('/images/om/sidebar/nom-sidebar08.png') }}" width="45%" alt="{{ trans("Illustration") }}"/><p></p>
 
             <h4>公告資料</h4>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar09.png') }}" width="50%" />
+            <img src="{{ static('/images/om/sidebar/nom-sidebar09.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>提供公告詳細資訊，顯示為哪位「註冊ID」於「何時」產生此則通知。</li>
@@ -116,9 +115,9 @@
             <hr />
 
             <h3>問題回報</h3>
-            <img src="{{ static('/images/om/user/nom-user05.png') }}" width="90%"/>
-            <img src="{{ static('/images/om/sidebar/nom-sidebar10.png') }}" width="45%" />
-            <img src="{{ static('/images/om/user/nom-user06.png') }}" width="45%"/>
+            <img src="{{ static('/images/om/user/nom-user05.png') }}" width="90%" alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/sidebar/nom-sidebar10.png') }}" width="45%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/user/nom-user06.png') }}" width="45%" alt="{{ trans("Illustration") }}"/>
             <ul>
               <p>
                 <li>點選「問題回報」會顯示問題回報列表，點選該欄位即會顯示該問題回報的詳細資訊(如右下圖示)。</li>
@@ -138,7 +137,7 @@
                 </p>
             </ul>
 
-            <img src="{{ static('/images/om/sidebar/nom-sidebar11.png') }}" width="80%" />
+            <img src="{{ static('/images/om/sidebar/nom-sidebar11.png') }}" width="80%"  alt="{{ trans("Illustration") }}"/>
 
             <hr />
 

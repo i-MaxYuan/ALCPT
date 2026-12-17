@@ -1,0 +1,151 @@
+<nav id="sidebar" aria-label="{{ trans('Main navigation') }}">
+    <div class="sidebar-header">
+        <button type="button" id="dismiss" class="icon-button sidebar-dismiss" aria-label="{{ trans('Close sidebar') }}">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+        <a href="{{ url('Homepage') }}" class="sidebar-brand">
+            <img src="{{ static('/logo/alcpt_logo116.png') }}" alt="ALCPT">
+        </a>
+    </div>
+
+    {% if user.is_authenticated %}
+    <div class="sidebar-menu">
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i><span>班級與好友</span></a>
+        </div>
+        {% if request.user|has_perm('Testee') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarTestee" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarTestee">
+                <i class="fas fa-user-graduate" aria-hidden="true"></i><span>{{ trans("Testee") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarTestee">
+                <a href="{{ url('testee_exam_list', args=[1]) }}"><i class="fas fa-clipboard-list" aria-hidden="true"></i>參加考試</a>
+                <a href="{{ url('testee_achievement_list') }}"><i class="fas fa-medal" aria-hidden="true"></i>{{ trans("Achievement") }}</a>
+                <a href="{{ url('favorite_question_list') }}"><i class="fas fa-heart" aria-hidden="true"></i>{{ trans("Favorite Question") }}</a>
+                <a href="{{ url('forum') }}"><i class="fas fa-comments" aria-hidden="true"></i>{{ trans("Forum") }}</a>
+                <a href="{{ url('word_library') }}"><i class="fas fa-file-word" aria-hidden="true"></i>{{ trans("Word Library") }}</a>
+                <a href="{{ url('testee_exam_list', args=[3]) }}"><i class="fas fa-list" aria-hidden="true"></i>{{ trans("Test Record") }}</a>
+                <a href="{{ url('testee_score_list', args=[1]) }}"><i class="fas fa-tasks" aria-hidden="true"></i>{{ trans("Score Record") }}</a>
+                <a href="{{ url('testee_practice_create', args=['listening']) }}"><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("Listening Practice") }}</a>
+                <a href="{{ url('testee_practice_create', args=['reading']) }}"><i class="fas fa-book" aria-hidden="true"></i>{{ trans("Reading Practice") }}</a>
+            </div>
+        </div>
+        {% endif %}
+        {% if request.user|has_perm('SystemManager') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarSystemManager" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarSystemManager">
+                <i class="fas fa-cogs" aria-hidden="true"></i><span>{{ trans("System Manager") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarSystemManager">
+                <a href="{{ url('word_library') }}"><i class="fas fa-book" aria-hidden="true"></i>管理共用單字庫</a>
+                <a href="{{ url('proclamation_create') }}"><i class="fas fa-bullhorn" aria-hidden="true"></i>{{ trans("Proclamation Create") }}</a>
+                <a href="{{ url('user_list') }}"><i class="fas fa-users" aria-hidden="true"></i>{{ trans("User List") }}</a>
+                <a href="{{ url('unit_list') }}"><i class="fas fa-school" aria-hidden="true"></i>{{ trans("Unit List") }}</a>
+                <a href="{{ url('report_category_list') }}"><i class="fas fa-question" aria-hidden="true"></i>{{ trans("ReportCategory List") }}</a>
+                <a href="{{ url('achievement_list') }}"><i class="fas fa-medal" aria-hidden="true"></i>{{ trans("Achievement List") }}</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user|has_perm('TestManager') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarTestManager" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarTestManager">
+                <i class="fas fa-clipboard-check" aria-hidden="true"></i><span>{{ trans("Test Manager") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarTestManager">
+                <a href="{{ url('exam_list') }}"><i class="fas fa-file-signature" aria-hidden="true"></i>{{ trans("Exam List") }}</a>
+                <a href="{{ url('testpaper_list') }}"><i class="fas fa-file-alt" aria-hidden="true"></i>{{ trans("TestPaper List") }}</a>
+                <a href="{{ url('testee_group_list') }}"><i class="fas fa-layer-group" aria-hidden="true"></i>{{ trans("Testee Group List") }}</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user|has_perm('TBManager') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarTBManager" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarTBManager">
+                <i class="fas fa-book-open" aria-hidden="true"></i><span>{{ trans("Question Bank Manager") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarTBManager">
+                <a href="{{ url('tbmanager_question_list') }}"><i class="fas fa-list" aria-hidden="true"></i>{{ trans("Question List") }}</a>
+                <a href="{{ url('question_review') }}"><i class="fas fa-check-double" aria-hidden="true"></i>{{ trans("Question Review") }}</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user|has_perm('TBOperator') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarTBOperator" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarTBOperator">
+                <i class="fas fa-file-edit" aria-hidden="true"></i><span>{{ trans("Question Operator") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarTBOperator">
+                <a href="{{ url('tboperator_question_list') }}"><i class="fas fa-list-ol" aria-hidden="true"></i>{{ trans("Question List") }}</a>
+                <a href="{{ url('question_create', args=['listening']) }}"><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("Create Listening Question") }}</a>
+                <a href="{{ url('question_create', args=['reading']) }}"><i class="fas fa-book" aria-hidden="true"></i>{{ trans("Create Reading Question") }}</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user|has_perm('Viewer') %}
+        <div class="sidebar-section">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarViewer" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarViewer">
+                <i class="fas fa-chart-bar" aria-hidden="true"></i><span>{{ trans("Score Viewer") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarViewer">
+                <a href="{{ url('exam_score_list') }}"><i class="fas fa-tasks" aria-hidden="true"></i>{{ trans("View Testee Score") }}</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="sidebar-section sidebar-section-system">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarAboutSystem" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarAboutSystem">
+                <i class="fas fa-info-circle" aria-hidden="true"></i><span>{{ trans("About System") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarAboutSystem">
+                <a href="{{ url('about') }}"><i class="fas fa-circle-info" aria-hidden="true"></i>{{ trans("About System") }}</a>
+                <a href="{{ url('project_history') }}"><i class="fas fa-timeline" aria-hidden="true"></i>{{ trans("Project History") }}</a>
+                {% if request.user|has_perm('SystemManager') or request.user|has_perm('TestManager') or request.user|has_perm('TBManager') or request.user|has_perm('TBOperator') or request.user|has_perm('Viewer') %}
+                <a href="{{ url('about_Testee') }}"><i class="fas fa-user-check" aria-hidden="true"></i>{{ trans("Permissions") }}</a>
+                {% endif %}
+                <a class="sidebar-subsection-label" href="#sidebarManual" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarManual"><i class="fas fa-book-open" aria-hidden="true"></i><span>{{ trans("Operation Manual") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
+                <div class="collapse sidebar-submenu" id="sidebarManual">
+                    <a href="{{ url('OM_System') }}"><i class="fas fa-book" aria-hidden="true"></i>{{ trans("System") }}</a>
+                    <a href="{{ url('OM_User') }}"><i class="fas fa-user" aria-hidden="true"></i>{{ trans("User") }}</a>
+                    <a href="{{ url('OM_Report') }}"><i class="fas fa-file-alt" aria-hidden="true"></i>{{ trans("Report") }}</a>
+                    <a href="{{ url('OM_Sidebar') }}"><i class="fas fa-bars" aria-hidden="true"></i>{{ trans("Sidebar") }}</a>
+                    {% if request.user|has_perm('SystemManager') %}<a href="{{ url('OM_SystemManager') }}"><i class="fas fa-cogs" aria-hidden="true"></i>{{ trans("System Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TestManager') %}<a href="{{ url('OM_TestManager') }}"><i class="fas fa-clipboard-check" aria-hidden="true"></i>{{ trans("Test Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TBManager') %}<a href="{{ url('OM_TBManager') }}"><i class="fas fa-book-open" aria-hidden="true"></i>{{ trans("TB Manager") }}</a>{% endif %}
+                    {% if request.user|has_perm('TBOperator') %}<a href="{{ url('OM_TBOperator') }}"><i class="fas fa-file-edit" aria-hidden="true"></i>{{ trans("TB Operator") }}</a>{% endif %}
+                    {% if request.user|has_perm('Viewer') %}<a href="{{ url('OM_Viewer') }}"><i class="fas fa-chart-bar" aria-hidden="true"></i>{{ trans("Viewer") }}</a>{% endif %}
+                    {% if request.user|has_perm('Testee') %}<a href="{{ url('OM_Testee') }}"><i class="fas fa-user-graduate" aria-hidden="true"></i>{{ trans("Testee") }}</a>{% endif %}
+                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ trans("Download Operation Manual") }}</a>
+                </div>
+                <a href="{{ url('report_list') }}"><i class="fas fa-exclamation-circle" aria-hidden="true"></i>{{ trans("Report") }}</a>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="sidebar-menu sidebar-menu-guest">
+        <div class="sidebar-section sidebar-section-system">
+            <a class="sidebar-section-toggle collapsed" href="#sidebarAboutSystemGuest" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarAboutSystemGuest">
+                <i class="fas fa-info-circle" aria-hidden="true"></i><span>{{ trans("About System") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+            </a>
+            <div class="collapse" id="sidebarAboutSystemGuest">
+                <a href="{{ url('about') }}"><i class="fas fa-circle-info" aria-hidden="true"></i>{{ trans("About System") }}</a>
+                <a href="{{ url('project_history') }}"><i class="fas fa-timeline" aria-hidden="true"></i>{{ trans("Project History") }}</a>
+                <a class="sidebar-subsection-label" href="#sidebarManualGuest" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarManualGuest"><i class="fas fa-book-open" aria-hidden="true"></i><span>{{ trans("Operation Manual") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
+                <div class="collapse sidebar-submenu" id="sidebarManualGuest">
+                    <a href="{{ url('OM_System') }}"><i class="fas fa-book" aria-hidden="true"></i>{{ trans("System") }}</a>
+                    <a href="{{ url('OM_User') }}"><i class="fas fa-user" aria-hidden="true"></i>{{ trans("User") }}</a>
+                    <a href="{{ url('OM_Report') }}"><i class="fas fa-file-alt" aria-hidden="true"></i>{{ trans("Report") }}</a>
+                    <a href="{{ url('OM_Sidebar') }}"><i class="fas fa-bars" aria-hidden="true"></i>{{ trans("Sidebar") }}</a>
+                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ trans("Download Operation Manual") }}</a>
+                </div>
+                <a href="{{ url('report_list') }}"><i class="fas fa-exclamation-circle" aria-hidden="true"></i>{{ trans("Report") }}</a>
+            </div>
+        </div>
+        <a href="{{ url('login') }}"><i class="fas fa-sign-in-alt" aria-hidden="true"></i>{{ trans("Login") }}</a>
+    </div>
+    {% endif %}
+</nav>

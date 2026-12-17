@@ -1,6 +1,6 @@
-<title>ALCPT - Unit List</title>
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Unit List{% endblock %}
 
-{% extends 'new_base.html' %}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("Unit List") }}</li>
@@ -65,9 +65,7 @@
                                                 </a>
                                             </td>
                                             <td>
-                                                <a href="javascript:void(0);" onclick="confirmDelete({{ department.id }}, 'department')" class="btn btn-outline-danger">
-                                                    <i class="fa fa-trash"></i> 
-                                                </a>
+                                                <button type="button" data-url="{{ url('unit_delete', args=['department', department.id]) }}" data-name="{{ department.name }}" onclick="confirmDelete(this)" class="btn btn-outline-danger" aria-label="刪除單位"><i class="fa fa-trash"></i></button>
                                             </td>
                                         </tr>
                                         {% endfor %}
@@ -124,9 +122,7 @@
                                                 </a>
                                             </td>
                                             <td>
-                                                <a href="javascript:void(0);" onclick="confirmDelete({{ squadron.id }}, 'squadron')" class="btn btn-outline-danger">
-                                                    <i class="fa fa-trash"></i> 
-                                                </a>
+                                                <button type="button" data-url="{{ url('unit_delete', args=['squadron', squadron.id]) }}" data-name="{{ squadron.name }}" onclick="confirmDelete(this)" class="btn btn-outline-danger" aria-label="刪除單位"><i class="fa fa-trash"></i></button>
                                             </td>
                                         </tr>
                                         {% endfor %}
@@ -165,6 +161,16 @@
         </div>
 
     </div>
+<dialog id="delete-unit" aria-labelledby="delete-title">
+    <form method="post">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <h2 class="h5" id="delete-title"></h2>
+        <p>有成員的單位無法刪除。</p>
+        <label>管理員密碼 <input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="button" onclick="this.closest('dialog').close()">取消</button>
+        <button type="submit" class="btn btn-danger">確認刪除</button>
+    </form>
+</dialog>
 </main>
 {% endblock %}
 
@@ -172,38 +178,13 @@
 <script>
 navbarFocused("SystemManager_navbar");
 
-function confirmDelete(unitId, unitKind) {
-    var isAdmin = {{ 'true' if user.is_superuser else 'false' }};
-    isAdmin = (isAdmin === 'true');
-
-    if (!isAdmin) {
-        alert("您不是管理員，無權刪除！");
-        return false;
-    }
-
-    var password = prompt("請輸入管理員密碼以確認刪除：");
-    if (password === null) return false;
-
-    fetch("/zh/user/verify_admin_password/", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": "{{ csrf_token }}"
-        },
-        body: JSON.stringify({password: password})
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.valid) {
-            window.location.href = "/zh/user/unit_list/" + unitKind + "/" + unitId + "/delete/";
-        } else {
-            alert("密碼錯誤，無法刪除！");
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        alert("驗證失敗！");
-    });
+function confirmDelete(button) {
+    const dialog = document.getElementById('delete-unit');
+    const form = dialog.querySelector('form');
+    form.reset();
+    form.action = button.dataset.url;
+    dialog.querySelector('h2').textContent = '刪除單位「' + button.dataset.name + '」？';
+    dialog.showModal();
 }
 
 document.addEventListener("DOMContentLoaded", function() {

@@ -1,7 +1,6 @@
-
-<title>ALCPT - 題庫管理員說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 題庫管理員說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -9,11 +8,11 @@
         <h1>題庫管理員說明</h1>
         <ul>
           <li>主要負責管理及審核試題</li>
-          <img src="{{ static('/images/om/tbm/nom-tbm01.png') }}" width="50%" />
+          <img src="{{ static('/images/om/tbm/nom-tbm01.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
         </ul>
         <hr />
         <h3>試題列表</h3>
-        <img src="{{ static('/images/om/tbm/nom-tbm05.png') }}" width="70%" />
+        <img src="{{ static('/images/om/tbm/nom-tbm05.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>
             表格內主要顯示試題的「序列」、「內容」、「種類」、「狀態」、「其他」
@@ -62,9 +61,9 @@
         <hr />
 
         <h3>審核試題</h3>
-        <img src="{{ static('/images/om/tbm/nom-tbm06.png') }}" width="70%" />
-        <img src="{{ static('/images/om/tbm/nom-tbm07.png') }}" width="50%" />
-        <img src="{{ static('/images/om/tbm/nom-tbm08.png') }}" width="43%" />
+        <img src="{{ static('/images/om/tbm/nom-tbm06.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/tbm/nom-tbm07.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/tbm/nom-tbm08.png') }}" width="43%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>
             <button class="btn btn-success">通過</button

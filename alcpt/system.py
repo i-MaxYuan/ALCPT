@@ -1,3 +1,14 @@
+from django.core.exceptions import PermissionDenied
+from django.db.models.deletion import ProtectedError
+from django.views.decorators.http import require_POST
+from io import BytesIO
+import secrets
+from zipfile import ZipFile
+from django.conf import settings
+from django.db import transaction
+from django.http import HttpResponseBadRequest
+from django.urls import reverse
+from .email import issue_token
 import re
 import xlrd
 import os
@@ -239,6 +250,15 @@ class UserList(View, OnlineUserStat):
 #     return render(request, 'user/index.html', locals())
 
 
+def activation_page(request, users):
+    links = [(u.reg_id, settings.SITE_URL.rstrip('/') + reverse('password_reset', args=[issue_token(u, 'reset')]))
+             for u in users]
+    response = render(request, 'user/activation.html', {'links': links})
+    response['Cache-Control'] = 'no-store'
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
+
+
 # 新增使用者（單一）
 @method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class UserCreate(View,OnlineUserStat):
@@ -256,16 +276,14 @@ class UserCreate(View,OnlineUserStat):
                     departments = self.departments,
                     squadrons = self.squadrons)
    
-    def post(self,request):
-        reg_id = request.POST.get('reg_id',)
-        stu_id = request.POST.get('stu_id')
-        privilege_value = 0
-   
-        for privilege in self.privileges:
-   
-            if privilege and request.POST.get('{}'.format(privilege)):
-                privilege_value |= privilege.value[0]
-
+    @transaction.atomic
+    def post(self, request):
+        reg_id = request.POST.get('reg_id', '').strip()
+        stu_id = request.POST.get('stu_id', '').strip()
+        privilege_value = sum(role.value[0] for role in UserType
+                              if str(role.value[0]) in request.POST.getlist('privileges'))
+        if not privilege_value or not 1 <= len(reg_id) <= 50 or request.POST.get('identity') not in ('1','2','3'):
+            return HttpResponseBadRequest('請確認帳號、身分及角色。')
         try:
             identity = int(request.POST.get('identity'))
    
@@ -282,7 +300,7 @@ class UserCreate(View,OnlineUserStat):
                         return redirect('user_create')
                        
                     else:
-                        new_user = User.objects.create_user(reg_id=reg_id, privilege=privilege_value, password=reg_id)
+                        new_user = User.objects.create_user(reg_id=reg_id, privilege=privilege_value, password=None)
                         new_user.identity = identity
                         new_user_stu = Student.objects.create(stu_id=stu_id, user=new_user)
                         OnlineStatus.objects.create(user=new_user)  #新增上線狀態欄位
@@ -301,7 +319,7 @@ class UserCreate(View,OnlineUserStat):
 
 
                         messages.success(request, _('Successfully Created - User, Student'))
-                        return redirect('user_list')
+                        return activation_page(request, [new_user])
 
                 else:
                     messages.warning(request, _('Please input the student ID.'))
@@ -313,7 +331,7 @@ class UserCreate(View,OnlineUserStat):
                    
 
             else:
-                new_user = User.objects.create_user(reg_id=reg_id, privilege=privilege_value, password=reg_id)
+                new_user = User.objects.create_user(reg_id=reg_id, privilege=privilege_value, password=None)
                 new_user.identity = identity
                 new_user.save()
                 OnlineStatus.objects.create(user=new_user)
@@ -322,7 +340,7 @@ class UserCreate(View,OnlineUserStat):
                 if stu_id:
                     messages.warning(request, _('You are not student.'))
 
-                return redirect('user_list')
+                return activation_page(request, [new_user])
 
         except IntegrityError:
             messages.error(request, "Existed user, register ID - {}".format(reg_id))
@@ -416,50 +434,77 @@ class UserMultiCreate(View,OnlineUserStat):
     def do_content_works(self,request):
         return dict(privileges = UserType.__members__)
 
-    def post(self,request):
-        if request.FILES.get('users_file',):
-            wb = xlrd.open_workbook(filename=None, file_contents=request.FILES['users_file'].read())
-            table = wb.sheets()[0]
-            new_users = []
+    def post(self, request):
+        if 'confirm' in request.POST:
+            batch = request.session.pop('user_batch', None)
+            if not batch or batch['nonce'] != request.POST['confirm']:
+                return HttpResponseBadRequest('預覽已失效，請重新上傳。')
+            try:
+                with transaction.atomic():
+                    users = []
+                    for account, name, identity, student in batch['rows']:
+                        user = User.objects.create_user(account, name=name, identity=int(identity),
+                                                        privilege=batch['privilege'])
+                        OnlineStatus.objects.get_or_create(user=user)
+                        if identity == '2':
+                            Student.objects.create(user=user, stu_id=student)
+                        users.append(user)
+                    return activation_page(request, users)
+            except IntegrityError:
+                return HttpResponseBadRequest('帳號或學號重複，本次未匯入任何資料。')
 
-            for i in range(table.nrows):
-                row = table.row_values(i)
-
-                if row[0]:  # account
-
-                    if isinstance(row[0], float):
-                        row[0] = int(row[0])
-
-                    if isinstance(row[0], str):
-
-                        if re.findall(r"[#*'”;/\\ ,|+=-]", row[0]):
-                            continue
-
-                    if not isinstance(row[2], float) or row[2] == '':   # identity
-                        row[2] = 1
-
-                    if isinstance(row[2], float):
-                        row[2] = int(row[2])
-
-                        if row[2] < 1 or row[2] > 3:
-                            row[2] = 1
-                    new_users.append(row)   # valid user
-
-        else:
-            messages.warning(request, 'Must enter textarea or load a file.')
-            return redirect('user_multiCreate')
-
-        privilege_value = 0
-
-        for user in new_users:
-            new_user = User.objects.create_user(reg_id=user[0], privilege=privilege_value, password=user[0])
-            new_user.name = user[1]
-            new_user.identity = user[2]
-            new_user.save()
-
-        messages.success(request, 'Successfully Created users - {}'.format(len(new_users)))
-
-        return redirect('user_list')
+        request.session.pop('user_batch', None)
+        upload = request.FILES.get('users_file')
+        roles = [role for role in UserType if request.POST.get(str(role))]
+        if not upload or upload.size > 5000000 or not roles:
+            return HttpResponseBadRequest('請選擇角色與 5 MB 以內的試算表。')
+        try:
+            if upload.name.lower().endswith('.xlsx'):
+                from openpyxl import load_workbook
+                stream = BytesIO(upload.read())
+                with ZipFile(stream) as archive:
+                    if sum(entry.file_size for entry in archive.infolist()) > 30000000:
+                        raise ValueError
+                book = load_workbook(stream, read_only=True, data_only=True)
+                rows = list(book.worksheets[0].iter_rows(max_row=501, max_col=4, values_only=True))
+                book.close()
+            elif upload.name.lower().endswith('.xls'):
+                table = xlrd.open_workbook(file_contents=upload.read()).sheet_by_index(0)
+                rows = [table.row_values(i)[:4] for i in range(min(501, table.nrows))]
+            else:
+                raise ValueError
+        except Exception:
+            return HttpResponseBadRequest('無法讀取檔案，請使用有效的 .xls 或 .xlsx。')
+        preview, valid, accounts, students = [], [], set(), set()
+        for index, row in enumerate(rows, 1):
+            values = [str(int(v) if isinstance(v, float) and v.is_integer() else v).strip()
+                      if v is not None else '' for v in row]
+            if not any(values):
+                continue
+            account, name, identity, student = (values + ['']*4)[:4]
+            error = ''
+            if index > 500:
+                error = '超過 500 列'
+            elif not re.fullmatch(r'[A-Za-z0-9_.-]{1,50}', account) or not 1 <= len(name) <= 20 or identity not in ('1','2','3'):
+                error = '請檢查帳號、姓名或身分'
+            elif account.casefold() in accounts or User.objects.filter(reg_id=account).exists():
+                error = '帳號重複'
+            elif identity == '2' and (not 1 <= len(student) <= 50 or student.casefold() in students or Student.objects.filter(stu_id=student).exists()):
+                error = '學號空白、過長或重複'
+            else:
+                valid.append([account, name, identity, student])
+            accounts.add(account.casefold())
+            if identity == '2':
+                students.add(student.casefold())
+            preview.append([index, account, name, identity, student, error or '通過'])
+        if not preview:
+            return HttpResponseBadRequest('檔案沒有資料。')
+        errors = len(valid) != len(preview)
+        nonce = secrets.token_urlsafe()
+        if not errors:
+            request.session['user_batch'] = dict(rows=valid, nonce=nonce, privilege=sum(r.value[0] for r in roles))
+        return render(request, 'user/activation.html', dict(preview=preview, errors=errors, nonce=nonce,
+                                                          roles=[r.value[1] for r in roles]))
 
 
 # @permission_check(UserType.SystemManager)
@@ -755,53 +800,22 @@ class UserEdit(View):
 #             return redirect('user_list')
 
 # 刪除使用者
+@permission_check(UserType.SystemManager)
+@require_POST
+@transaction.atomic
 def user_del(request, reg_id):
-    """
-    安全刪除使用者：
-    1. 將所有指向該使用者的 ForeignKey 更新為 NULL（如果允許 null）或管理員。
-    2. 刪除使用者。
-    """
-    try:
-        user = User.objects.get(reg_id=reg_id)
-        
-        # 嘗試找到管理員帳號
+    user = get_object_or_404(User.objects.select_for_update(), reg_id=reg_id)
+    if user.pk == request.user.pk or user.answersheet_set.exists() or user.exam_set.exists() or user.question_created.exists():
+        messages.error(request, '不能刪除本人、已有受測紀錄或建立過題目的帳號。')
+    else:
         try:
-            admin_user = User.objects.get(reg_id=1)  # 假設 reg_id=1 是管理員
-        except User.DoesNotExist:
-            admin_user = None
-
-        # 1. 更新 created_by
-        if admin_user:
-            Proclamation.objects.filter(created_by=user).update(created_by=admin_user)
-        else:
-            Proclamation.objects.filter(created_by=user).update(created_by=None)
-
-        # 2. 更新 recipient
-        Proclamation.objects.filter(recipient=user).update(recipient=None)
-
-        # 3. 刪除使用者
-        user.delete()
-        messages.success(request, _("Successfully deleted user."))
-
-    except ObjectDoesNotExist:
-        messages.error(request, _("ERROR! user does not exist!"))
-
+            with transaction.atomic():
+                user.delete()
+            messages.success(request, '已刪除使用者。')
+        except IntegrityError:
+            messages.error(request, '仍有關聯資料，請先檢查班級與管理職責。')
     return redirect('user_list')
 
-
-
-# 刪除使用者
-#def user_del(request,reg_id):
-#    try:
-#        user = User.objects.get(reg_id=reg_id).delete()
-#        # user.delete()
-#        # user_status = OnlineStatus.objects.get(reg_id=reg_id).delete()
-#        messages.success(request, _("Successfully deleted user."))
-#        # return redirect('user_list')
-#    except ObjectDoesNotExist:
-#        messages.error(request,_("ERROR! user does not exist!"))
-#        # return redirect('user_list')
-#    return redirect('user_list')
 
 # 單位列表unit_kind ==> Model
 #根據傳入的 unit_kind（單位種類字串）回傳對應的 Model 類別。若 unit_kind 無效，則回傳 None
@@ -911,40 +925,30 @@ class UnitDelete(View, OnlineUserStat):
     
     template_name = 'user/unit_edit.html'
     
-    def get(self, request, unit_kind, unit_id):
-        if unit_kind == 'department':
-            obj = get_object_or_404(Department, id=unit_id)
-        elif unit_kind == 'squadron':
-            obj = get_object_or_404(Squadron, id=unit_id)
+    def post(self, request, unit_kind, unit_id):
+        obj = get_object_or_404(get_unit_model(unit_kind), pk=unit_id)
+        if not request.user.check_password(request.POST.get('password', '')):
+            messages.error(request, '密碼錯誤，未刪除單位。')
         else:
-            messages.error(request, _("Invalid unit type."))
-            return redirect('unit_list')
-
-        obj_name = obj.name
-        obj.delete()
-        messages.success(request, _(f"Successfully deleted {unit_kind}: {obj_name}"))
+            try:
+                obj.delete()
+                messages.success(request, '單位已刪除。')
+            except ProtectedError:
+                messages.error(request, '單位仍有成員，請先移轉成員。')
         return redirect('unit_list')
-    
+
+
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 
-@method_decorator(csrf_exempt, name='dispatch')
+
+@method_decorator(permission_check(UserType.SystemManager), name='dispatch')
 class VerifyAdminPassword(View):
-    """
-    AJAX API: 驗證當前使用者是否為管理員，以及密碼是否正確
-    """
     def post(self, request):
-        user = request.user
-        data = json.loads(request.body)
-        password = data.get("password", "")
-
-        if not user.is_authenticated or not user.is_superuser:  # 或自訂管理員判斷
-            return JsonResponse({"valid": False})
-
-        if user.check_password(password):
-            return JsonResponse({"valid": True})
-        else:
-            return JsonResponse({"valid": False})
+        try:
+            password = json.loads(request.body).get('password')
+        except (ValueError, AttributeError):
+            password = None
+        return JsonResponse({'valid': isinstance(password, str) and request.user.check_password(password)})
 
 
 #編輯單位（學系、中隊）
@@ -1073,7 +1077,7 @@ class UnitMemberList(View,OnlineUserStat):
 
 
 # 回報類別列表
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class ReportCategoryList(View,OnlineUserStat):
    
     template_name = 'report/report_category_list.html'
@@ -1091,7 +1095,7 @@ class ReportCategoryList(View,OnlineUserStat):
 
 
 # 新增回報類別
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 @method_decorator(permission_check(UserType.SystemManager),name='post')
 class ReportCategoryCreate(View,OnlineUserStat):
    
@@ -1149,7 +1153,7 @@ class ReportCategoryCreate(View,OnlineUserStat):
 
 
 # 回報類別內容
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class ReportCategoryDetail(View,OnlineUserStat):
    
     template_name = 'report/report_category_detail.html'
@@ -1174,7 +1178,7 @@ class ReportCategoryDetail(View,OnlineUserStat):
 
 
 # 更改回報類別
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class ReportCategoryEdit(View,OnlineUserStat):
    
     template_name = 'report/report_category_edit.html'
@@ -1251,38 +1255,11 @@ class ResponsibleReportList(View,FromWhere,OnlineUserStat):
     template_name = 'report/responsible_report_list.html'
 
     def do_content_works(self,request,responsibility):
-        SM, TM, TBM = [], [], []
-        reports = []
-   
-        for category in ReportCategory.objects.all():
-   
-            if category.responsibility & UserType.SystemManager.value[0] > 0:
-                SM.append(category)
-   
-            if category.responsibility & UserType.TestManager.value[0] > 0:
-                TM.append(category)
-   
-            if category.responsibility & UserType.TBManager.value[0] > 0:
-                TBM.append(category)
-
-        if request.user.has_perm(UserType.SystemManager) and responsibility == 'SystemManager':
-            for category in SM:
-                reports.extend(category.report_set.all().order_by('-created_time'))
-   
-        elif request.user.has_perm(UserType.TestManager) and responsibility == 'TestManager':
-            for category in TM:
-                reports.extend(category.report_set.all().order_by('-created_time'))
-   
-        elif request.user.has_perm(UserType.TBManager) and responsibility == 'TBManager':
-            for category in TBM:
-                reports.extend(category.report_set.all().order_by('-created_time'))
-   
-        else:
-            messages.success(request, 'Has no permission.')
-
-        url_name = reverse('responsible_report_list',args=[responsibility])     #抓get()後的url
-        FromWhere().location('ResponsibleReportList',url_name)                  #把url存進資料庫    
-           
+        role = UserType[responsibility]
+        if not request.user.has_perm(role):
+            raise PermissionDenied
+        categories = [c.pk for c in ReportCategory.objects.all() if c.responsibility & role.value[0]]
+        reports = Report.objects.filter(category_id__in=categories).order_by('-created_time')
         return dict(reports=reports)
 
 
@@ -1314,7 +1291,7 @@ class ResponsibleReportList(View,FromWhere,OnlineUserStat):
 
 
 # 回報
-@method_decorator(login_required,name='get')
+@method_decorator(login_required,name='dispatch')
 class ReportCreate(View,OnlineUserStat):
    
     template_name = 'report/report.html'
@@ -1374,58 +1351,28 @@ class ReportCreate(View,OnlineUserStat):
 
 
 # 負責單位對回報的回應
-@method_decorator(login_required,name='get')
+@method_decorator(login_required,name='dispatch')
 class ReportReply(View,OnlineUserStat,FromWhere):
 
     template_name = 'report/reply.html'
    
     def do_content_works(self, request, report_id):
 
-        if request.user.has_perm(UserType.SystemManager):
-            permission = 'SystemManager'
-       
-        elif request.user.has_perm(UserType.TestManager):
-            permission = 'TestManager'
-       
-        elif request.user.has_perm(UserType.TBManager):
-            permission = 'TBManager'
-       
-        else:
-            messages.warning(request, _('Permission Denied.'))
-            return redirect('Homepage')
-   
-        try:
-            replying_report = Report.objects.get(id=report_id)
-       
-            if replying_report.category.responsibility & request.user.privilege == 0:
-                messages.warning(request, _('This report not belongs to your permission.'))
-                return redirect('responsible_report_list', responsibility=permission)
-       
-            elif replying_report.state == 1:
-                replying_report.state = 2
-                replying_report.save()
-           
-            else:
-                pass
-   
-        except ObjectDoesNotExist:
-            messages.error(request, "Report doesn't exist, report id: {}".format(report_id))
-            return redirect('responsible_report_list', responsibility=permission)
-       
-        Report.objects.filter(id=report_id).update(staff_notification=False)
-
-        replies = replying_report.reply_set.all().order_by('created_time')
-   
+        replying_report = get_object_or_404(Report, pk=report_id)
+        permission = report_role(request.user, replying_report)
+        Report.objects.filter(pk=report_id).update(staff_notification=False)
         return dict(replying_report = replying_report, permission=permission)
 
    
-    def post(self,request,report_id):
-
-        replying_report = Report.objects.get(id=report_id)
-
-        reply = request.POST.get('reply')
-
-        new_reply = Reply.objects.create(source=replying_report, content=reply, created_by=request.user)
+    @transaction.atomic
+    def post(self, request, report_id):
+        replying_report = get_object_or_404(Report.objects.select_for_update(), pk=report_id)
+        permission = report_role(request.user, replying_report)
+        reply = request.POST.get('reply', '').strip()
+        if not reply or replying_report.state not in (1, 2):
+            return HttpResponseBadRequest('請確認回覆內容與案件狀態。')
+        replying_report.state = 2
+        Reply.objects.create(source=replying_report, content=reply, created_by=request.user)
 
         proclamation_content =  (
             f"問題類別 : {replying_report.category.name}\n"
@@ -1445,11 +1392,14 @@ class ReportReply(View,OnlineUserStat,FromWhere):
         replying_report.user_notification = True
         replying_report.save()
         
-        #找不到 URL，可能會導致錯誤，加預設 fallback
-        back_url = FromWhere().from_where('ResponsibleReportList') or reverse('responsible_report_list', args=[permission])
-         #取得ResponsibileReportList執行時的url
+        return redirect('responsible_report_list', responsibility=permission)
 
-        return redirect(back_url)
+
+def report_role(user, report):
+    for role in (UserType.SystemManager, UserType.TestManager, UserType.TBManager):
+        if user.has_perm(role) and report.category.responsibility & role.value[0]:
+            return role.name
+    raise PermissionDenied
 
 
 # @login_required
@@ -1513,7 +1463,7 @@ class ReportReply(View,OnlineUserStat,FromWhere):
 #         return render(request, 'report/reply.html', locals())
 
 
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class ViewReportDetail(View,OnlineUserStat):
    
     template_name = 'report/report_detail.html'
@@ -1561,25 +1511,11 @@ class ViewReportDetail(View,OnlineUserStat):
 
 #把pass刪掉，
 @login_required
+@require_POST
+@transaction.atomic
 def report_done(request, report_id):
-
-    for role in ['SystemManager', 'TestManager', 'TBManager']:
-        if request.user.has_perm(getattr(UserType, role)):
-            permission = role
-            break
-    else:
-        messages.warning(request, _('Permission Denied.'))
-        return redirect('Homepage')
-
- 
-    replying_report = get_object_or_404(Report, id=report_id)
-
-   
-    if replying_report.category.responsibility & request.user.privilege == 0:
-        messages.warning(request, _('This report not belongs to your permission.'))
-        return redirect('responsible_report_list', responsibility=permission)
-
-    
+    replying_report = get_object_or_404(Report.objects.select_for_update(), pk=report_id)
+    permission = report_role(request.user, replying_report)
     if replying_report.state == 3:
         messages.warning(request, _('This report has already been resolved.'))
     elif replying_report.state == 2:
@@ -1594,7 +1530,7 @@ def report_done(request, report_id):
 
 
 # 系統管理員檢視使用者個人基本資料
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class ViewProfile(View, OnlineUserStat):
    
     template_name = 'user/view_profile.html'

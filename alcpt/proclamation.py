@@ -1,7 +1,8 @@
+from django.db.models import Q
+from django.views.decorators.http import require_POST
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
 from alcpt.decorators import permission_check, login_required
 from alcpt.models import User, Proclamation
@@ -11,39 +12,7 @@ from django.views.generic import View
 from django.utils.decorators import method_decorator
 from alcpt.views import OnlineUserStat
 
-from django.db.models import Q
-
-@login_required
-def index(request):
-    all_pros = Proclamation.objects.filter(
-        Q(is_public=True) | Q(recipient=request.user)
-    ).order_by('-created_time')
-
-    paginator = Paginator(all_pros, 4)  # 每頁 4 筆
-    page_number = request.GET.get('page')
-
-    try:
-        page_number = int(page_number) if page_number else 1
-        pros = paginator.page(page_number)
-    except (PageNotAnInteger, ValueError):
-        pros = paginator.page(1)
-    except EmptyPage:
-        pros = paginator.page(paginator.num_pages)
-
-    # 預計算上下頁
-    prev_page = pros.previous_page_number() if pros.has_previous() else None
-    next_page = pros.next_page_number() if pros.has_next() else None
-
-    return render(request, 'proclamation/index.html', {
-        'pros': pros,
-        'prev_page': prev_page,
-        'next_page': next_page,
-    })
-
-
-
-
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 # def create(request):
 #     if request.method == 'POST':
 #         title = request.POST.get('p_title')
@@ -72,7 +41,7 @@ class ProclamationCreateView(View,OnlineUserStat):
         return redirect('Homepage')
 
 
-@method_decorator(permission_check(UserType.SystemManager),name='get')
+@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 # def edit(request, proclamation_id):
 #     try:
 #         proclamation = Proclamation.objects.get(id=proclamation_id)
@@ -113,7 +82,7 @@ class ProclamationEditView(View,OnlineUserStat):
 
 def notify(title: str, text: str, is_read: bool, is_public: bool, exam_id: int, report_id: int, announcer: User, users):
     if is_public:
-        Proclamation.objects.bulk_create(title=title,
+        Proclamation.objects.create(title=title,
                                          text=text,
                                          is_read=is_read,
                                          is_public=is_public,
@@ -146,27 +115,22 @@ def delete(request, proclamation_id):
 
 
 @login_required
+@require_POST
 def toggle(request, action):
-    if request.method == 'POST':
-        selected_proclamations = request.POST.getlist('proclamation')
-
-        if action == 'read':
-            for selected_proclamation in selected_proclamations:
-                proclamation = Proclamation.objects.get(id=selected_proclamation)
-                proclamation.is_read = True
-                proclamation.save()
-        elif action == 'delete':
-            for selected_proclamation in selected_proclamations:
-                Proclamation.objects.get(id=selected_proclamation).delete()
-        else:
-            messages.error(request, _("Failed executed"))
-
-        return redirect(request.META.get('HTTP_REFERER'))
-    else:
-        return redirect(request.META.get('HTTP_REFERER'))
+    selected = _selected(request)
+    if action == 'read':
+        selected.update(is_read=True)
+    elif action == 'delete':
+        selected.delete()
+    return redirect('notification_center')
 
 
-@method_decorator(login_required,name='get')
+def _selected(request):
+    ids = [v for v in request.POST.getlist('proclamation') if v.isascii() and v.isdigit() and len(v) <= 18]
+    return request.user.proclamation_set.filter(pk__in=ids, is_public=False)
+
+
+@method_decorator(login_required,name='dispatch')
 # def detail(request, proclamation_id):
 #     try:
 #         proclamation = Proclamation.objects.get(id=proclamation_id)
@@ -183,17 +147,19 @@ class ProclamationDetailView(View,OnlineUserStat):
     
     def do_content_works(self,request,proclamation_id):
         try:
-            proclamation = Proclamation.objects.get(id=proclamation_id)
-            proclamation.is_read=True
-            proclamation.save()
-            time = proclamation.text.split('\n')[0][12:]
-            duration = proclamation.text.split('\n')[1][10:-9]
+            proclamation = Proclamation.objects.get(Q(is_public=True) | Q(recipient=request.user), pk=proclamation_id)
+            if not proclamation.is_public:
+                proclamation.is_read = True
+                proclamation.save(update_fields=['is_read'])
+            lines = proclamation.text.splitlines()
+            time = lines[0][12:] if lines else ''
+            duration = lines[1][10:-9] if len(lines) > 1 else ''
             return dict(proclamation=proclamation,time=time,duration=duration)
         except ObjectDoesNotExist:
             return redirect('Homepage')
 
 
-@method_decorator(login_required,name='get')
+@method_decorator(login_required,name='dispatch')
 # def notification_center(request):
 #     notifications = request.user.proclamation_set.all()
 
@@ -216,23 +182,12 @@ class NotificationCenterView(View,OnlineUserStat):
         return dict(notifications=notifications)
      
     def post(self,request):
-        proclamations=request.POST.getlist('proclamation')
-        for proclamation_id in proclamations:
-            proclamation = Proclamation.objects.get(id=proclamation_id)
-            proclamation.delete()
-        messages.success(request, _("Successfully deleted"))
-        return render(request,self.template_name)
+        _selected(request).delete()
+        return redirect('notification_center')
 
 
 @login_required
+@require_POST
 def notification_delete(request, proclamation_id):
-    try:
-        proclamation = Proclamation.objects.get(id=proclamation_id)
-        proclamation.delete()
-        messages.success(request, _("Successfully deleted"))
-
-    except ObjectDoesNotExist:
-        messages.error(request, _("Proclamation doesn't exist, proclamation id: ")+(proclamation_id))
-
-        return redirect(request.META.get('HTTP_REFERER'))
-    return redirect(request.META.get('HTTP_REFERER'))
+    request.user.proclamation_set.filter(pk=proclamation_id, is_public=False).delete()
+    return redirect('notification_center')

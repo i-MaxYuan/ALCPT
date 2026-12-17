@@ -1,344 +1,93 @@
-<title>ALCPT - Edit Profile</title>
+{% extends 'layout/new_base.html' %}
 
-{% extends 'new_base.html' %}
+{% block title %}ALCPT - {{ trans("Edit Profile") }}{% endblock %}
+{% block body_class %}profile-page edit-profile-page{% endblock %}
+
+{% block before_content %}
+<div id="path" class="profile-breadcrumb">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url('Homepage') }}">{{ trans("Account") }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ trans("Profile") }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ trans("Update Profile") }}</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" type="text/css" href="{{ static('/css/registration/edit_profile.css') }}" />
+<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261216">
+<link rel="stylesheet" href="{{ static('/css/registration/edit_profile.css') }}?v=20261216">
 {% endblock %}
-
-{% block scripts %}
-<script src="{{ static('/javascript/registration/edit_profile.js') }}"></script>
-{% endblock %}
-
-{% block path %}
-<li class="breadcrumb-item active" aria-current="page">{{trans("Profile")}}</li>
-<li class="breadcrumb-item" aria-current="page">{{trans("Update Profile")}}</li>
-{% endblock %}
-
 
 {% block content %}
-<div class="page-header mb-4">
-    <h2 class="fw-bold mb-1" style="color: white;">
-        <i class="fa fa-user-edit me-2" style="color: white;"></i>
-        {{ trans("Edit Profile") }}
-    </h2>
-    <p class="small" style="color: white;">
-        {{ trans("Update your profile information below.") }}
-    </p>
-    <hr style="border-color: white;">
-</div>
+<main class="profile-content edit-profile-content" aria-labelledby="profile-title">
+    <header class="profile-heading">
+        <h1 id="profile-title"><i class="fas fa-user-edit" aria-hidden="true"></i>{{ trans("Edit Profile") }}</h1>
+        <p>{{ trans("Update your profile information below.") }}</p>
+    </header>
 
-<main class="user-edit-dashboard">
-    <form enctype="multipart/form-data" action="{{ url('profile_edit') }}" method="post">
-        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
+    <form class="profile-card edit-profile-card" enctype="multipart/form-data" action="{{ url('profile_edit') }}" method="post">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <button type="submit" class="profile-edit-button edit-submit-button"><i class="fas fa-save" aria-hidden="true"></i>{{ trans("Save") }}</button>
 
-        <div class="container py-4">
-            <div class="row g-4">
-
-                <!-- 左側：使用者照片與介紹 -->
-                <div class="{% if user.identity == 2 and user.student %}col-lg-3 col-md-6{% else %}col-lg-4 col-md-6{% endif %}">
-                    <div class="card border-0 shadow-sm text-center">
-                        <div class="card-header text-white fw-semibold" style="background-color: #3b82f6;">
-                            <i class="fa fa-user-circle me-2"></i>{{ trans("User Photo") }}
-                        </div>
-                        <div class="card-body">
-                            {% if user.photo %}
-                            <img src="{{ user.photo.url }}" class="img-fluid rounded shadow-sm border"
-                                style="width:100%; object-fit:cover; height:260px;" alt="{{ user.name }}">
-                            {% else %}
-                            <img src="https://via.placeholder.com/300x300?text=No+Photo" class="img-fluid rounded shadow-sm border"
-                                style="width:100%; object-fit:cover; height:260px;" alt="no photo">
-                            {% endif %}
-
-                            <div class="input-group mt-3 justify-content-center">
-                                <input type="file" class="d-none" id="photo_file" name="photo_file" accept="image/*" />
-                                <label class="btn btn-primary d-block mx-auto" for="photo_file" id="fileLabel">
-                                    {{ trans("Select image file") }}
-                                </label>
-                            </div>
-
-                            <script>
-                                $("#photo_file").on("change", function() {
-                                    var fileName = $(this).val().split("\\").pop();
-                                    $("#fileLabel").text(fileName || "{{ trans('Select image file') }}");
-                                });
-                            </script>
-
-                            <textarea class="form-control mt-2" rows="4" name="introduction"
-                                placeholder="{{ trans('Introduce yourself') }}...">{{ user.introduction|default('') }}</textarea>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 中間：使用者基本資料 -->
-                <div class="{% if user.identity == 2 and user.student %}col-lg-6 col-md-12{% else %}col-lg-8 col-md-12 mx-auto{% endif %}">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header text-center text-white fw-semibold" style="background-color: #2563eb;">
-                            <i class="fa fa-id-card me-2"></i>{{ trans("User Profile") }}
-                        </div>
-                        <div class="card-body text-start">
-                            <div class="row">
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Register ID") }}</h5>
-                                    <p class="card-text" style="font-size: 18px;">{{ user.reg_id }}</p>
-                                </div>
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Identity") }}</h5>
-                                    <p class="card-text" style="font-size: 18px;">
-                                        {% if user.identity %}{{ user.identity|readableIdentity }}{% else %}{{ trans("Unset") }}{% endif %}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Name") }}</h5>
-                                    <input class="form-control" type="text" name="name"
-                                        value="{{ user.name|default('') }}"
-                                        placeholder="{{ trans('Name') }}..." required>
-                                </div>
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Gender") }}</h5>
-                                    <select class="form-select" name="gender" required>
-                                        <option value="" disabled>{{ trans("Choose your gender") }}</option>
-                                        <option value="1" {% if user.gender == 1 %}selected{% endif %}>{{ trans("Male") }}</option>
-                                        <option value="2" {% if user.gender == 2 %}selected{% endif %}>{{ trans("Female") }}</option>
-                                        <option value="3" {% if user.gender == 3 %}selected{% endif %}>{{ trans("Privacy") }}</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Email") }}</h5>
-                                    <input class="form-control" type="text" name="email"
-                                        value="{{ user.email|default('') }}" placeholder="Email..." required>
-                                </div>
-
-                                <div class="col-md-6 col-sm-6 mb-3">
-                                    <h5 class="card-title">{{ trans("Privilege") }}</h5>
-                                    <p>
-                                        {% if user|has_perms(privileges.SystemManager) %}
-                                            <span class="badge alert-danger">{{ privileges.SystemManager.value.2 }}</span>
-                                        {% endif %}
-                                        {% if user|has_perms(privileges.TestManager) %}
-                                            <span class="badge alert-warning">{{ privileges.TestManager.value.2 }}</span>
-                                        {% endif %}
-                                        {% if user|has_perms(privileges.TBManager) %}
-                                            <span class="badge badge-primary">{{ privileges.TBManager.value.2 }}</span>
-                                        {% endif %}
-                                        {% if user|has_perms(privileges.TBOperator) %}
-                                            <span class="badge alert-success">{{ privileges.TBOperator.value.2 }}</span>
-                                        {% endif %}
-                                        {% if user|has_perms(privileges.Viewer) %}
-                                            <span class="badge alert-info">{{ privileges.Viewer.value.2 }}</span>
-                                        {% endif %}
-                                        {% if user|has_perms(privileges.Testee) %}
-                                            <span class="badge alert-dark">{{ privileges.Testee.value.2 }}</span>
-                                        {% endif %}
-                                    </p>
-                                </div>
-
-                                <!-- 權限勾選 
-                                <div class="col-md-6 mb-3">
-                                    <h5>{{ trans("Privilege") }}</h5>
-                                        <div class="d-flex flex-wrap gap-2">
-                                          {% for privilege in privileges %}
-                                          <div class="form-check" style="width: 150px;">
-                                             <input class="form-check-input" type="checkbox" name="privileges" value="{{ privilege.name }}"
-                                                id="privilege_{{ privilege.name }}" {% if privilege.checked %}checked{% endif %}>
-                                                <label class="form-check-label" for="privilege_{{ privilege.name }}">
-                                                    {{ privilege.label }}
-                                                </label>
-                                          </div>
-                                          {% endfor %}
-                                        </div>
-                                </div>-->
-                            </div>
-                        </div>
-
-                        <div class="card-footer bg-light small text-end">
-                            <div>{{ trans("Last login") }}: {{ user.last_login }}</div>
-                            <div>{{ trans("Create time") }}: {{ user.created_time }}</div>
-                            <div>{{ trans("Status") }}:
-                                {% if user.is_active %}{{ trans("active") }}
-                                {% elif user.is_staff %}{{ trans("staff") }}
-                                {% elif user.is_superuser %}{{ trans("superuser") }}{% endif %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 右側：學生資料 -->
-                {% if user.identity == 2 and user.student %}
-                <div class="col-lg-3 col-md-6">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header text-white fw-semibold text-center" style="background-color: #0ea5e9;">
-                            <i class="fa fa-graduation-cap me-2"></i>{{ trans("Student Profile") }}
-                        </div>
-                        <div class="card-body text-start">
-                            <div class="mb-3">
-                                <h5 class="fw-bold">{{ trans("Student ID") }}</h5>
-                                <p class="card-text" style="font-size: 18px;">{{ user.student.stu_id|default(trans("Unset")) }}</p>
-                            </div>
-                            <div class="mb-3">
-                                <h5 class="fw-bold">{{ trans("Department") }}</h5>
-                                <select class="form-select" name="department" required>
-                                    <option value="" disabled>{{ trans("Choose your department") }}</option>
-                                    {% for dept in departments %}
-                                        <option value="{{ dept.id }}" {% if dept == user.student.department %}selected{% endif %}>{{ dept }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <h5 class="fw-bold">{{ trans("Squadron") }}</h5>
-                                <select class="form-select" name="squadron" required>
-                                    <option value="" disabled>{{ trans("Choose your squadron") }}</option>
-                                    {% for sq in squadrons %}
-                                        <option value="{{ sq.id }}" {% if sq == user.student.squadron %}selected{% endif %}>{{ sq }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <h5 class="fw-bold">{{ trans("Year Grade") }}</h5>
-                                <input class="form-control" type="number" name="grade" 
-                                       value="{{ user.student.grade|default('') }}" 
-                                       placeholder="{{ trans('Enter your year grade') }}" 
-                                       min="1" max="200" required>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <div class="profile-summary edit-profile-summary">
+            <label class="edit-avatar-label" for="photo_file">
+                {% if user.photo %}
+                <img class="profile-avatar" src="{{ user.photo.url }}" alt="{{ user.name|default(user.reg_id) }}">
+                {% else %}
+                <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
                 {% endif %}
-
-            </div>
-            <div class="form-buttons">
-                <button type="submit" class="btn btn-primary">{{ trans("Update") }}</button>
-                <button type="button" class="btn btn-secondary" onclick="self.location=document.referrer;">{{ trans("Cancel") }}</button>
-            </div>
+                <span class="edit-avatar-hint"><i class="fas fa-camera" aria-hidden="true"></i>{{ trans("Change photo") }}</span>
+            </label>
+            <input class="sr-only" type="file" id="photo_file" name="photo_file" accept="image/*">
+            <label class="edit-field-label" for="name">{{ trans("Name") }}</label>
+            <input class="edit-name-input" id="name" type="text" name="name" value="{{ user.name|default('') }}" required>
+            <span class="profile-identity">{{ user.identity|readableIdentity }}</span>
+            <label class="edit-field-label" for="introduction">{{ trans("Introduction") }}</label>
+            <textarea class="edit-introduction" id="introduction" name="introduction" rows="2">{{ user.introduction|default('') }}</textarea>
         </div>
+
+        <div class="profile-meta">
+            <span>{{ trans("Last login") }}: {{ user.last_login }}</span>
+            <span>{{ trans("Create time") }}: {{ user.created_time }}</span>
+            <span>{{ trans("Status") }}: {% if user.is_active %}{{ trans("active") }}{% else %}{{ trans("inactive") }}{% endif %}</span>
+        </div>
+
+        <section class="profile-details" aria-labelledby="user-details-title">
+            <h2 id="user-details-title"><i class="far fa-id-card" aria-hidden="true"></i>{{ trans("User Profile") }}</h2>
+            <div class="profile-grid edit-profile-grid">
+                <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset")) }}</dd></div>
+                <div><dt>{{ trans("Gender") }}</dt><dd><select name="gender" aria-label="{{ trans('Gender') }}">
+                    <option value="1" {% if user.gender == 1 %}selected{% endif %}>{{ trans("Male") }}</option>
+                    <option value="2" {% if user.gender == 2 %}selected{% endif %}>{{ trans("Female") }}</option>
+                    <option value="3" {% if user.gender == 3 %}selected{% endif %}>{{ trans("Privacy") }}</option>
+                </select></dd></div>
+                <div><dt>{{ trans("Email") }}</dt><dd><input type="email" name="email" value="{{ user.email|default('') }}" aria-label="{{ trans('Email') }}"></dd></div>
+                <div class="profile-permissions"><dt>{{ trans("Privilege") }}</dt><dd>
+                    {% if user|has_perms(privileges.SystemManager) %}<span class="permission-badge permission-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
+                    {% if user|has_perms(privileges.TestManager) %}<span class="permission-badge permission-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}
+                    {% if user|has_perms(privileges.TBManager) %}<span class="permission-badge permission-bank">{{ privileges.TBManager.value.2 }}</span>{% endif %}
+                    {% if user|has_perms(privileges.TBOperator) %}<span class="permission-badge permission-operator">{{ privileges.TBOperator.value.2 }}</span>{% endif %}
+                    {% if user|has_perms(privileges.Viewer) %}<span class="permission-badge permission-viewer">{{ privileges.Viewer.value.2 }}</span>{% endif %}
+                    {% if user|has_perms(privileges.Testee) %}<span class="permission-badge permission-student">{{ privileges.Testee.value.2 }}</span>{% endif %}
+                </dd></div>
+            </div>
+
+            {% if user.identity == 2 and user.student %}
+            <h2 class="student-details-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i>{{ trans("Student Profile") }}</h2>
+            <div class="profile-grid student-grid edit-profile-grid">
+                <div><dt>{{ trans("Student ID") }}</dt><dd><input type="text" name="stu_id" value="{{ user.student.stu_id|default('') }}"></dd></div>
+                <div><dt>{{ trans("Department") }}</dt><dd><select name="department">
+                    {% for dept in departments %}<option value="{{ dept.id }}" {% if dept == user.student.department %}selected{% endif %}>{{ dept }}</option>{% endfor %}
+                </select></dd></div>
+                <div><dt>{{ trans("Squadron") }}</dt><dd><select name="squadron">
+                    {% for sq in squadrons %}<option value="{{ sq.id }}" {% if sq == user.student.squadron %}selected{% endif %}>{{ sq }}</option>{% endfor %}
+                </select></dd></div>
+                <div><dt>{{ trans("Year Grade") }}</dt><dd><input type="number" name="grade" value="{{ user.student.grade|default('') }}" min="1" max="200"></dd></div>
+            </div>
+            {% endif %}
+        </section>
     </form>
-
-    <!-- Toast 成功訊息 -->
-    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
-        {% for message in messages %}
-        <div class="toast align-items-center text-white bg-success border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body">{{ message }}</div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
 </main>
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const toastElList = [].slice.call(document.querySelectorAll('.toast'));
-    toastElList.map(toastEl => new bootstrap.Toast(toastEl, { delay: 3000 })).forEach(toast => toast.show());
-});
-</script>
-
-
-<style>
-/* 全站字型改成標楷體 */
-body { background: linear-gradient(135deg, #9eadf0); min-height:100vh; }
-body, p, label, input, select, h5, h6 {
-    font-family: "標楷體", "Microsoft JhengHei", sans-serif;
-}
-
-/* 整體卡片風格升級 */
-.user-edit-dashboard .card {
-    border-radius: 16px;
-    overflow: hidden;
-    background-color: #ffffff;
-    border: 1px solid #c0c4c8;
-    /* 漸層陰影，增加立體感 */
-    box-shadow: 0 6px 15px rgba(0,0,0,0.1), 0 10px 20px rgba(0,0,0,0.08);
-    margin-bottom: 2rem;
-    transition: transform 0.3s, box-shadow 0.3s;
-}
-
-/* 滑鼠 hover 時卡片浮起來 */
-.user-edit-dashboard .card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.15), 0 18px 40px rgba(0,0,0,0.12);
-}
-
-/* 卡片 header */
-.user-edit-dashboard .card-header {
-    font-size: 16px;
-    font-weight: 600;
-    color: #fff;
-    letter-spacing: 0.8px;
-    padding: 1rem 1.2rem;
-    border-bottom: 1px solid #b0b4b8;
-}
-
-/* 卡片內容區塊 */
-.user-edit-dashboard .card-body {
-    padding: 1.5rem 1.8rem;
-    background-color: #f9fafb;
-}
-
-/* 卡片底部 */
-.user-edit-dashboard .card-footer {
-    background-color: #f1f3f5;
-    border-top: 1px solid #d1d5d9;
-    padding: 1rem 1.4rem;
-    font-size: 0.9rem;
-    color: #555;
-}
-
-/* 標題文字 */
-h5, h6 {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: #2f4f4f;
-}
-
-/* 卡片文字 */
-p.card-text {
-    font-size: 14px;
-    color: #1e3a8a;
-    letter-spacing: 0.3px;
-}
-
-/* 響應式：小螢幕自動堆疊 */
-@media (max-width: 992px) {
-    .col-lg-3, .col-lg-6 {
-        width: 100%;
-        margin-bottom: 1.5rem;
-    }
-}
-
-/* 分隔線美化 */
-.page-header hr {
-    border-top: 2px solid #e3e6ea;
-    margin-top: 0.6rem;
-    margin-bottom: 1rem;
-}
-
-/* 圖片置中 */
-.user-card.text-center .card-body {
-    text-align: center;
-}
-
-/* 讓最下面的按鈕區和白色區塊分開 */
-.user-edit-dashboard .form-buttons {
-    background: transparent !important;
-    padding: 20px 0;
-    text-align: center;
-}
-
-/* 按鈕區的按鈕排版更好看 */
-.user-edit-dashboard .form-buttons .btn {
-    min-width: 120px;
-    margin: 0 10px;
-}
-
-
-</style>
-
-
 {% endblock %}

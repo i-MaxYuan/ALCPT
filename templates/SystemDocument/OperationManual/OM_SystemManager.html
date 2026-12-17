@@ -1,7 +1,6 @@
-
-<title>ALCPT - 系統管理員說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 系統管理員說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -10,13 +9,13 @@
         <ul>
           <p>
             <li>主要負責控制本系統中屬於類別類的相關資料</li>
-            <img src="{{ static('/images/om/sm/nom-sm25.png') }}" width="70%" />
+            <img src="{{ static('/images/om/sm/nom-sm25.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
           </p>
         </ul>
         <hr />
 
         <h3>使用者列表</h3>
-        <img src="{{ static('/images/om/sm/nom-sm02.png') }}" width="70%" />
+        <img src="{{ static('/images/om/sm/nom-sm02.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
         <p></p>
         <ul>
           <li>
@@ -41,8 +40,8 @@
           <li>「編輯使用者」: 可進行使用者的編輯。</li>
 
           <h4>檢視使用者個人資料</h4>
-          <img src="{{ static('/images/om/sm/nom-sm09.png') }}" width="45%" />
-          <img src="{{ static('/images/om/sm/nom-sm08.png') }}" width="50%" />
+          <img src="{{ static('/images/om/sm/nom-sm09.png') }}" width="45%"  alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/sm/nom-sm08.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>若該使用者為「學生」，才會顯示右邊學生基本資料。</li>
@@ -50,7 +49,7 @@
           </ul>
 
           <h4>編輯使用者個人資料</h4>
-          <img src="{{ static('/images/om/sm/nom-sm10.png') }}" width="60%" />
+          <img src="{{ static('/images/om/sm/nom-sm10.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -67,7 +66,7 @@
           </ul>
 
           <h4>新增使用者</h4>
-          <img src="{{ static('/images/om/sm/nom-sm03.png') }}" width="70%" />
+          <img src="{{ static('/images/om/sm/nom-sm03.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -84,7 +83,7 @@
           </ul>
 
           <h4>多重新增使用者</h4>
-          <img src="{{ static('/images/om/sm/nom-sm04.png') }}" width="60%" />
+          <img src="{{ static('/images/om/sm/nom-sm04.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>輸入多個帳號同時建立使用者。</li>
@@ -108,14 +107,14 @@
         <hr />
 
         <h3>單位列表</h3>
-        <img src="{{ static('/images/om/sm/nom-sm05.png') }}" width="60%" />
+        <img src="{{ static('/images/om/sm/nom-sm05.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>「標籤」: 可進行「科系列表」與「中隊列表」的切換。</li>
           <li>「新增單位」: 進行單位（科系、中隊）的新增。</li>
           <li>「編輯單位」: 進行單位（科系、中隊）的編輯。</li>
 
           <h4>檢視單位人員</h4>
-          <img src="{{ static('/images/om/sm/nom-sm11.png') }}" width="40%" />
+          <img src="{{ static('/images/om/sm/nom-sm11.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>點選該欄位可檢視該欄位人員個人資料。</li>
@@ -123,7 +122,7 @@
           </ul>
 
           <h4>新增單位</h4>
-          <img src="{{ static('/images/om/sm/nom-sm06.png') }}" width="40%" />
+          <img src="{{ static('/images/om/sm/nom-sm06.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -133,7 +132,7 @@
           </ul>
 
           <h4>編輯單位</h4>
-          <img src="{{ static('/images/om/sm/nom-sm07.png') }}" width="40%" />
+          <img src="{{ static('/images/om/sm/nom-sm07.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>僅能對該單位的名稱進行編輯。</li>
@@ -144,7 +143,7 @@
         <hr />
 
         <h3>問題類別列表</h3>
-        <img src="{{ static('/images/om/sm/nom-sm12.png') }}" width="60%" />
+        <img src="{{ static('/images/om/sm/nom-sm12.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
         <p></p>
         <ul>
           <li>「問題類別列表」主要用於歸類被使用者回報的問題種類。</li>
@@ -159,7 +158,7 @@
           </li>
 
           <h4>檢視該類別的問題回報</h4>
-          <img src="{{ static('/images/om/sm/nom-sm13.png') }}" width="60%" />
+          <img src="{{ static('/images/om/sm/nom-sm13.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <li><code>內容</code>顯示使用者問題回報的概略內容。</li>
             <li>
@@ -175,7 +174,7 @@
           </ul>
 
           <h4>檢視問題回報</h4>
-          <img src="{{ static('/images/om/sm/nom-sm14.png') }}" width="60%" />
+          <img src="{{ static('/images/om/sm/nom-sm14.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <li>
               左邊區塊右下角會顯示該回報的狀態。
@@ -190,7 +189,7 @@
           </ul>
 
           <h4>新增問題類別</h4>
-          <img src="{{ static('/images/om/sm/nom-sm15.png') }}" width="40%" />
+          <img src="{{ static('/images/om/sm/nom-sm15.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -200,7 +199,7 @@
           </ul>
 
           <h4>編輯問題類別</h4>
-          <img src="{{ static('/images/om/sm/nom-sm16.png') }}" width="40%" />
+          <img src="{{ static('/images/om/sm/nom-sm16.png') }}" width="40%"  alt="{{ trans("Illustration") }}"/>
           <ul>
               <li>更改所要編輯的問題類別名稱及所負責的單位後即可提交更改。</li>
               <li>
@@ -216,13 +215,13 @@
         <hr />
 
         <h3>使用者問題處理進度</h3>
-        <img src="{{ static('/images/om/sm/nom-sm21.png') }}" width="60%" />
+        <img src="{{ static('/images/om/sm/nom-sm21.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>若有使用者進行問題回報，而回報種類為該管轄的權限，則該使用者處理進度欄會有<code>1</code>的標示，用來提醒管理員尚有多少問題需讀取。</li>
             <li>點擊欄位可檢視及回覆使用者所提出的問題。</li>
-            <img src="{{ static('/images/om/report/nom-report12.png') }}" width="48%" />
-            <img src="{{ static('/images/om/report/nom-report13.png') }}" width="48%" />
+            <img src="{{ static('/images/om/report/nom-report12.png') }}" width="48%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/report/nom-report13.png') }}" width="48%"  alt="{{ trans("Illustration") }}"/>
             <li>左邊區塊是顯示使用者問題回報的相關資訊</li>
             <li>右邊區塊是管理員與使用者的對話框，在下方輸入框輸入所要回覆的內容，點擊「回覆」按鈕即可回覆使用者。</li>
             <li>若管理員認為本次的問題回報是簡已處理完成，即可點擊「關閉」按鈕來結束本次的問題回報。本次回報也會更改狀態為<code>已解決</code>，使用者也無法繼續回覆。</li>
@@ -232,8 +231,8 @@
             
               </p>
            
-            <img src="{{ static('/images/om/report/nom-report08.png') }}" width="35%" />
-            <img src="{{ static('/images/om/sm/nom-sm24.png') }}" width="60%" />
+            <img src="{{ static('/images/om/report/nom-report08.png') }}" width="35%"  alt="{{ trans("Illustration") }}"/>
+            <img src="{{ static('/images/om/sm/nom-sm24.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
 
             <li>若管理員已回覆使用者的問題回報，則在使用者的頁面會看到「鈴鐺」有
               <label class="notification-badge">1</label>的標示。</li>

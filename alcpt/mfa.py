@@ -1,3 +1,5 @@
+from django.db import transaction
+from .models import User, MfaAttempt
 import base64
 import io
 import json
@@ -5,6 +7,7 @@ import secrets
 
 import pyotp
 import qrcode
+from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.utils import timezone
 
@@ -12,7 +15,10 @@ from alcpt.models import MfaRememberedDevice
 
 MFA_PENDING_USER_ID = 'mfa_pending_user_id'
 MFA_PENDING_NEXT = 'mfa_pending_next'
+MFA_PENDING_STARTED_AT = 'mfa_pending_started_at'
+MFA_SESSION_VERIFIED = 'mfa_session_verified'
 MFA_SETUP_SECRET = 'mfa_setup_secret'
+MFA_SETUP_STARTED_AT = 'mfa_setup_started_at'
 MFA_NEW_BACKUP_CODES = 'mfa_new_backup_codes'
 MFA_REMEMBER_COOKIE = 'alcpt_mfa_device'
 MFA_REMEMBER_DAYS = 30
@@ -69,15 +75,38 @@ def backup_code_count(user):
     return len(get_backup_code_hashes(user))
 
 
-def verify_mfa_code(user, code):
-    normalized = normalize_mfa_code(code)
-    if not normalized:
+@transaction.atomic
+def verify_mfa_code(user, code, *, setup_secret=None):
+    locked = User.objects.select_for_update().get(pk=user.pk)
+    attempt, _ = MfaAttempt.objects.get_or_create(user=locked)
+    now = timezone.now()
+    if not attempt.window or (now - attempt.window).total_seconds() >= settings.MFA_VERIFY_LOCKOUT_SECONDS:
+        attempt.window, attempt.failures = now, 0
+    if attempt.failures >= settings.MFA_MAX_VERIFY_ATTEMPTS:
         return None
+    result = None
+    normalized = normalize_mfa_code(code)
+    secret = setup_secret or locked.mfa_totp_secret
+    if secret and normalized.isascii() and normalized.isdigit():
+        totp = get_totp(secret)
+        current = int(now.timestamp()) // totp.interval
+        window = settings.MFA_TOTP_VALID_WINDOW
+        for step in range(current-window, current+window+1):
+            if step > attempt.last_step and secrets.compare_digest(totp.at(step * totp.interval), normalized):
+                attempt.last_step = step
+                result = 'totp'
+                break
+    if not result and not setup_secret and normalized:
+        result = _consume_backup(locked, normalized)
+        user.mfa_backup_codes = locked.mfa_backup_codes
+    attempt.failures = 0 if result else attempt.failures + 1
+    if result:
+        attempt.window = None
+    attempt.save()
+    return result
 
-    if user.mfa_totp_secret and normalized.isdigit():
-        if get_totp(user.mfa_totp_secret).verify(normalized, valid_window=1):
-            return 'totp'
 
+def _consume_backup(user, normalized):
     hashes = get_backup_code_hashes(user)
     for index, code_hash in enumerate(hashes):
         if check_password(normalized, code_hash):
@@ -123,8 +152,14 @@ def set_remembered_device_cookie(response, cookie_value):
         max_age=MFA_REMEMBER_DAYS * 24 * 60 * 60,
         httponly=True,
         samesite='Lax',
+        secure=getattr(settings, 'SESSION_COOKIE_SECURE', False),
     )
 
 
 def clear_remembered_devices(user):
     user.mfa_remembered_devices.all().delete()
+
+
+def cleanup_expired_remembered_devices():
+    """Remove expired device tokens so they cannot accumulate indefinitely."""
+    return MfaRememberedDevice.objects.filter(expires_at__lte=timezone.now()).delete()

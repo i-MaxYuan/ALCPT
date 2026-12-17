@@ -1,9 +1,14 @@
-<title>ALCPT - Achievement List Testee</title>
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Achievement List Testee{% endblock %}
 
-{% extends 'new_base.html' %}
 
 {% block stylesheets %}
-<link rel="stylesheet" href="{{ static('/css/achievement_list.css') }}">
+<style>
+.achievement-list .achievement-card { height: 100%; overflow: hidden; }
+.achievement-list .achievement-img { width: 100%; height: 9rem; object-fit: contain; padding: 1rem; }
+.achievement-list .achievement-placeholder { text-align: center; padding: 1rem; }
+.achievement-list .achievement-title { font-weight: 700; margin: .75rem 0; }
+</style>
 {% endblock %}
 
 {% block content %}

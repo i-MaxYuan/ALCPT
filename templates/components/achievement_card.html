@@ -1,7 +1,7 @@
 {% macro card(item, status_class="unreceived", img_class="", badge_class="", badge_text="", allow_accept=False, progress=0) %}
 <div class="col">
     <div class="card shadow-sm achievement-card {{ status_class }}">
-        {% if item.trophy.url %}
+        {% if item.trophy and item.trophy.url %}
             <img class="achievement-img {{ img_class }}" src="{{ item.trophy.url }}" alt="{{ item.name }}">
         {% else %}
             <div class="achievement-placeholder">{{ item.name }}</div>

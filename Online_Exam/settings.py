@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/1.8/ref/settings/
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 import os
+from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -36,10 +37,21 @@ load_env_file(os.path.join(BASE_DIR, '.env'))
 # See https://docs.djangoproject.com/en/1.8/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'unsafe-development-secret-key')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+
+
+def env_flag(name, default=False):
+    return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
+
+
+# Production-safe defaults: opt into debug mode explicitly for local work.
+DEBUG = env_flag('DJANGO_DEBUG')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY or (not DEBUG and SECRET_KEY == 'change-me'):
+    if DEBUG:
+        SECRET_KEY = 'unsafe-development-secret-key'
+    else:
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set when DEBUG is disabled.')
 
 # Application definition
 
@@ -60,19 +72,26 @@ INSTALLED_APPS = (
 )
 
 CRONJOBS = [
-    ('*/1 * * * *', 'alcpt.cron.backup','>>/home/ray/crontab.log')  
+    ('*/1 * * * *', 'alcpt.cron.backup', '>>' + os.environ.get(
+        'CRON_LOG_PATH', os.path.join(BASE_DIR, 'logs', 'crontab.log')
+    )),
+    ('15 3 * * *', 'alcpt.cron.cleanup_expired_mfa_devices', '>>' + os.environ.get(
+        'CRON_LOG_PATH', os.path.join(BASE_DIR, 'logs', 'crontab.log')
+    )),
 ]
 
 #備份路徑,記得設定為自己的路徑
 DBBACKUP_STORAGE = 'django.core.files.storage.FileSystemStorage'
-DBBACKUP_STORAGE_OPTIONS = {'location': '/home/ray/ALCPT/backup_files'}
+DBBACKUP_STORAGE_OPTIONS = {
+    'location': os.environ.get('DBBACKUP_LOCATION', os.path.join(BASE_DIR, 'backup_files'))
+}
 #備份主設定
 
 MIDDLEWARE = (
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
-    # 'django.middleware.csrf.CsrfViewMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     # 'django.contrib.auth.middleware.SessionAuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -136,7 +155,7 @@ DATABASES = {
 
 EMAIL_BACKEND = os.environ.get(
     'EMAIL_BACKEND',
-    'django.core.mail.backends.smtp.EmailBackend',
+    'django.core.mail.backends.console.EmailBackend',
 )
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
@@ -146,14 +165,22 @@ EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in (
     'yes',
     'on',
 )
-EMAIL_HOST_USER = os.environ.get('GMAIL_USER', '')
-EMAIL_HOST_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD', '').replace(' ', '')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', os.environ.get('GMAIL_USER', ''))
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', os.environ.get('GMAIL_APP_PASSWORD', '')).replace(' ', '')
 DEFAULT_FROM_EMAIL = os.environ.get(
     'DEFAULT_FROM_EMAIL',
     'ALCPT <{}>'.format(EMAIL_HOST_USER) if EMAIL_HOST_USER else 'ALCPT <no-reply@example.com>',
 )
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+
+# Shared across uwsgi workers. Run `manage.py createcachetable` during deployment.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': os.environ.get('CACHE_TABLE', 'alcpt_cache'),
+    },
+}
 
 CAPTCHA_NOISE_FUNCTIONS = (
     'captcha.helpers.noise_null',  # 沒有樣式
@@ -187,7 +214,7 @@ LANGUAGES = {
     ('en-us', 'English'),
     ('zh', '中文繁體'),
 }
-LANGUAGE_CODE = 'zh-Hant'  # 'en-us'
+LANGUAGE_CODE = 'zh'  # 'en-us'
 LOCALE_PATHS = [
     os.path.join(BASE_DIR, 'locale'),
 ]
@@ -204,6 +231,30 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media/')
 LOGIN_REDIRECT_URL = '/zh/proclamation'   #夜面跳轉至公告(主葉面)完全中文化   zh改為en-us會變成完全英文化
 LOGOUT_REDIRECT_URL = '/'
 
+# Cookie and transport protections are enabled explicitly in HTTPS deployments.
+SESSION_COOKIE_SECURE = env_flag('DJANGO_SESSION_COOKIE_SECURE', not DEBUG)
+CSRF_COOKIE_SECURE = env_flag('DJANGO_CSRF_COOKIE_SECURE', not DEBUG)
+SECURE_SSL_REDIRECT = env_flag('DJANGO_SECURE_SSL_REDIRECT', False)
+SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_flag('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS')
+SECURE_HSTS_PRELOAD = env_flag('DJANGO_SECURE_HSTS_PRELOAD')
+SESSION_COOKIE_AGE = int(os.environ.get('DJANGO_SESSION_COOKIE_AGE', str(8 * 60 * 60)))
+SESSION_SAVE_EVERY_REQUEST = env_flag('DJANGO_SESSION_SAVE_EVERY_REQUEST', True)
+
+# MFA challenge controls. Keep these configurable for deployments with different
+# threat models or clock-drift requirements.
+MFA_TOTP_VALID_WINDOW = int(os.environ.get('MFA_TOTP_VALID_WINDOW', '1'))
+MFA_CHALLENGE_TIMEOUT_SECONDS = int(os.environ.get('MFA_CHALLENGE_TIMEOUT_SECONDS', '600'))
+MFA_SETUP_TIMEOUT_SECONDS = int(os.environ.get('MFA_SETUP_TIMEOUT_SECONDS', '600'))
+MFA_MAX_VERIFY_ATTEMPTS = int(os.environ.get('MFA_MAX_VERIFY_ATTEMPTS', '5'))
+MFA_VERIFY_LOCKOUT_SECONDS = int(os.environ.get('MFA_VERIFY_LOCKOUT_SECONDS', '900'))
+
 AUTH_USER_MODEL = 'alcpt.User'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
+if DEBUG and not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']

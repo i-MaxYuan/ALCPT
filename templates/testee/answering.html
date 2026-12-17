@@ -1,7 +1,6 @@
+{% extends 'layout/answering_base.html' %}
+{% block title %}ALCPT - Answering{% endblock %}
 
-<title>ALCPT - Answering</title>
-
-{% extends 'answering_base.html' %}
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}" />
@@ -63,7 +62,7 @@
                     </tr>
                 </table>
                 <br>
-                {% if deadline is not none %}
+                {% if deadline %}
                 <h4>{{trans("Remaining Time")}}</h4>
                 <div id="clock">
                     <!--Days: <span class="days"></span><br>-->
@@ -112,7 +111,7 @@
                                 {% for option in answer.question.choice_set.all() %}
 
                                 {% if loop.index == answer.selected %}
-                                <button type=" submit" class="btn btn-primary btn-lg " name="answer_{{ answer.id }}" value="{{ loop.index }}">{{ loop.index }}. {{ option }} </button>
+                                <button type="submit" class="btn btn-primary btn-lg " name="answer_{{ answer.id }}" value="{{ loop.index }}">{{ loop.index }}. {{ option }} </button>
                                 <br />
                                 {% else %}
 
@@ -128,10 +127,11 @@
                         </tr>
                     </table>
                 </form>
-                {% if answer_count == 0 %}
-                <button type="submit" class="btn btn-outline-success float-right" onclick="window.location.href='{{ url('submit_answersheet', args=[exam.id]) }}'">{{trans("Submit")}}</button>
-                {% endif %}
-                <button type="button" class="btn btn-secondary float-right" onclick="window.location.href='{{ url('pending', args=[exam.id]) }}'">
+                <form id="finish-exam" method="post" action="{{ url('submit_answersheet', args=[exam.id]) }}">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-outline-success float-right">交卷（未答 {{ answer_count }} 題）</button>
+                </form>
+                <button type="submit" form="post-action" formaction="{{ url('pending', args=[exam.id]) }}" class="btn btn-secondary float-right" onclick="event.stopPropagation();">
                     {{trans("save")}}
                 </button>
              
@@ -172,8 +172,7 @@
 
             if (t.total <= 0) {
                 clearInterval(timeinterval);
-                alert('time\'s up');
-                window.location.href = "{{ url('submit_answersheet', args=[exam.id]) }}";
+                document.getElementById('finish-exam').submit();
             } else if (t.total <= 300000) {
                 clock.style.color = 'rgb(212, 30, 30)';
             } else if (t.total <= 600000) {
@@ -187,7 +186,7 @@
         var timeinterval = setInterval(updateClock, 1000);
     }
     
-    if (deadline != null) {
+    if (deadline) {
         initializeClock('clock', deadline); 
     }
 </script>

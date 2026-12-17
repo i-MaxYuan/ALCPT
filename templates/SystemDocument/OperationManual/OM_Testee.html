@@ -1,7 +1,6 @@
-
-<title>ALCPT - 受測者說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 受測者說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -12,12 +11,12 @@
           <li>受測者在測驗完成後，會生成一些統計圖表，供受測者檢閱查看，了解其練習的成效。
           </li>
           <li>包含「成就」、「問題收藏本」、「測驗紀錄」、「成績紀錄」、「聽力練習」、「閱讀練習」。</li>
-          <img src="{{ static('/images/om/testee/nom-testee02.png') }}" width="50%" />
+          <img src="{{ static('/images/om/testee/nom-testee02.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
         </ul>
         <hr />
 
         <h3>成就</h3>
-        <img src="{{ static('/images/om/testee/nom-testee03.png') }}" width="70%" />
+        <img src="{{ static('/images/om/testee/nom-testee03.png') }}" width="70%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>為增添受測者做練習及測驗的趣味性，以達成各式里程碑為動力，藉此讓受測者能更有意願學習。</li>
           <li>各個里程碑都可點選「查看」了解詳細內容。</li>
@@ -27,7 +26,7 @@
         <hr />
 
         <h3>問題收藏本</h3>
-        <img src="{{ static('/images/om/testee/nom-testee04.png') }}" width="90%" />
+        <img src="{{ static('/images/om/testee/nom-testee04.png') }}" width="90%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>受測者可以將自己想反覆複習的題目放入收藏本中，方便複習。</li>
           <li>點擊該題題目，會有下拉式試題內容可供閱讀複習。</li>
@@ -36,7 +35,7 @@
           <li>如對該題有問題，可點選<i class="fa fa-exclamation-triangle" style="font-size: 18px"></i>對該題進行問題回報。</li>
 
           <h4>查看提示</h4>
-          <img src="{{ static('/images/om/testee/nom-testee05.png') }}" width="50%" />
+          <img src="{{ static('/images/om/testee/nom-testee05.png') }}" width="50%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>了解該頁面的運作模式。</li>
@@ -44,7 +43,7 @@
           </ul>
 
           <h4>問題回報</h4>
-          <img src="{{ static('/images/om/testee/nom-testee06.png') }}" width="60%" />
+          <img src="{{ static('/images/om/testee/nom-testee06.png') }}" width="60%"  alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>包含「問題回報類別」、「反映事項」、「試題」、「問題選項」。</li>
@@ -56,7 +55,7 @@
         <hr />
 
         <h3>討論區</h3>
-        <img src="{{ static('/images/om/testee/nom-testee22.png') }}" width="90%" />
+        <img src="{{ static('/images/om/testee/nom-testee22.png') }}" width="90%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>上圖畫面為查看測驗卷內容。</li>
           <li>新增討論區功能，能讓所有受測者針對問題互相討論、切磋解題關鍵，教學相長。</li>
@@ -65,7 +64,7 @@
           <li>點選 <i class="fa fa-question-circle" style="font-size: 18px"></i> 可以查看提示。</li>
             <li>如對該題有問題，可點選 <i class="fa fa-exclamation-triangle" style="font-size: 18px"></i> 對該題進行問題回報。</li>
           <p></p>
-          <img src="{{ static('/images/om/testee/nom-testee23.png') }}" width="90%" />
+          <img src="{{ static('/images/om/testee/nom-testee23.png') }}" width="90%"  alt="{{ trans("Illustration") }}"/>
           <li>進入討論區頁面，可以看到有被受測者討論過的題目，同時可寫下評論。</li>
           <li>點擊 <i class="fa-solid fa-trash-can" style="color: darkgray;font-size: 18px"></i> 可將自己提出的評論刪除。</li>
         </ul>
@@ -73,7 +72,7 @@
         <hr />  
 
         <h3>單字庫</h3>
-        <img src="{{ static('/images/om/testee/nom-testee16.png') }}" width="90%" />
+        <img src="{{ static('/images/om/testee/nom-testee16.png') }}" width="90%"  alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>單字為英文測驗的基石，足夠單字量可對於測驗有大幅度進步，加入此功能收集ALCPT測驗常見易錯單字。</li>
           <li>受測者可將在考試中題目遇到的困難、易錯、易忘單字手動加入單字庫中，方便複習。</li>
@@ -85,8 +84,8 @@
         <hr />  
 
         <h3>測驗紀錄</h3>
-        <img src="{{ static('/images/om/testee/nom-testee17.png') }}" width="90%"/>
-        <img src="{{ static('/images/om/testee/nom-testee18.png') }}" width="90%"/>
+        <img src="{{ static('/images/om/testee/nom-testee17.png') }}" width="90%" alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/testee/nom-testee18.png') }}" width="90%" alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>可在此檢閱所有測驗，包括「個人的練習」還有「公開的測驗」，可使用「分頁標籤」切換頁面。</li>
           <li>
@@ -102,7 +101,7 @@
           </li>
           <p></p>
           <h4>作答頁面</h4>
-          <img src="{{ static('/images/om/testee/nom-testee09.png') }}" width="100%"/>
+          <img src="{{ static('/images/om/testee/nom-testee09.png') }}" width="100%" alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>
@@ -116,8 +115,8 @@
         <hr />
 
         <h3>成績紀錄</h3>
-        <img src="{{ static('/images/om/testee/nom-testee10.png') }}" width="80%"/>
-        <img src="{{ static('/images/om/testee/nom-testee13.png') }}" width="40%"/>
+        <img src="{{ static('/images/om/testee/nom-testee10.png') }}" width="80%" alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/testee/nom-testee13.png') }}" width="40%" alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>以條列式陳列所有測驗的成績紀錄，顯示該測驗的「測驗卷名稱」、「成績」及「結束時間」。</li>
           <li>包含「模擬考成績」、「閱讀練習成績」、「聽力練習成績」，可使用「分頁標籤」切換頁面。</li>
@@ -127,8 +126,8 @@
           <li>於右下角，以圓餅圖顯示受測者所有測驗的合格率。</li>
           <p></p>
           <h4>點擊檢閱測驗卷</h4>
-          <img src="{{ static('/images/om/testee/nom-testee12.png') }}" width="90%"/>
-          <img src="{{ static('/images/om/testee/nom-testee11.png') }}" width="90%"/>
+          <img src="{{ static('/images/om/testee/nom-testee12.png') }}" width="90%" alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/testee/nom-testee11.png') }}" width="90%" alt="{{ trans("Illustration") }}"/>
           <ul>
             <li>
               可檢視在測驗時的作答狀況，若該題是作答正確的，後方則會有個
@@ -156,8 +155,8 @@
         <p></p>
 
         <h3>聽力練習／閱讀練習</h3>
-        <img src="{{ static('/images/om/testee/nom-testee14.png') }}" width="48%"/>
-        <img src="{{ static('/images/om/testee/nom-testee15.png') }}" width="48%"]/>
+        <img src="{{ static('/images/om/testee/nom-testee14.png') }}" width="48%" alt="{{ trans("Illustration") }}"/>
+        <img src="{{ static('/images/om/testee/nom-testee15.png') }}" width="48%"] alt="{{ trans("Illustration") }}"/>
         <ul>
           <p>
             <li>

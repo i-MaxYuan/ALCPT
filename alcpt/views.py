@@ -1,6 +1,8 @@
 from django.shortcuts import render
 from django.http import HttpResponseBase
 from django.http import FileResponse
+from django.http import HttpResponse
+from django.http import JsonResponse
 from django.utils.translation import gettext as _ #translation
 import datetime
 
@@ -11,12 +13,29 @@ from .definitions import Identity
 from .models import Proclamation, User, Exam, AnswerSheet, OnlineStatus, LocationUrl
 
 from django.views.generic import View
+from django.contrib.auth.decorators import login_required
+from django.utils.decorators import method_decorator
 
 from django.utils import timezone
 from django.db.models.functions import Coalesce
 import datetime
 
 # Create your views here.
+
+def health(request):
+    """健康檢查端點：網頁正常運行回傳 200 ok，服務沒起來自然就是 404/無法連線"""
+    return JsonResponse({'status': 'ok'})
+
+
+def unavailable_models(request):
+    return JsonResponse({'error': 'Model API is not configured.'}, status=404)
+
+
+def robots(request):
+    """robots.txt：全面禁止爬取。刻意不列出具體路徑（如 /admin/），
+    避免攻擊者從 robots.txt 得知系統內部路由結構"""
+    return HttpResponse('User-agent: *\nDisallow: /\n', content_type='text/plain')
+
 
 class FromWhere:
 
@@ -148,6 +167,7 @@ from django.shortcuts import redirect
 from django.middleware.csrf import get_token
 
 
+@method_decorator(login_required, name='dispatch')
 class EmailSettingView(View):
     template_name = "registration/email_setting.html"
 
@@ -172,11 +192,6 @@ class EmailSettingView(View):
         if new_email == user.email:
             messages.warning(request, _("You entered the same email as before."))
             return redirect("email_setting")
-
-        # 更新使用者信箱，標記為未驗證
-        user.email = new_email
-        user.email_is_verified = False
-        user.save()
 
         try:
             email_verified(user, new_email, request.user)
@@ -216,43 +231,32 @@ def about1(request):
 
     return render(request, 'SystemDocument/About1.html', locals())
 
-def downloadSystemPDF(request):
-    file = open('./static/document/project.pdf', 'rb')  # path have to start from root
+def _download_document(filename):
+    file = open(f'./static/document/{filename}', 'rb')
     response = FileResponse(file)
     response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = 'attachment;filename="project.pdf"'
+    response['Content-Disposition'] = f'attachment;filename="{filename}"'
     return response
 
+
+def downloadSystemPDF(request):
+    return _download_document('project.pdf')
+
+
 def downloadSystemPDF111(request):
-    file = open('./static/document/project111.pdf', 'rb')  # path have to start from root
-    response = FileResponse(file)
-    response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = 'attachment;filename="project111.pdf"'
-    return response
+    return _download_document('project111.pdf')
 
 
 def downloadSystemPDF112(request):
-    file = open('./static/document/project112.pdf', 'rb')  # path have to start from root
-    response = FileResponse(file)
-    response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = 'attachment;filename="project112.pdf"'
-    return response
+    return _download_document('project112.pdf')
 
 
 def downloadSystemPDF113(request):
-    file = open('./static/document/project113.pdf', 'rb')  # path have to start from root
-    response = FileResponse(file)
-    response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = 'attachment;filename="project113.pdf"'
-    return response
+    return _download_document('project113.pdf')
 
 
 def downloadOperationManual(request):
-    file = open('./static/document/ALCPT-Operation-Manual.pdf', 'rb')  # path have to start from root
-    response = FileResponse(file)
-    response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = 'attachment;filename="ALCPT-Operation-Manual.pdf"'
-    return response
+    return _download_document('ALCPT-Operation-Manual.pdf')
 
 
 def about_developer(request):

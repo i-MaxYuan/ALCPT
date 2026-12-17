@@ -1,3 +1,8 @@
+from django.views.decorators.http import require_POST
+from django.db import transaction
+from django.http import Http404, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 import json
 import random
 from datetime import datetime, timedelta
@@ -63,65 +68,21 @@ class IntegrateTestResults:
 
     # 記錄 Exam 成績與統計
     def exam_results(self, exam, score):
-        # 如果沒有 ExamResult，會自動建立
-        exam_result, created = ExamResult.objects.get_or_create(
-            exam=exam,
-            defaults={
-                'tested': 0,
-                'not_tested_num': 0,
-                'qualified_num': 0,
-                'unqualified_num': 0,
-                'testee_score': [],
-                'testee_grade': [],
-                'range_times': [0]*10
-            }
-        )
-
-        # 計算範圍統計
-        exam_result.range_times[score // 10] += 1
-        exam_result.tested += 1
-        exam_result.not_tested_num = max(len(exam.testeeList.all()) - exam_result.tested, 0)
-
-        # 定義分數對應等級
-        def grade(score, breakpoints=[60, 70, 80, 90], grades='FDCBA'):
-            i = bisect.bisect(breakpoints, score)
-            return grades[i]
-
-        # 遍歷所有考生
-        testees = exam.testeeList.all()
-        for testee in testees:
-            answer_sheet = AnswerSheet.objects.filter(exam=exam, user_id=testee.id).first()
-
-        if answer_sheet and answer_sheet.is_tested:
-            s = answer_sheet.score if answer_sheet.score is not None else 0
-            exam_result.testee_score.append(s)
-            exam_result.testee_grade.append(grade(s))
-
-            if s >= 60:
-                exam_result.qualified_num += 1
-            else:
-                exam_result.unqualified_num += 1
-        else:
-            exam_result.testee_score.append(None)
-            exam_result.testee_grade.append(grade(0))
-
-        #for testee in testees:
-         #   # 安全獲取 AnswerSheet
-          #  answer_sheet = AnswerSheet.objects.filter(exam=exam, user_id=testee.id).first()
-#
- #           if answer_sheet and answer_sheet.is_tested:
-  #              exam_result.testee_score.append(score)
-   #             exam_result.testee_grade.append(grade(score))
-#
- #               if score >= 60:
-  #                  exam_result.qualified_num += 1
-   #             else:
-    #                exam_result.unqualified_num += 1
-     #       else:
-      #          exam_result.testee_score.append(None)
-       #         exam_result.testee_grade.append(grade(0))
-
-        exam_result.save()
+        roster = list(exam.testeeList.order_by('pk').values_list('pk', flat=True))
+        scores = dict(exam.answersheet_set.filter(is_finished=True, is_tested=True)
+                      .values_list('user_id', 'score'))
+        ordered = [scores.get(uid) for uid in roster]
+        graded = [n for n in ordered if n is not None]
+        buckets = [0] * 10
+        for n in graded:
+            buckets[min(n // 10, 9)] += 1
+        passed = sum(n >= 60 for n in graded)
+        ExamResult.objects.update_or_create(exam=exam, defaults=dict(
+            testee_num=len(roster), tested=len(graded), not_tested_num=len(roster)-len(graded),
+            qualified_num=passed, unqualified_num=len(graded)-passed, range_times=buckets,
+            testee_score=ordered, testee_grade=[
+                'FDCBA'[bisect.bisect([60, 70, 80, 90], n)] if n is not None else None
+                for n in ordered]))
 
 
 @receiver(post_save, sender=Achievement)
@@ -141,7 +102,7 @@ def new_user_achievement_create_receiver(sender, instance, created, **kwargs):
 # @receiver(request_finished)
 # def special_exam_achievement_receiver(sender, **kwargs):
 #     exam = Exam.objects.all().filter(exam_type=1)[0]
-#     now = datetime.now()
+#     now = timezone.now()
 #     if (now > exam.finish_time) & (now < (exam.finish_time+datetime.timedelta(hours=1))):
 #         special_achievement_exam_settle(exam.id)
 
@@ -220,12 +181,13 @@ class AchievementListView(View,OnlineUserStat):
                     completed_achievements=completed_achievements)
 
 
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
 class LeaderBoardView(View,OnlineUserStat):
     
     template_name='testee/leaderboard.html'
     
     def do_content_works(self,request):
-        now_time = datetime.now()
+        now_time = timezone.now()
         # 等級排名
         user_level = User.objects.all().order_by('-level')
         # 模擬考排名
@@ -234,7 +196,8 @@ class LeaderBoardView(View,OnlineUserStat):
             latest_exam = exam[0]
             leaderboard = AnswerSheet.objects.all().filter(exam_id=latest_exam.id).order_by("-score")
         else:
-            pass
+            latest_exam = None
+            leaderboard = AnswerSheet.objects.none()
         return dict(now_time=now_time,
                     user_level=user_level,
                     exam=exam,
@@ -249,14 +212,19 @@ class ExamListView(View,OnlineUserStat):
     
     def do_content_works(self,request,exam_type):
         examList = []
-        now = datetime.now()
+        now = timezone.now()
         
         if exam_type == '1':
             exams = Exam.objects.filter(is_public=True).filter(testeeList=request.user)
         else:
             exams = Exam.objects.filter(is_public=False).filter(created_by=request.user)
         
+        states = {eid: (started, finished) for eid, started, finished in
+                  AnswerSheet.objects.filter(user=request.user, exam__in=exams)
+                  .values_list('exam_id', 'is_tested', 'is_finished')}
         for exam in exams:
+            exam.local_start = timezone.localtime(exam.start_time) if exam.start_time else None
+            exam.started_by_me, exam.finished_by_me = states.get(exam.pk, (False, False))
             examList.append(exam)
         
         context={'examList':examList,
@@ -285,13 +253,13 @@ class ExamListView(View,OnlineUserStat):
     
 
 @permission_check(UserType.Testee)
+@require_POST
 def pending(request, exam_id):
-    exam = Exam.objects.get(id=exam_id)
-
-    if exam.remaining_time is not None:    #remaining_time != 0 時才可按save按鈕，考試結束時會直接顯示彈跳視窗離開頁面(有限制考試時間時，if永遠成立; )
-        now_time = datetime.now()          #可不限制考試時間，所以if不可省略
-        exam.remaining_time = exam.remaining_time - timedelta.total_seconds(now_time - exam.modified_time)
-        exam.save()
+    exam = get_object_or_404(Exam, pk=exam_id, answersheet__user=request.user)
+    if not exam.is_public and exam.created_by_id == request.user.pk and exam.finish_time and exam.finish_time > timezone.now():
+        remaining = max(0, int((exam.finish_time - timezone.now()).total_seconds()))
+        Exam.objects.filter(pk=exam.pk, finish_time=exam.finish_time).update(
+            remaining_time=remaining, finish_time=None, is_started=False)
     return redirect('testee_exam_list', exam_type=exam.exam_type)
 
 @method_decorator(permission_check(UserType.Testee),name='get')
@@ -301,7 +269,7 @@ class ScoreList(View,OnlineUserStat):
     template_name = 'testee/score_list.html'
     
     def do_content_works(self,request,exam_type):
-        answer_sheets = AnswerSheet.objects.all().filter(user=request.user,exam__exam_type=exam_type).order_by('exam__created_time')
+        answer_sheets = AnswerSheet.objects.all().filter(user=request.user,exam__exam_type=exam_type,is_finished=True,score__isnull=False).order_by('exam__created_time')
         for i in list(ExamType):
             if int(exam_type) == i.value[0]:
                 tests_score = [i.name,i.value[1]]
@@ -629,52 +597,36 @@ class ScoreList(View,OnlineUserStat):
     # return render(request, 'testee/score_list.html', context)
 
 
-@method_decorator(permission_check(UserType.Testee),name='get')
+@method_decorator(permission_check(UserType.Testee),name='dispatch')
 class PracticeCreateView(View,OnlineUserStat):
     
     template_name='practice/select.html'
     
     def do_content_works(self,request,kind):
         return dict(kind=kind)
-    def post (self,request,kind):
-        user = User.objects.get(id=request.user.id)
 
-        duration = request.POST.get('duration')
-        finish_time = None
-        
-        if duration == "":
-            remaining_time = None
-        else:
-            remaining_time = int(duration) * 60 # turn to seconds
-            #finish_time = datetime.strptime(datetime.now().strftime('%Y-%m-%d %H:%M:%S'), '%Y-%m-%d %H:%M:%S') + timedelta(minutes=int(duration))
-
-        question_num = int(request.POST.get('question_num', ))
-
+    @transaction.atomic
+    def post(self, request, kind):
+        duration = request.POST.get('duration', '')
+        number = request.POST.get('question_num')
+        level = request.POST.get('question_level')
+        selected = sorted(set(request.POST.getlist('question_type')))
+        allowed = {'listening': {'1','2'}, 'reading': {'3','4','5'}}
+        if (not selected or not set(selected) <= allowed.get(kind, set())
+                or number not in {'10','20','30','50','100'} or level not in {'10','20','30'}
+                or duration and (not duration.isdecimal() or len(duration) > 3 or not int(duration))):
+            return HttpResponseBadRequest('請確認練習題型、題數、難度及時間。')
         practice_type = ExamType.Listening if kind == 'listening' else ExamType.Reading
-        
-        if ScoreRecord.objects.filter(user=user,exam_type=practice_type.value[0]).exists() == False: 
-            ScoreRecord.objects.create(user=user,exam_type=practice_type.value[0])
-
-        # getlist's element type is str.
-        selected_types = request.POST.getlist('question_type', )
-        question_types = []
-        for item in selected_types:  # Here, it turn all elements to int
-            question_types.append(int(item))
-
-        q_types = []  # element's type is QuestionType
-        for valid_type in QuestionType:
-            if valid_type.value[0] in question_types:
-                q_types.append(valid_type)
-
-        practice_exam = practicemanager.create_practice(user=user,
-                                                        practice_type=practice_type,
-                                                        question_types=selected_types,
-                                                        question_num=question_num,
-                                                        finish_time=finish_time,
-                                                        remaining_time=remaining_time)
-
-        messages.success(request,'創建成功, {}'.format(practice_exam))
-        return redirect('testee_exam_list', exam_type=practice_type.value[0]) 
+        try:
+            practice = practicemanager.create_practice(
+                user=request.user, practice_type=practice_type, question_types=selected,
+                question_num=int(number), difficulty=int(level)//10,
+                remaining_time=int(duration)*60 if duration else None)
+        except ValueError as error:
+            messages.error(request, str(error))
+            return render(request, self.template_name, dict(kind=kind))
+        messages.success(request, f'已建立練習：{practice}')
+        return redirect('testee_exam_list', exam_type=practice_type.value[0])
 
 
 @method_decorator(permission_check(UserType.Testee),name='get')
@@ -683,27 +635,12 @@ class ViewAnswersheetContent(View,OnlineUserStat):
     template_name='testee/answersheet_content.html'
     
     def do_content_works(self,request, answersheet_id):
-        now_time = datetime.now()
-        try:
-            answersheet = AnswerSheet.objects.get(id=answersheet_id)
-
-            if answersheet.exam.is_public:
-                if answersheet.is_finished == False:
-                    messages.warning(request, _("You hadn't finish your test, please keep answering the exam"))
-                    return redirect('testee_exam_list', exam_type=answersheet.exam__exam_type)
-                elif datetime.now() < answersheet.exam.finish_time:
-                    messages.warning(request, 'This exam does not finish.')
-                    return redirect('testee_score_list', exam_type=answersheet.exam__exam_type)
-                elif answersheet.is_tested == False:
-                    messages.warning(request, _("You hadn't take this exam!"))
-                    return redirect('testee_score_list', exam_type=answersheet.exam__exam_type)
-                else:
-                    pass
-
-        except ObjectDoesNotExist:
-            messages.error(request, 'Answer sheet does not exist, answersheet_id: {}'.format(answersheet_id))
-            return redirect('testee_score_list', exam_type=answersheet.exam__exam_type)
-
+        answersheet = get_object_or_404(AnswerSheet, pk=answersheet_id, user=request.user,
+                                        is_finished=True, is_tested=True, score__isnull=False)
+        exam = answersheet.exam
+        if exam.is_public and (not exam.finish_time or timezone.now() < exam.finish_time):
+            messages.warning(request, '考試結束後才能查看答案卷。')
+            return redirect('testee_score_list', exam_type=exam.exam_type)
         testee_count=0
         exam_average_score = 0
         PR = 0
@@ -728,7 +665,7 @@ class ViewAnswersheetContent(View,OnlineUserStat):
 
 
             all_questions = Question.objects.all()#.filter(forum=False)
-            answers = answersheet.answer_set.all() #QuerySet
+            answers = answersheet.answer_set.order_by('pk') #QuerySet
             questions = Question.objects.all().filter(favorite=request.user)
             question_correction_list, q_type_list= testee.question_correction(answersheet)
             is_favorite = []
@@ -742,7 +679,7 @@ class ViewAnswersheetContent(View,OnlineUserStat):
                 except ObjectDoesNotExist:
                     is_favorite.append(0)
                     # answers_correction_favorites = zip(answers, question_correction_list, is_favorite)
-                    answers_correction_favorites = zip(answers, question_correction_list, is_favorite, all_questions)
+            answers_correction_favorites = zip(answers, question_correction_list, is_favorite, (a.question for a in answers))
 
             y_data = []
             x_data1 = []
@@ -845,13 +782,6 @@ class ViewAnswersheetContent(View,OnlineUserStat):
                             is_favorite=is_favorite,
                             forum_comment_search=forum_comment_search,
                             answers_correction_favorites=answers_correction_favorites)
-        elif answersheet.is_finished  == False and now_time > answersheet.finish_time:
-
-            messages.success(request, {{trans("You hadn't finish your test, please keep answering the exam")}})   
-            return redirect('testee_exam_list')
-        else:
-            messages.warning(request, 'Does not finished this practice. Reject your request.')
-            return redirect('testee_score_list', exam_type=answersheet.exam.exam_type)
 
 @permission_check(UserType.Testee)
 def favorite_question(request, question_id, answersheet_id):
@@ -887,7 +817,7 @@ def forum_question_add(request, question_id, answersheet_id):
             f_question = Question.objects.all().get(id = question_id),
             f_content = request.POST['forum_comment'],
             f_creator = request.user,
-            data_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+            data_time = timezone.now().strftime("%Y-%m-%d %H:%M:%S"))
         if forum_comment.f_question.in_forum == 0:
             Question.objects.all().filter(id=question_id).update(in_forum=1)
         messages.success(request, ('Successfully add the question to the forum.'))
@@ -904,29 +834,31 @@ def forum_comment_add(request, question_id):
             # f_content = tinymce.get("mytextarea").getContent()
             f_content = request.POST['forum_comment'],
             f_creator = request.user,
-            data_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+            data_time = timezone.now().strftime("%Y-%m-%d %H:%M:%S"))
         messages.success(request, ('Successfully add the comment to the question.'))
     else:
         messages.warning(request, ('Failure! This space cannot be left blank!'))
     return redirect('forum')
 
-@permission_check(UserType.Testee)
-def forum_comment_delete(request, forum_comment_id):
+def _delete_forum_comment(request, forum_comment_id, redirect_name, *redirect_args):
     forum_comment = Forum.objects.get(id=forum_comment_id)
+    question_id = forum_comment.f_question.id
     forum_comment.delete()
     messages.warning(request, 'The comment has removed from the forum...')
-    if Forum.objects.filter(f_question=forum_comment.f_question.id).count()==0:
-        forum_question = Question.objects.filter(id=forum_comment.f_question.id).update(in_forum=0)
-    return redirect('forum')
+    if not Forum.objects.filter(f_question=question_id).exists():
+        Question.objects.filter(id=question_id).update(in_forum=0)
+    return redirect(redirect_name, *redirect_args)
+
+
+@permission_check(UserType.Testee)
+def forum_comment_delete(request, forum_comment_id):
+    return _delete_forum_comment(request, forum_comment_id, 'forum')
 
 @permission_check(UserType.Testee)
 def answersheet_comment_delete(request, forum_comment_id, answersheet_id):
-    forum_comment = Forum.objects.get(id=forum_comment_id)
-    forum_comment.delete()
-    messages.warning(request, 'The comment has removed from the forum...')
-    if Forum.objects.filter(f_question=forum_comment.f_question.id).count()==0:
-        forum_question = Question.objects.filter(id=forum_comment.f_question.id).update(in_forum=0)
-    return redirect('view_answersheet_content', answersheet_id)
+    return _delete_forum_comment(
+        request, forum_comment_id, 'view_answersheet_content', answersheet_id
+    )
 
 @method_decorator(permission_check(UserType.Testee),name='get')
 class ForumView(View,OnlineUserStat):
@@ -1018,7 +950,7 @@ def favorite_question_delete(request, question_id):
 #         exam = Exam.objects.get(id=exam_id)
 #         answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
 
-#         now_time = datetime.now()
+#         now_time = timezone.now()
 #         if not exam.is_public:
 #             pass
 #         elif exam.start_time < now_time < exam.finish_time:
@@ -1057,427 +989,145 @@ def favorite_question_delete(request, question_id):
 #         return redirect('testee_answering',
 #                     exam_id=exam.id,
 #                     answer_id=Answer.objects.filter(answer_sheet=answer_sheet)[0].id)   # transfer the first question
-@method_decorator(permission_check(UserType.Testee),name='get')
-@method_decorator(require_http_methods(["GET"]),name='get')
-class StartExam(View, IntegrateTestResults):
-    
-    def get(self,request,exam_id):
-        try:
-            exam = Exam.objects.get(id=exam_id)
-            answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
+def _eligible_exam(user, exam_id, lock=False):
+    exams = Exam.objects.select_for_update() if lock else Exam.objects
+    exam = get_object_or_404(exams, pk=exam_id)
+    if exam.is_public:
+        if not exam.testeeList.filter(pk=user.pk).exists() or not exam.start_time or not exam.finish_time:
+            raise Http404
+    elif exam.created_by_id != user.pk or exam.exam_type == 1:
+        raise Http404
+    return exam
 
-            now_time = datetime.now()
-            if not exam.is_public:
-                pass
-            elif exam.start_time < now_time < exam.finish_time:
-                pass
-            elif now_time < exam.start_time:
-                messages.warning(request, 'Exam does not start.')
-                return redirect('testee_exam_list', exam_type=exam.exam_type)
 
-            elif now_time > exam.finish_time and answer_sheet.is_tested == False:
-                answer_sheet.is_finished = True
-                answer_sheet.save()
-                messages.warning(request, _("You hadn't take this exam!"))
-                return redirect('testee_score_list', exam_type=exam.exam_type)
+def _open(exam):
+    now = timezone.now()
+    return (exam.is_started and (not exam.start_time or exam.start_time <= now)
+            and (not exam.finish_time or now < exam.finish_time))
 
-            elif now_time > exam.finish_time and answer_sheet.is_tested == True:
-                score = testmanager.calculate_score(exam_id, answer_sheet)
-                super().exam_results(exam,score)
-                messages.warning(request, 'You had not complete this exam. Your score is {}'.format(score))
-                return redirect('testee_score_list', exam_type=exam.exam_type)
-            else:
-                pass
 
-            exam.is_started = True
-            exam.save()
-            testpaper = TestPaper.objects.get(id=exam_id)
-            testpaper.is_used = True
-            testpaper.save()
+def _finish(request, exam, sheet):
+    if not sheet.is_finished:
+        if not sheet.is_tested or not sheet.answer_set.exists():
+            return HttpResponseBadRequest('尚未開始作答或試卷沒有題目。')
+        User.objects.select_for_update().get(pk=request.user.pk)
+        score = testmanager.calculate_score(exam.pk, sheet)
+        stats = IntegrateTestResults()
+        stats.score_records(request.user, exam.exam_type)
+        if exam.is_public:
+            stats.exam_results(exam, score)
+        request_achievement_signal.send(sender='AnswerSheet', user=request.user.pk,
+                                        score=score, exam_type=exam.exam_type)
+        messages.success(request, '已完成交卷。')
+    return redirect('testee_score_list', exam_type=exam.exam_type)
 
-        except ObjectDoesNotExist:
-            messages.error(request,
-                           'Exam does not exist, Exam id: {}'.format(exam_id))
-            return redirect('testee_exam_list', exam_type=exam.exam_type)
-
-        answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-        if answer_sheet.is_finished:
-            messages.warning(request, 'You had done this exam.')
-            return redirect('testee_exam_list', exam_type=exam.exam_type)
-        else:
-            exam = Exam.objects.get(id=exam_id)
-            answer_sheet.is_tested = True
-            answer_sheet.save()
-            return redirect('testee_answering',
-                        exam_id=exam.id,
-                        answer_id=Answer.objects.filter(answer_sheet=answer_sheet)[0].id)   # transfer the first question
 
 @permission_check(UserType.Testee)
-@require_http_methods(["GET"])
+@require_http_methods(['POST'])
+@transaction.atomic
 def start_practice(request, exam_id):
-    try:
-        exam = Exam.objects.get(id=exam_id)
-        now_time = datetime.now()
-        
+    exam = _eligible_exam(request.user, exam_id, True)
+    if exam.is_public:
+        raise Http404
+    return _start(request, exam)
+
+
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
+class StartExam(View):
+    @transaction.atomic
+    def post(self, request, exam_id):
+        exam = _eligible_exam(request.user, exam_id, True)
         if not exam.is_public:
-            pass
-        elif exam.start_time < now_time < exam.finish_time:
-            pass
-        elif now_time < exam.start_time:
-            messages.warning(request, 'Exam does not start.')
-            return redirect('testee_exam_list', exam_type=exam.exam_type)
-        elif now_time > exam.finish_time:
-            messages.warning(request, 'Exam had finished.')
-            return redirect('testee_exam_list', exam_type=exam.exam_type)
-        
-        exam.is_started = True
-        
-        if exam.remaining_time is not None:
-            exam.modified_time = now_time
-            exam.finish_time = exam.modified_time + timedelta(seconds=exam.remaining_time)
-        
-        exam.save()
+            raise Http404
+        return _start(request, exam)
 
-    except ObjectDoesNotExist:
-        messages.error(request, 'Exam does not exist, Exam id: {}'.format(exam_id))
+
+def _start(request, exam):
+    now = timezone.now()
+    if exam.start_time and now < exam.start_time:
+        messages.warning(request, '考試尚未開始。')
         return redirect('testee_exam_list', exam_type=exam.exam_type)
+    sheets = AnswerSheet.objects.select_for_update().filter(exam=exam, user=request.user)
+    if not exam.is_public and not sheets.exists():
+        questions = list(exam.testpaper.question_list.all()) if exam.testpaper_id else []
+        if not questions:
+            return HttpResponseBadRequest('試卷沒有題目。')
+        random.shuffle(questions)
+        sheet = AnswerSheet.objects.create(exam=exam, user=request.user)
+        Answer.objects.bulk_create([Answer(answer_sheet=sheet, question=q) for q in questions])
+    else:
+        sheet = get_object_or_404(sheets)
+    if sheet.is_finished:
+        return redirect('testee_score_list', exam_type=exam.exam_type)
+    if exam.finish_time and now >= exam.finish_time:
+        if sheet.is_tested:
+            return _finish(request, exam, sheet)
+        messages.warning(request, '考試已截止。')
+        return redirect('testee_exam_list', exam_type=exam.exam_type)
+    first = sheet.answer_set.first()
+    if not first or not exam.testpaper_id:
+        return HttpResponseBadRequest('試卷沒有題目。')
+    if not exam.is_public and exam.remaining_time is not None and not exam.finish_time:
+        exam.modified_time = now
+        exam.finish_time = now + timedelta(seconds=exam.remaining_time)
+    exam.is_started = True
+    exam.save()
+    TestPaper.objects.filter(pk=exam.testpaper_id).update(is_used=True)
+    sheet.is_tested = True
+    sheet.save(update_fields=['is_tested'])
+    return redirect('testee_answering', exam_id=exam.pk, answer_id=first.pk)
 
-    try:
-        answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-        if answer_sheet.is_finished:
-            messages.warning(request, 'You had done this exam.')
+
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
+class AnsweringView(View, OnlineUserStat):
+    template_name = 'testee/answering.html'
+
+    def do_content_works(self, request, exam_id, answer_id):
+        exam = _eligible_exam(request.user, exam_id)
+        sheet = get_object_or_404(AnswerSheet, exam=exam, user=request.user, is_tested=True, is_finished=False)
+        if not _open(exam):
             return redirect('testee_exam_list', exam_type=exam.exam_type)
-    except ObjectDoesNotExist:
-        answer_sheet = AnswerSheet.objects.create(exam=exam, user=request.user)
-        answer_sheet.is_tested = True
-        answer_sheet.save()
+        answer = get_object_or_404(sheet.answer_set, pk=answer_id)
+        return dict(exam=exam, answer=answer, selected_answer=answer, answer_sheet=sheet,
+                    answers=sheet.answer_set.all(), answer_count=sheet.answer_set.filter(selected=-1).count(),
+                    deadline=exam.finish_time.isoformat() if exam.finish_time else '')
 
-        all_questions = list(exam.testpaper.question_list.all())
-        random.shuffle(all_questions)
-
-        for question in all_questions:
-            Answer.objects.create(answer_sheet=answer_sheet, question=question)
-
-    return redirect('testee_answering',
-                        exam_id=exam.id,
-                        answer_id=Answer.objects.filter(answer_sheet=answer_sheet)[0].id)   # transfer the first question
-
-@method_decorator(permission_check(UserType.Testee),name='get')
-class AnsweringView(View,OnlineUserStat):
-    
-    template_name='testee/answering.html'
-    
-    def do_content_works(self,request,exam_id,answer_id):
-        exam = Exam.objects.get(id=exam_id)
-        if exam.finish_time is None:
-            deadline = None
-        else:
-            deadline = exam.finish_time.strftime("%Y-%m-%dT%H:%M:%S")
-
-        if exam.exam_type == 1:
-            hour = exam.finish_time.hour
-            minute = exam.finish_time.minute
-        try:
-            exam = Exam.objects.get(id=exam_id)
-            answer = Answer.objects.get(id=answer_id)
-            selected_answer = Answer.objects.get(id=answer_id)
-            answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-            answers = answer_sheet.answer_set.all()
-            if answer_sheet.is_finished:
-                messages.warning(request, _("You had completed this exam"))
-                return redirect('testee_score_list', exam_type=exam.exam_type)
-            
-            if answer not in answer_sheet.answer_set.all():
-                messages.warning(request, 'Not your answer: {}'.format(answer_id))
-                return redirect('testee_answering',
-                            exam_id=exam.id,
-                            answer_id=list(answer_sheet.answer_set.all())[0].id)
-
-        except ObjectDoesNotExist:
-            messages.error(request,'Answer id error, answer id: {}'.format(answer_id))
-            return redirect('testee_exam_list', exam_type=exam.exam_type)
-        
-        answer_count  = len(Answer.objects.filter(answer_sheet=answer_sheet).filter(selected=-1))
-        return dict(exam=exam,
-                    answer=answer,
-                    selected_answer=selected_answer,
-                    answer_sheet=answer_sheet,
-                    answers=answers,
-                    deadline=deadline)
-    
-    def post(self,request,exam_id,answer_id):
-        exam=Exam.objects.get(id=exam_id)
-        answering_ans = Answer.objects.get(id=answer_id)
-        selected_answer = request.POST.get('answer_{}'.format(answer_id))
-        answer_sheet=AnswerSheet.objects.get(exam=exam,user=request.user)
-    
-        answering_ans.selected = selected_answer
-        answering_ans.save()
-
-        answer_count  = len(Answer.objects.filter(answer_sheet=answer_sheet).filter(selected=-1))
-        # context={'exam':exam,
-        #          'selected_answer':selected_answer,
-        #          'answer_sheet':answer_sheet}
-
-        #還有題目尚未回答
-        #answer_count == 0 : 所有題目已答題
-        #answer_count != 0 : 還有題目未答題  
-        if answer_count != 0:
-            the_next_question = list(Answer.objects.filter(answer_sheet=answer_sheet).filter(selected=-1)).pop(0)
-            return redirect('testee_answering',
-                            exam_id=exam_id,
-                            answer_id=the_next_question.id)
-
-        else:
-            return redirect('testee_answering',
-                            exam_id=exam_id,
-                            answer_id=answer_id)
-  
-
-# @permission_check(UserType.Testee)
-# @require_http_methods(["GET", "POST"])
-# def unmodified_answering(request, exam_id, answer_id):
-#     exam = Exam.objects.get(id=exam_id)
-#     if exam.exam_type == 1:
-#         hour = exam.finish_time.hour
-#         minute = exam.finish_time.minute
-#     try:
-#         exam = Exam.objects.get(id=exam_id)
-#         answer = Answer.objects.get(id=answer_id)
-#         answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-#         if answer_sheet.is_finished:
-#             messages.warning(request, "You had completed this exam.")
-#             return redirect('testee_score_list')
-#         if answer not in answer_sheet.answer_set.all():
-#             messages.warning(request, 'Not your answer: {}'.format(answer_id))
-#             return redirect('testee_answering',
-#                                     exam_id=exam.id,
-#                                     answer_id=list(
-#                                         answer_sheet.answer_set.all())[0].id)
-#
-#     except ObjectDoesNotExist:
-#         messages.error(request,
-#                                'Answer id error, answer id: {}'.format(answer_id))
-#         return redirect('testee_exam_list')
-#
-#     try:
-#         the_next_question = Answer.objects.filter(
-#                     answer_sheet=answer_sheet).filter(selected=-1)[0]
-#
-#         if answer.selected != -1:
-#             messages.warning(
-#                         request,
-#                         'This question had answered, please answer from answer id: {}'.
-#                         format(the_next_question.id))
-#             return redirect('testee_answering',
-#                                     exam_id=exam_id,
-#                                     answer_id=the_next_question.id)
-#
-#     except:
-#         messages.success(request, _('You had finished the exam.'))
-#         score = testmanager.calculate_score(exam.id, answer_sheet)
-#         return redirect('testee_exam_list')
-#
-#     if request.method == 'POST':
-#
-#         answering_ans = Answer.objects.get(id=answer_id)
-#         selected_answer = request.POST.get('answer_{}'.format(answer_id))
-#
-#         answering_ans.selected = selected_answer
-#         answering_ans.save()
-#
-#         if len(
-#                         Answer.objects.filter(answer_sheet=answer_sheet).filter(
-#                             selected=-1)) == 0:
-#             messages.success(request, _('You had finished the exam.'))
-#             score = testmanager.calculate_score(exam.id, answer_sheet)
-#             return redirect('testee_score_list')
-#         else:
-#             the_next_question = list(
-#                         Answer.objects.filter(answer_sheet=answer_sheet).filter(
-#                             selected=-1)).pop(0)
-#
-#         answers = answer_sheet.answer_set.all()
-#
-#         return redirect('testee_answering',
-#                                 exam_id=exam_id,
-#                                 answer_id=the_next_question.id)
-#     else:
-#         answers = answer_sheet.answer_set.all()
-#
-#         return render(request, 'testee/answering.html', locals())
+    @transaction.atomic
+    def post(self, request, exam_id, answer_id):
+        exam = _eligible_exam(request.user, exam_id)
+        sheet = get_object_or_404(AnswerSheet.objects.select_for_update(), exam=exam,
+                                  user=request.user, is_tested=True, is_finished=False)
+        if not exam.is_public:
+            exam.refresh_from_db(fields=['is_started', 'finish_time'])
+        answer = get_object_or_404(sheet.answer_set, pk=answer_id)
+        selected = request.POST.get('answer_' + str(answer_id))
+        if selected not in {str(i+1) for i in range(answer.question.choice_set.count())}:
+            return HttpResponseBadRequest('選項無效。')
+        if not _open(exam):
+            return HttpResponseBadRequest('目前不在作答時間內。')
+        answer.selected = int(selected)
+        answer.save(update_fields=['selected'])
+        following = sheet.answer_set.filter(selected=-1).first() or answer
+        return redirect('testee_answering', exam_id=exam.pk, answer_id=following.pk)
 
 
-# @permission_check(UserType.Testee)
-# @require_http_methods(["GET", "POST"])
-# def submit_answersheet(request, exam_id):
-#     exam = Exam.objects.get(id=exam_id)
-#     answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-#     score = testmanager.calculate_score(exam.id, answer_sheet)
-    
-#     #更新user在某類型(exam_type)考試中合格次數             
-#     score_record = ScoreRecord.objects.get(user=request.user.id, exam_type=exam.exam_type)
-#     score_record.qualified_times = len(AnswerSheet.objects.all().filter(user=request.user, exam__exam_type=exam.exam_type, score__gte=60))   #score >= 60 data
-#     score_record.unqualified_times = len(AnswerSheet.objects.all().filter(user=request.user, exam__exam_type=exam.exam_type, score__lt=60))   #score < 60 data
-#     score_record.save()
-
-#     #record Exam qualified_num
-#     if exam.exam_type == 1:
-
-#         # if ExamResult.objects.filter(exam=exam_id).exists() == False:
-#         #     ExamResult.objects.create(exam=exam,testee_num=len(exam.testeeList.all()))
-#             # print(ExamResult.objects.all())
-#         exam_result =  ExamResult.objects.get(exam=exam_id)
-#         print(exam_result)
-#         testee_scores = exam_result.testee_score
-#         testee_grades = exam_result.testee_grade
-#         exam_result.tested += 1
-#         exam_result.not_tested_num = len(exam.testeeList.all())-exam_result.tested
-#         exam_result.range_times[score//10-1] += 1
-        
-#         def grade(score, breakpoints=[60,70,80,90], grades='FDCBA'):
-#             i = bisect.bisect(breakpoints, score)
-#             return grades[i]
-        
-#         testees = exam.testeeList.all()
-#         for testee in testees:
-#             try:
-#                 answer_sheet = AnswerSheet.objects.get(exam=exam, user_id=testee.id)
-#                 if answer_sheet.score >= 60:
-#                     exam_result.qualified_num += 1
-#                     testee_scores.append(answer_sheet.score)
-#                     testee_grades.append(grade(score))
-#                 elif answer_sheet.score < 60:
-#                     exam_result.unqualified_num += 1
-#                     testee_scores.append(answer_sheet.score)
-#                     testee_grades.append(grade(score))
-#             except ObjectDoesNotExist:
-#                 testee_scores.append(None)
-#                 testee_grades.append(grade(0))
-#             except TypeError:
-#                 messages.warning(request, 'The test is finished, but not all testee had submitted test paper.')
-#                 return redirect('exam_score_list')
-#         exam_result.save()
-    
-#     messages.success(request, _('You had finished the exam.'))
-#     request_achievement_signal.send(sender='AnswerSheet', user = request.user.id, score = score, exam_type = exam.exam_type)
-#     return redirect('testee_score_list', exam_type = exam.exam_type)
-@method_decorator(permission_check(UserType.Testee),name='get')
-@method_decorator(require_http_methods(["GET", "POST"]),name='get')
-class SubmitAnswersheet(View,IntegrateTestResults):
-    
-    def get(self,request,exam_id):
-        exam = Exam.objects.get(id=exam_id)
-        answer_sheet = AnswerSheet.objects.get(exam=exam, user=request.user)
-        score = testmanager.calculate_score(exam.id, answer_sheet)
-        
-    #更新user在某類型(exam_type)考試中合格次數             
-        super().score_records(request.user,exam.exam_type)
-        
-    # #record Exam qualified_num
-        if exam.exam_type == 1:
-            super().exam_results(exam,score)
-    #     # if ExamResult.objects.filter(exam=exam_id).exists() == False:
-    #     #     ExamResult.objects.create(exam=exam,testee_num=len(exam.testeeList.all()))
-    #         # print(ExamResult.objects.all())
-    #     exam_result =  ExamResult.objects.get(exam=exam_id)
-    #     print(exam_result)
-    #     testee_scores = exam_result.testee_score
-    #     testee_grades = exam_result.testee_grade
-    #     exam_result.tested += 1
-    #     exam_result.not_tested_num = len(exam.testeeList.all())-exam_result.tested
-    #     exam_result.range_times[score//10-1] += 1
-        
-    #     def grade(score, breakpoints=[60,70,80,90], grades='FDCBA'):
-    #         i = bisect.bisect(breakpoints, score)
-    #         return grades[i]
-        
-    #     testees = exam.testeeList.all()
-    #     for testee in testees:
-    #         try:
-    #             answer_sheet = AnswerSheet.objects.get(exam=exam, user_id=testee.id)
-    #             if answer_sheet.score >= 60:
-    #                 exam_result.qualified_num += 1
-    #                 testee_scores.append(answer_sheet.score)
-    #                 testee_grades.append(grade(score))
-    #             elif answer_sheet.score < 60:
-    #                 exam_result.unqualified_num += 1
-    #                 testee_scores.append(answer_sheet.score)
-    #                 testee_grades.append(grade(score))
-    #         except ObjectDoesNotExist:
-    #             testee_scores.append(None)
-    #             testee_grades.append(grade(0))
-    #         except TypeError:
-    #             messages.warning(request, 'The test is finished, but not all testee had submitted test paper.')
-    #             return redirect('exam_score_list')
-    #     exam_result.save()
-    
-        messages.success(request, _('You had finished the exam.'))
-        request_achievement_signal.send(sender='AnswerSheet', user = request.user.id, score = score, exam_type = exam.exam_type)
-        return redirect('testee_score_list', exam_type = exam.exam_type)
-
-# Settle exam score directly.
-# @permission_check(UserType.Testee)
-# def settle(request, exam_id):
-#     try:
-#         exam = Exam.objects.get(id=exam_id)
-#         try:
-#             answer_sheet = AnswerSheet.objects.get(exam=exam,
-#                                                    user=request.user)
-#             score = testmanager.calculate_score(exam.id, answer_sheet)
-#             request_achievement_signal.send(sender='AnswerSheet', user = request.user.id, score = score, exam_type = exam.exam_type)
-            
-#             score_record = ScoreRecord.objects.get(user=request.user.id, exam_type=exam.exam_type)
-#             score_record.qualified_times = len(AnswerSheet.objects.all().filter(user=request.user, exam__exam_type=exam.exam_type, score__gte=60))   #score >= 60 data
-#             score_record.unqualified_times = len(AnswerSheet.objects.all().filter(user=request.user, exam__exam_type=exam.exam_type, score__lt=60))   #score < 60 data
-#             score_record.save()
-            
-#             messages.success(
-#                 request,
-#                 "You have settled this exam score directly. You got {} point in this exam."
-#                 .format(score))
-            
-#             return redirect('testee_score_list', exam_type=exam.exam_type)  
-        
-#         except ObjectDoesNotExist:
-#             messages.error(request,
-#                            "Query failed, you may not start this exam.")
-#             return redirect('testee_exam_list')
-
-#     except ObjectDoesNotExist:
-#         messages.error(request, "Query failed, Exam doesn't exist.")
-#         return redirect('testee_exam_list')
-    
-@method_decorator(permission_check(UserType.Testee),name='get')
-class Settle(View,IntegrateTestResults):
-    
-    def get(self,request,exam_id):
-        try:
-            exam = Exam.objects.get(id=exam_id)
-            
-            try:
-                answer_sheet = AnswerSheet.objects.get(exam=exam,
-                                                       user=request.user)
-                score = testmanager.calculate_score(exam.id, answer_sheet)
-                request_achievement_signal.send(sender='AnswerSheet', user = request.user.id, score = score, exam_type = exam.exam_type)
-            
-                super().score_records(request.user,exam.exam_type)
-            
-                messages.success(request,
-                                "You have settled this exam score directly. You got {} point in this exam.".format(score))
-                return redirect('testee_score_list', exam_type=exam.exam_type)  
-        
-            except ObjectDoesNotExist:
-                messages.error(request,
-                               "Query failed, you may not start this exam.")
-                return redirect('testee_exam_list',exam_type=exam.exam_type)
-
-        except ObjectDoesNotExist:
-            messages.error(request, "Query failed, Exam doesn't exist.")
-            return redirect('testee_exam_list',exam_type=exam.exam_type)
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
+class SubmitAnswersheet(View):
+    @transaction.atomic
+    def post(self, request, exam_id):
+        exam = _eligible_exam(request.user, exam_id, True)
+        sheet = get_object_or_404(AnswerSheet.objects.select_for_update(), exam=exam, user=request.user)
+        if exam.start_time and timezone.now() < exam.start_time:
+            raise Http404
+        # Late submissions only settle choices already stored before the deadline.
+        return _finish(request, exam, sheet)
 
 
-@method_decorator(login_required,name='get')
+class Settle(SubmitAnswersheet):
+    pass
+
+
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
 class ReportQuestionView(View,OnlineUserStat):
     
     template_name='testee/report_question.html'
@@ -1519,6 +1169,7 @@ class ReportQuestionView(View,OnlineUserStat):
             context={'categories':categories,'reported_question':reported_question}
             return render(request, 'testee/report_question.html', context)
         
+@method_decorator(permission_check(UserType.Testee, UserType.SystemManager), name='dispatch')
 class WorldLibrary(View,OnlineUserStat):
     
     template_name='testee/word_library.html'
@@ -1527,6 +1178,7 @@ class WorldLibrary(View,OnlineUserStat):
         word_list = Word_library.objects.all()
         return dict(word_list=word_list)
 
+@method_decorator(permission_check(UserType.SystemManager), name='dispatch')
 class WorldLibraryCreate(View,OnlineUserStat):
     
     template_name='testee/word_library_create.html'
@@ -1546,6 +1198,8 @@ class WorldLibraryCreate(View,OnlineUserStat):
             return redirect('word_library')
         
 
+@permission_check(UserType.SystemManager)
+@require_POST
 def word_library_del(request,words):
     try:
         word = Word_library.objects.get(words=words)       
@@ -1556,6 +1210,7 @@ def word_library_del(request,words):
         messages.error(request,'error')
         return redirect('word_library')
 
+@method_decorator(permission_check(UserType.SystemManager), name='dispatch')
 class WorldLibraryEdit(View,OnlineUserStat):
     
     template_name='testee/word_library_edit.html'
@@ -1573,7 +1228,7 @@ class WorldLibraryEdit(View,OnlineUserStat):
     def post(self, request, words, translations):
         try:
             word = Word_library.objects.get(words=words)
-            translate = Word_library.objects.get(translations=translations) 
+
 
             word_english = request.POST.get('word_english')
             word_chinese = request.POST.get('word_chinese')

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+<head>
+    <title>{% block title %}ALCPT{% endblock %}</title>
+    {% include 'layout/components/head.html' %}
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="app-page {% block body_class %}{% endblock %}">
+    <div class="wrapper">
+        {% include 'layout/components/side_bar.html' %}
+        <div class="overlay" data-sidebar-dismiss aria-hidden="true"></div>
+        <div id="content">
+            {% include 'layout/components/header.html' %}
+            <form id="post-action" method="post" hidden><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"></form>
+            {% if user.is_authenticated and ((request.resolver_match.url_name == 'Homepage' and user.guide_enabled and not user.guide_done) or (request.resolver_match.url_name == 'community' and replay)) %}
+                {% include 'components/guide.html' %}
+            {% endif %}
+            {% block before_content %}{% endblock %}
+            {% block content %}{% endblock %}
+            <div id="pagination">
+                <div class="container-fluid">
+                    <div class="row justify-content-center">
+                        <div class="col-xs-12">{% block pagination %}{% endblock %}</div>
+                    </div>
+                </div>
+                <h5 class="featurette-divider"></h5>
+            </div>
+        </div>
+    </div>
+    {% include 'layout/components/footer.html' %}
+    {% include 'layout/components/common_scripts.html' %}
+    {% block navbarFocused %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

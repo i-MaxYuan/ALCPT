@@ -1,0 +1,6 @@
+Hello {{ reg_id }},
+
+Please verify your new email address within 48 hours:
+{{ url }}
+
+您好，請在 48 小時內使用上方連結驗證新信箱。

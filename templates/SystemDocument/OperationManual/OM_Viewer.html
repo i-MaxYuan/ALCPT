@@ -1,7 +1,6 @@
-
-<title>ALCPT - 成績檢閱者說明</title>
-
-{% extends 'OperationManual_base.html' %} {% block content %}
+{% extends 'layout/operation_manual_base.html' %}
+{% block title %}ALCPT - 成績檢閱者說明{% endblock %}
+ {% block manual_content %}
 <main id="om-content">
   <div class="container">
     <div class="row justify-content-center">
@@ -15,12 +14,12 @@
             <img
               src="{{ static('/images/om/viewer/nom-viewer01.png') }}"
               width="30%"
-            />
+             alt="{{ trans("Illustration") }}"/>
           </p>
         </ul>
         <hr />
         <h3>測驗成績列表</h3>
-        <img src="{{ static('/images/om/viewer/nom-viewer02.png') }}" width="80%"/>
+        <img src="{{ static('/images/om/viewer/nom-viewer02.png') }}" width="80%" alt="{{ trans("Illustration") }}"/>
         <ul>
           <li>表格內顯示考試卷的「測驗名稱」、「測驗平均」、「人數」、「開始時間」、「結束時間」、「考試時間(分鐘)」。</li>
           <li><i class="fa fa-users" style="font-size: 20px"></i> : 代表該次測驗<code><a href="{{ url('OM_Testee') }}">受測者</a></code>人數。</li>
@@ -28,9 +27,9 @@
           <p></p>
 
           <h4>點擊檢閱測驗資訊</h4>
-          <img src="{{ static('/images/om/viewer/nom-viewer03.png') }}" width="95%"/>
-          <img src="{{ static('/images/om/viewer/nom-viewer04.png') }}" width="45%"/>
-          <img src="{{ static('/images/om/viewer/nom-viewer05.png') }}" width="45%"/>
+          <img src="{{ static('/images/om/viewer/nom-viewer03.png') }}" width="95%" alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/viewer/nom-viewer04.png') }}" width="45%" alt="{{ trans("Illustration") }}"/>
+          <img src="{{ static('/images/om/viewer/nom-viewer05.png') }}" width="45%" alt="{{ trans("Illustration") }}"/>
           <ul>
             <p>
               <li>左上方表格為該測驗卷的所有受測者，會顯示受測者的「學號」、「名字」、「成績」、「等級」。將滑鼠游標移至想查看的受測者欄位，會出現<i class="fa fa-long-arrow-right" style="font-size: 20px"></i>，點選<i class="fa fa-long-arrow-right" style="font-size: 20px"></i>即可查看該受測者的所有練習及考試狀況分析。</li>
@@ -48,7 +47,7 @@
             </p>
           </ul>
           <h4>點擊受測者欄位檢閱受測者受測資料</h4>
-          <img src="{{ static('/images/om/viewer/nom-viewer06.png') }}" width="95%"/>
+          <img src="{{ static('/images/om/viewer/nom-viewer06.png') }}" width="95%" alt="{{ trans("Illustration") }}"/>
           <ul>
               <li>該頁面顯示受測者的「基本資料」、「最後登入時間」、「測驗紀錄」。</li>
               <li>成績檢閱者可以透過此頁面了解該受測者的學習狀況，及最後學習時間，進而對該系統做近一步的改進。</li>

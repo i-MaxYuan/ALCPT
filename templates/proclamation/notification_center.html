@@ -1,7 +1,6 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Notification Center{% endblock %}
 
-<title>ALCPT - Notification Center</title>
-
-{% extends 'new_base.html' %}
 
 {% block scripts %}
 <script src="{{ static('/javascript/proclamation/notification_center.js') }}"></script>
@@ -84,7 +83,7 @@
                                                     <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.text|truncate(60, True) }}</a>
                                                 </td>
                                                 <td>
-                                                    <a href="{{ url('notification_delete', args=[notification.id]) }}"><i class="fa fa-trash-o"></i></a>
+                                                    <button type="submit" formmethod="post" formaction="{{ url('notification_delete', args=[notification.id]) }}" aria-label="刪除通知"><i class="fa fa-trash-o"></i></button>
                                                 </td>
                                             </tr>
                                             {% else %}
@@ -102,7 +101,7 @@
                                                     <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.text|truncate(60, True) }}</a>
                                                 </td>
                                                 <td>
-                                                    <a href="{{ url('notification_delete', args=[notification.id]) }}"><i class="fa fa-trash-o"></i></a>
+                                                    <button type="submit" formmethod="post" formaction="{{ url('notification_delete', args=[notification.id]) }}" aria-label="刪除通知"><i class="fa fa-trash-o"></i></button>
                                                 </td>
                                             </tr>
                                             {% endif %}
@@ -162,7 +161,7 @@
                                             <td class="text-center">{{ exam.duration }} min.</td>
                                             <td class="text-center">
                                                 {% if not exam|is_finished(request.user) %}
-                                                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_start_exam', args=[exam.id]) }}'">
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
                                                     {{trans("Start")}}
                                                 </button>
                                                 {% else %}

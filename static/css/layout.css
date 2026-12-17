@@ -1,0 +1,74 @@
+html { scroll-behavior: smooth; }
+body.app-page { min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; background: #eef1f5; }
+body.app-page > .wrapper { min-height: 0; flex: 1 0 auto; }
+body.app-page #content { min-height: 0; min-width: 0; display: flex; flex-direction: column; position: relative; width: auto; padding: 0; }
+body.app-page #sidebar { position: fixed; top: 0; bottom: 0; left: calc(-1 * min(320px, 88vw)); width: min(320px, 88vw); z-index: 1050; overflow-y: auto; color: #fff; background: #858c8b; transition: left .25s ease; }
+body.app-page #sidebar.active { left: 0; }
+body.app-page #sidebar .sidebar-header { display: flex; min-height: 88px; padding: 1rem; align-items: center; gap: .6rem; background: #747b7a; }
+body.app-page #sidebar .sidebar-dismiss { display: none; width: 32px; height: 32px; margin-left: auto; color: #fff; background: transparent; border: 0; }
+body.app-page #sidebar .sidebar-brand { display: block; margin: 0 auto; }
+body.app-page #sidebar .sidebar-brand img { display: block; width: 150px; height: auto; }
+body.app-page #sidebar .sidebar-menu { padding: .4rem .75rem; }
+body.app-page #sidebar .sidebar-section { border-bottom: 1px solid rgba(255,255,255,.55); }
+body.app-page #sidebar a { color: #fff; text-decoration: none; }
+body.app-page #sidebar .sidebar-section > a, body.app-page #sidebar .sidebar-section-system > a { display: flex; min-height: 46px; padding: .7rem .45rem; align-items: center; gap: .65rem; color: #fff; font-size: .94rem; }
+body.app-page #sidebar .sidebar-section > a:hover, body.app-page #sidebar .sidebar-section > a:focus-visible, body.app-page #sidebar .sidebar-section-system > a:hover, body.app-page #sidebar .sidebar-section-system > a:focus-visible { background: rgba(255,255,255,.13); }
+body.app-page #sidebar .sidebar-section > a > span { flex: 1; }
+body.app-page #sidebar .sidebar-section > a > i:first-child, body.app-page #sidebar .sidebar-section-system > a > i:first-child { width: 22px; margin: 0; text-align: center; }
+body.app-page #sidebar .sidebar-chevron { margin-left: auto; transition: transform .2s ease; }
+body.app-page #sidebar .sidebar-section-toggle[aria-expanded="true"] .sidebar-chevron { transform: rotate(180deg); }
+body.app-page #sidebar .sidebar-section .collapse { padding: .25rem 0 .45rem 1.9rem; }
+/* Sidebar submenus should open in their final layout immediately; the default
+   Bootstrap height animation causes a visible one-second reflow in the drawer. */
+body.app-page #sidebar .sidebar-section .collapsing { height: auto !important; overflow: visible !important; transition: none !important; }
+body.app-page #sidebar .sidebar-section .collapse { transition: none !important; }
+body.app-page #sidebar .sidebar-section .collapse a { display: block; padding: .45rem .5rem; color: rgba(255,255,255,.86); font-size: .84rem; }
+body.app-page #sidebar .sidebar-section .collapse a i { width: 20px; margin-right: .35rem; text-align: center; }
+body.app-page #sidebar .sidebar-subsection-label { display: flex; min-height: 42px; padding: .6rem .5rem; align-items: center; gap: .55rem; color: rgba(255,255,255,.95); font-size: .88rem; }
+body.app-page #sidebar .sidebar-subsection-label span { flex: 1; }
+body.app-page #sidebar .sidebar-submenu { margin-left: .5rem; border-left: 1px solid rgba(255,255,255,.35); }
+body.app-page #sidebar .sidebar-submenu a { padding-left: .75rem; }
+body.app-page #sidebar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+body.app-page #sidebar .sidebar-footer { display: flex; padding: 1rem; flex-direction: column; gap: .65rem; color: rgba(255,255,255,.82); font-size: .82rem; }
+body.app-page #sidebar .sidebar-footer a { display: block; padding: .55rem .45rem; }
+body.app-page #sidebar .sidebar-menu-guest { padding: 1rem; }
+body.app-page #sidebar .sidebar-menu-guest a { display: block; padding: .8rem .5rem; }
+body.app-page .overlay { position: fixed; inset: 0; z-index: 1040; display: none; background: rgba(8,15,23,.58); }
+body.app-page .overlay.active { display: block; }
+body.app-page .site-header { position: relative; z-index: 1030; background: #fff; box-shadow: 0 8px 18px rgba(22,32,44,.18); }
+body.app-page .main-navbar { min-height: 68px; padding: .35rem 1.25rem; background: #fff !important; margin-bottom: 0; }
+body.app-page .sidebar-toggle { width: 56px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: #8c9291; color: #fff; font-size: 1.45rem; }
+body.app-page .sidebar-toggle .fas { padding: 0; }
+body.app-page .mobile-nav-toggle { width: 56px; height: 48px; padding: 0; align-items: center; justify-content: center; border-radius: 12px; font-size: 1.35rem; }
+body.app-page .site-brand { display: inline-flex; margin-left: 1rem; align-items: center; }
+body.app-page .site-brand img { display: block; width: auto; height: 52px; max-width: 220px; object-fit: contain; }
+body.app-page .account-link, body.app-page .language-menu .nav-link { display: inline-flex; align-items: center; gap: .4rem; color: #111; }
+body.app-page .main-navbar .navbar-nav { align-items: center; }
+body.app-page .main-navbar .header-notification-item { order: 90; }
+body.app-page .main-navbar .header-account-item { order: 91; }
+body.app-page .main-navbar .header-language-item { order: 92; }
+body.app-page .main-navbar .header-online-item { order: 93; }
+body.app-page .online-count .nav-link { display: inline-flex; align-items: center; gap: .35rem; color: #111; white-space: nowrap; }
+body.app-page .account-link .fa-user-circle { color: #aec0cf; font-size: 1.75rem; }
+body.app-page .account-link .account-avatar { display: block; width: 1.75rem; height: 1.75rem; flex: 0 0 1.75rem; border: 0; border-radius: 50%; background: #dce7ed; object-fit: cover; }
+body.app-page .account-chevron { font-size: .75rem; }
+body.app-page .account-dropdown { min-width: 205px; padding: .6rem 0; border: 0; border-radius: 0 0 .85rem .85rem; background: #929795; box-shadow: 0 8px 18px rgba(24,34,44,.2); }
+body.app-page .account-summary { padding: .35rem 1rem .65rem; color: #fff; border-bottom: 1px solid rgba(255,255,255,.8); }
+body.app-page .account-dropdown .dropdown-item { color: #fff; }
+body.app-page .account-dropdown .dropdown-item:hover, body.app-page .account-dropdown .dropdown-item:focus-visible { background: rgba(255,255,255,.18); }
+body.app-page .account-dropdown .dropdown-item i { width: 22px; margin-right: .4rem; }
+input[type="submit"] { color: #fff; background: #016abc; border-radius: 5px; text-shadow: none; }
+.footer { width: 100%; margin-top: 0; flex-shrink: 0; color: #fff; text-align: center; font-size: 18px; }
+.footer #footer-info { padding: 5px; background: #071018; }
+.footer #footer-info a { color: #6fb2ff; text-decoration: none; }
+.footer #footer-info a:hover, .footer #footer-info a:focus-visible { text-decoration: underline; }
+.prompt { height: 27px; overflow: hidden; text-align: left; transition: height .1s ease; }
+.prompt.is-hidden { height: 0; }
+.prompt-message { color: #2c3232; }
+.prompt-danger { background: rgba(220,53,69,.3); }
+.prompt-success { background: rgba(40,167,69,.3); }
+.prompt-warning { background: rgba(255,193,7,.3); }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 800px) { body.app-page #sidebar .sidebar-dismiss { display: inline-flex; } body.app-page .main-navbar { display: flex; flex-wrap: nowrap; padding: .45rem .75rem; } body.app-page .main-navbar > .container-fluid { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; } body.app-page .site-brand { min-width: 0; margin-left: .6rem; flex: 1 1 auto; } body.app-page .site-brand img { height: 42px; max-width: min(165px, 100%); } body.app-page .sidebar-toggle, body.app-page .mobile-nav-toggle { width: 56px; height: 48px; flex: 0 0 56px; } body.app-page .mobile-nav-toggle { margin-left: auto; } }
+@media (max-width: 575.98px) { .footer { font-size: 14px; } }
+@media (max-width: 420px) { body.app-page #sidebar { width: 88vw; } body.app-page #sidebar .sidebar-section > a, body.app-page #sidebar .sidebar-section-system > a { min-height: 44px; font-size: .88rem; } body.app-page #sidebar .sidebar-section .collapse a { font-size: .8rem; } body.app-page .site-brand img { max-width: 125px; } body.app-page .sidebar-toggle, body.app-page .mobile-nav-toggle { width: 48px; height: 44px; flex-basis: 48px; border-radius: 10px; } }

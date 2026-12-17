@@ -1,3 +1,7 @@
+from django.views.decorators.http import require_POST
+from django.http import Http404
+from django.db import transaction
+from django.shortcuts import get_object_or_404
 import xlrd
 
 from string import punctuation
@@ -19,7 +23,7 @@ from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
 
 
-@method_decorator(permission_check(UserType.TBManager),name='get')
+@method_decorator(permission_check(UserType.TBManager),name='dispatch')
 class ManagerIndex(View,OnlineUserStat):
 
     template_name = 'question/question_list.html'
@@ -135,8 +139,8 @@ class ManagerIndex(View,OnlineUserStat):
 
 #     return render(request, 'question/question_list.html', locals())
 
-@method_decorator(permission_check(UserType.TBManager),name='get')
-@method_decorator(require_http_methods(["GET"]),name='get')
+@method_decorator(permission_check(UserType.TBManager),name='dispatch')
+@method_decorator(require_http_methods(["GET"]),name='dispatch')
 class Review(View,OnlineUserStat):
 
     template_name = 'question/review.html'
@@ -177,9 +181,11 @@ class Review(View,OnlineUserStat):
 
 
 @permission_check(UserType.TBManager)
+@transaction.atomic
+@require_POST
 def question_pass(request, question_id):
     try:
-        question = Question.objects.get(id=question_id)
+        question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
         question.state = 1
         question.faulted_reason = ""
         question.last_updated_by = request.user
@@ -191,22 +197,24 @@ def question_pass(request, question_id):
 
     return redirect('question_review')
 
-@method_decorator(permission_check(UserType.TBManager),name='get')
+@method_decorator(permission_check(UserType.TBManager),name='dispatch')
 class QuestionReject(View,OnlineUserStat):
 
     template_name = 'question/reject_reason.html'
 
+    @transaction.atomic
     def do_content_works(self,request,question_id):
         try:
-            question = Question.objects.get(id=question_id)
+            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
             return {}
 
         except ObjectDoesNotExist:
             messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
             return redirect('question_review')
 
+    @transaction.atomic
     def post(self,request,question_id):
-        question = Question.objects.get(id=question_id)
+        question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
         question.faulted_reason = request.POST.get('reason')
         question.state = 2
         question.last_updated_by = request.user
@@ -217,7 +225,7 @@ class QuestionReject(View,OnlineUserStat):
 # @permission_check(UserType.TBManager)
 # def question_reject(request, question_id):
 #     try:
-#         question = Question.objects.get(id=question_id)
+#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
 #         if request.method == "POST":
 #             question.faulted_reason = request.POST.get('reason')
 #             question.state = 2
@@ -230,14 +238,15 @@ class QuestionReject(View,OnlineUserStat):
 #         messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
 #         return redirect('question_review')
 
-@method_decorator(permission_check(UserType.TBManager),name='get')
+@method_decorator(permission_check(UserType.TBManager),name='dispatch')
 class QuestionEdit(View,OnlineUserStat):
 
     template_name = 'question/question_edit.html'
 
+    @transaction.atomic
     def do_content_works(self,request,question_id):
         try:
-            question = Question.objects.get(id=question_id)
+            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
             if question.state == 1 or question.state == 5:  #pass handle
                 messages.warning(request, 'Failed edited, the question had been passed or handled.')
                 return redirect(request.META.get('HTTP_REFERER',))
@@ -249,83 +258,33 @@ class QuestionEdit(View,OnlineUserStat):
             return redirect('question_review')
 
         
+    @transaction.atomic
     def post(self,request,question_id):
-            question = Question.objects.get(id=question_id)
-            if question.state == 4: #faulty
-                if question.q_file:
-                    new_question = Question.objects.create(q_type=question.q_type,
-                                                           q_file=question.q_file,
-                                                           difficulty=question.difficulty,
-                                                           issued_freq=question.issued_freq,
-                                                           correct_freq=question.correct_freq,
-                                                           created_by=request.user,
-                                                           last_updated_by=request.user,
-                                                           state=1)
-                else:
-                    new_question = Question.objects.create(q_type=question.q_type,
-                                                           q_content=question.q_content,
-                                                           difficulty=question.difficulty,
-                                                           issued_freq=question.issued_freq,
-                                                           correct_freq=question.correct_freq,
-                                                           created_by=request.user,
-                                                           last_updated_by=request.user,
-                                                           state=1)
-
-                original_answer_choice_id = 0
-                for choice in question.choice_set.all():
-                    if choice.is_answer:
-                        original_answer_choice_id = choice.id
-                        choice.is_answer = False
-                    else:
-                        choice.is_answer = False
-                    choice.save()
-                Choice.objects.filter(id=request.POST.get('answer_choice')).update(is_answer=True)
-
-                for choice in question.choice_set.all():
-                    Choice.objects.create(c_content=choice.c_content,
-                                          question=new_question,
-                                          is_answer=choice.is_answer)
-
-                for choice in question.choice_set.all():
-                    if choice.id == original_answer_choice_id:
-                        choice.is_answer = True
-                    else:
-                        choice.is_answer = False
-                    choice.save()
-
+            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
+            selected = get_object_or_404(question.choice_set, pk=request.POST.get('answer_choice'))
+            if question.state == 4:
+                replacement = Question.objects.create(q_type=question.q_type, q_file=question.q_file,
+                    q_content=request.POST.get('q_content', question.q_content), difficulty=question.difficulty,
+                    created_by=request.user, last_updated_by=request.user, state=1)
+                Choice.objects.bulk_create([Choice(question=replacement, c_content=c.c_content,
+                                                   is_answer=c.pk == selected.pk) for c in question.choice_set.all()])
                 question.state = 5
-                question.save()
-
-                messages.success(request, "Successfully processed the question")
-                return redirect('tbmanager_question_list')
-            else:  #2reject 3pending
-                question.q_content = request.POST.get('q_content')
-
-                for choice in question.choice_set.all():
-                    choice.is_answer = 0
-                    choice.save()
-
-                try:
-                    choice = Choice.objects.get(id=request.POST.get('answer_choice'))
-                    choice.is_answer = 1
-                    choice.save()
-                    question.state = 1
-                    question.last_updated_by = request.user
-                    question.save()
-
-                    messages.success(request, 'Successfully updated.')
-
-                    return redirect('question_review')
-                except ObjectDoesNotExist:
-                    messages.error(request,
-                                   'Choice does not exist, choice id: {}'.format(request.POST.get('answer_choice')))
-                    return dict(question=question)
+            else:
+                if question.answer_set.exists() or question.testpaper_set.exists():
+                    raise Http404
+                question.q_content = request.POST.get('q_content', question.q_content)
+                question.choice_set.update(is_answer=False)
+                selected.is_answer = True
+                selected.save(update_fields=['is_answer'])
+                question.state = 1
+            question.last_updated_by = request.user
+            question.save()
+            return redirect('question_review')
 
 
-# @permission_check(UserType.TBManager)
 # def question_edit(request, question_id):
 #     try:
-#         question = Question.objects.get(id=question_id)
+#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
 #         if question.state == 1 or question.state == 5:  #pass handle
 #             messages.warning(request, 'Failed edited, the question had been passed or handled.')
 #             return redirect(request.META.get('HTTP_REFERER',))
@@ -387,7 +346,7 @@ class QuestionEdit(View,OnlineUserStat):
 #                     choice.save()
 
 #                 try:
-#                     choice = Choice.objects.get(id=request.POST.get('answer_choice'))
+#                     choice = question.choice_set.get(id=request.POST.get('answer_choice'))
 #                     choice.is_answer = 1
 #                     choice.save()
 #                     question.state = 1
@@ -410,8 +369,8 @@ class QuestionEdit(View,OnlineUserStat):
 
 
 # 以下為「題目操作員」
-@method_decorator(permission_check(UserType.TBOperator),name='get')
-@method_decorator(require_http_methods(["GET"]),name='get')
+@method_decorator(permission_check(UserType.TBOperator),name='dispatch')
+@method_decorator(require_http_methods(["GET"]),name='dispatch')
 class OperatorIndex(View,OnlineUserStat):
 
     template_name = 'question/question_list.html'
@@ -523,10 +482,11 @@ class OperatorIndex(View,OnlineUserStat):
 
 # 將題目狀態從"暫存"轉換成"等待審核", 目前只能一次送出一題
 @permission_check(UserType.TBOperator)
-@require_http_methods(["GET"])
+@require_http_methods(["POST"])
+@transaction.atomic
 def question_submit(request, question_id):
     try:
-        question = Question.objects.get(id=question_id)
+        question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
         question.state = 3  # 將狀態從 0 轉 3 , 從"暫存"轉"等待審核"
         question.save()
     except ObjectDoesNotExist:
@@ -535,7 +495,7 @@ def question_submit(request, question_id):
     return redirect('tboperator_question_list')
 
 
-@method_decorator(permission_check(UserType.TBOperator),name='get')
+@method_decorator(permission_check(UserType.TBOperator),name='dispatch')
 class QuestionCreate(View,OnlineUserStat):
 
     template_name = 'question/create.html'
@@ -686,7 +646,7 @@ class QuestionCreate(View,OnlineUserStat):
 #     else:
 #         return render(request, 'question/create.html', locals())
 
-@method_decorator(permission_check(UserType.TBOperator),name='get')
+@method_decorator(permission_check(UserType.TBOperator),name='dispatch')
 class QuestionMultiCreate(View,OnlineUserStat):
 
     template_name = 'question/multi_create.html'
@@ -788,24 +748,29 @@ class QuestionMultiCreate(View,OnlineUserStat):
 #     else:
 #         return render(request, 'question/multi_create.html', locals())
 
-@method_decorator(permission_check(UserType.TBOperator),name='get')
+@method_decorator(permission_check(UserType.TBOperator),name='dispatch')
 class OperatorEdit(View,OnlineUserStat):
     
     template_name = 'question/operator_edit.html'
     
+    @transaction.atomic
     def do_content_works(self,request,question_id):
         try:
-            question = Question.objects.get(id=question_id)
+            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
             return dict(question=question)
         
         except:
             messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
             return redirect('tboperator_question_list')
     
+    @transaction.atomic
     def post(self,request,question_id):
         try:
-            question = Question.objects.get(id=question_id)
+            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
 
+            if question.answer_set.exists() or question.testpaper_set.exists():
+                raise Http404
+            get_object_or_404(question.choice_set, pk=request.POST.get('answer_choice'))
             question.q_content = request.POST.get('q_content')
             question.q_type = request.POST.get('question_type')
             question.last_updated_by = request.user
@@ -813,7 +778,7 @@ class OperatorEdit(View,OnlineUserStat):
                 choice.is_answer = 0
                 choice.save()
             try:
-                choice = Choice.objects.get(id=request.POST.get('answer_choice'))
+                choice = question.choice_set.get(id=request.POST.get('answer_choice'))
                 choice.is_answer = 1
                 choice.save()
                 question.state = 6
@@ -834,7 +799,7 @@ class OperatorEdit(View,OnlineUserStat):
 # @permission_check(UserType.TBOperator)
 # def operator_edit(request, question_id):
 #     try:
-#         question = Question.objects.get(id=question_id)
+#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
 
 #         if request.method == 'POST':
 #             question.q_content = request.POST.get('q_content')
@@ -844,7 +809,7 @@ class OperatorEdit(View,OnlineUserStat):
 #                 choice.is_answer = 0
 #                 choice.save()
 #             try:
-#                 choice = Choice.objects.get(id=request.POST.get('answer_choice'))
+#                 choice = question.choice_set.get(id=request.POST.get('answer_choice'))
 #                 choice.is_answer = 1
 #                 choice.save()
 #                 question.state = 6
@@ -865,10 +830,12 @@ class OperatorEdit(View,OnlineUserStat):
 
 
 @permission_check(UserType.TBOperator)
+@transaction.atomic
+@require_POST
 def question_delete(request, question_id):
     try:
-        question = Question.objects.get(id=question_id)
-        if question.state == 6 or question.state == 2:
+        question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
+        if not question.answer_set.exists() and not question.testpaper_set.exists():
             tboperator.delete_question(question)
             messages.success(request, "Successfully deleted, question id - {}.".format(question_id))
 

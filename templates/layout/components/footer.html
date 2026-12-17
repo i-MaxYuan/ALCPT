@@ -1,0 +1,22 @@
+<footer class="footer">
+        <div class="prompt_container">
+            {% if messages %} {% for message in messages %} {% if message.tags ==
+        "error" %}
+            <div class="prompt">
+                <div class="prompt-message prompt-danger" role="alert">{{ message }}</div>
+            </div>
+            {% elif message.tags == "success" %}
+            <div class="prompt">
+                <div class="prompt-message prompt-success" role="status">{{ message }}</div>
+            </div>
+            {% elif message.tags == "warning" %}
+            <div class="prompt">
+                <div class="prompt-message prompt-warning" role="alert">{{ message }}</div>
+            </div>
+            {% endif %} {% endfor %} {% endif %}
+        </div>
+        <div id="footer-info">
+             2026 © {{trans("IM, Management College, NDU. Version")}} 116th
+            <a href="{{ url('Homepage') }}">{{trans("ALCPT Homepage")}}</a>
+        </div>
+</footer>

@@ -24,6 +24,7 @@
                     </ol>
                 </nav>
             </div>
+            <form id="post-action" method="post" hidden><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"></form>
             {% block content %} {% endblock %}
         </div>
     </div>

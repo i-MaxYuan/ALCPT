@@ -1,6 +1,6 @@
-<title>ALCPT - Multi Create User</title>
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - Multi Create User{% endblock %}
 
-{% extends 'new_base.html' %}
 
 {% block scripts %}
 <script src="{{ static('/javascript/user/multi_create_user.js') }}"></script>
@@ -64,7 +64,7 @@
                                 <label class="privilege_invalid text-danger" id="privilege_invalid" style="display: none"></label>
                             </div>
 
-                            <!-- File Criteria -->
+                            <p>請從第一列開始填寫，不含標題，最多 500 列。學生須在第四欄填寫學號。帳號與學號請使用文字格式。範例　s001 ／ 王小明 ／ 2 ／ 00123</p>
                             <div class="mb-3 mark">
                                 <strong>{{trans("Field Order")}}</strong>: {{trans("Account")}} / {{trans("Name")}} / {{trans("Identity")}}<br>
                                 <strong>{{trans("Account do not accept these specific characters")}}</strong>: ' " ; \ / , # *

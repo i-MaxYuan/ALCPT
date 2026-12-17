@@ -1,16 +1,15 @@
 
 
 <!DOCTYPE html>
-<html lang="en">  
-    <title>ALCPT - Homepage</title>
-
+<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
 <head>
+    <title>ALCPT - Homepage</title>
     {% include 'about_head.html' %}
 </head> 
 
 <!-- JS that disable right mouse click -->    
 
-<body oncontextmenu=self.event.returnValue=false onselectstart="return false">
+<body>
 
     <!-- Header Section Start -->
     <header id="home" class="hero-area">
@@ -20,7 +19,7 @@
         </div>
         <nav class="navbar navbar-expand-md bg-inverse fixed-top scrolling-navbar">
             <div class="container">
-                <a href="{{ url('Homepage') }}" class="navbar-brand"><img src="{{ static('/logo/nav-logo-white.png') }}" style="width:150px" alt="" /></a>
+                <a href="{{ url('Homepage') }}" class="navbar-brand"><img src="{{ static('/logo/nav-logo-white.png') }}" style="width:150px" alt="ALCPT" /></a>
 
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
                     <i class="lni-menu"></i>
@@ -38,7 +37,7 @@
                         </li>
       
 
-                        <div class="dropdown">
+                        <li class="nav-item dropdown">
                             <button class="btn btn-singin dropdown-toggle" type="button" data-toggle="dropdown">
                                 {{trans("Language")}}
                             </button>
@@ -50,13 +49,14 @@
                                 	<a href="/zh/">繁體中文</a>
                                 </li>
                             </ul>
-                        </div>
+                        </li>
                         {% if user.is_authenticated %}   
-                            <a class="btn btn-singin" href="{{url('Homepage')}}">{{trans("Start")}}</a>  
+                            <li class="nav-item"><a class="btn btn-singin" href="{{url('Homepage')}}">{{trans("Start")}}</a></li>
                         
                         {% else %}
-                            <a class="btn btn-singin" href="{{url('login')}}">{{trans("Start")}}</a>  
+                            <li class="nav-item"><a class="btn btn-singin" href="{{url('login')}}">{{trans("Start")}}</a></li>
                         {% endif %}
+                    </ul>
                 </div>  
             </div>
 
@@ -85,7 +85,7 @@
                             <!-- <a href="{{ url('Download_system_pdf') }}" rel="nofollow" target="_blank" class="btn btn-border-filled">{{trans("About System")}}</a> -->
                             <a href="{{ url('project_history') }}" rel="nofollow" class="btn btn-border-filled">{{trans("About System")}}</a>
 
-                            <a href="{{ url('Download_OM_pdf') }}" rel="nofollow" target="_blank" class="btn btn-border-filled ">{{trans("Operation Manual")}}</a>
+                            <a href="{{ url('Download_OM_pdf') }}" rel="nofollow noopener" target="_blank" class="btn btn-border-filled ">{{trans("Operation Manual")}}</a>
 
 
                         </div>
@@ -313,12 +313,13 @@
     <!-- Cool Fetatures Section End -->
 
     <!-- Footer Section Start -->
-    {% include 'footer.html' %}
+    {% include 'layout/components/footer.html' %}
+{% include "layout/components/common_scripts.html" %}
     <!-- Footer Section End -->
 
     <!-- Go To Top Link -->
-    <a href="#" class="back-to-top">
-        <i class="lni-chevron-up"></i>
+    <a href="#" class="back-to-top" aria-label="{{ trans('Back to top') }}">
+        <i class="lni-chevron-up" aria-hidden="true"></i>
     </a>
 
     <!-- Preloader -->
