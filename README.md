@@ -2,10 +2,10 @@
 
 # 🎯 ALCPT 線上英語文能力測驗系統
 
-**116 年版** · 空軍線上英測網站：模擬鑑測、聽力／閱讀練習、題庫與成績管理
+**116 年版** · 空軍線上英測網站：模擬鑑測、聽力／閱讀練習、題庫與成績管理，新增 MFA、班級與好友、安全郵件驗證
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.2.9-092E20?logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2.20-092E20?logo=django&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?logo=mysql&logoColor=white)
 ![Branch](https://img.shields.io/badge/branch-116--1-blue)
 ![Platform](https://img.shields.io/badge/OS-macOS%20%7C%20Ubuntu-lightgrey)
@@ -26,6 +26,7 @@
 | 🧍 第一次安裝，完全不懂 | [安裝主線（每步都有指令）](#安裝主線指令全部寫好照著複製貼上) |
 | 🧯 出現錯誤訊息 | [疑難排解 FAQ](#疑難排解-faq裝不起來先看這裡) |
 | 🏗 要部署上正式機 | [正式機部署](#正式機部署nginx--uwsgi) |
+| 🆕 想知道 116-1 版改了什麼 | [116-1 版新功能](#參考手冊要查了再點)（參考手冊第一欄） |
 | 🔤 看不懂名詞（.env、資料庫…） | [新手術語註解](#新手術語註解點選查閱) |
 
 ---
@@ -121,7 +122,7 @@ source .venv/bin/activate            # ✅ 提示字元出現 (.venv)
 python -m pip install --upgrade pip
 pip install -r alcpt-pip-requirement.txt
 ```
-✅ 結尾出現 `Successfully installed Django-5.2.9 ...`
+✅ 結尾出現 `Successfully installed Django-5.2.20 ...`
 💡 之後**每開新終端機**都要先跑 `source .venv/bin/activate`（🔰 [註解 2](#新手術語註解點選查閱)）
 
 **A7 · 建立並編輯 `.env`**（🔰 [註解 1](#新手術語註解點選查閱)）
@@ -297,6 +298,22 @@ python manage.py runserver
 ## 參考手冊（要查了再點）
 
 <details>
+<summary><b>🆕 116-1 版新功能</b></summary>
+
+| 功能 | 說明 | 相關 |
+|---|---|---|
+| 安全郵件驗證／重設密碼 | 驗證信與重設密碼連結改為**一次性安全代幣**（selector＋雜湊存放、有效期、用過即失效），不再用可解碼的舊連結 | `alcpt/email.py`、`EmailToken` 表（遷移 0020）、`templates/email/` |
+| 班級與好友頁 | 新頁面 **`/community/`**（登入後可達）：好友搜尋／邀請／接受／移除／封鎖、班級（Classroom）建立與成員管理；班級由系統管理員或班級管理者維護，好友**不**附帶成績權限 | `alcpt/community.py`、`Friendship`／`Classroom` 表（遷移 0021） |
+| 新手操作引導 | 首次進入公告頁自動顯示導覽，可在個人設定開關（`guide_enabled`／`guide_done`），社群頁可重播 | `templates/components/guide.html` |
+| 帳號啟用／匯入預覽 | 管理員新增或批次匯入帳號後顯示匯入預覽與**啟用連結頁**，本人自行設定密碼 | `alcpt/system.py`、`templates/user/activation.html` |
+| MFA 嘗試鎖定入庫 | 連錯計數與鎖定的來源改為資料庫（不再只靠記憶體／行程內狀態），uwsgi 多程序下仍有效 | `MfaAttempt` 表（遷移 0022）、`alcpt/mfa.py` |
+| 歷史遷移自動修復 | 兩支 `0002` 遷移重複建表改為「表已存在就跳過」；`0021` 另相容舊 dump 的 `user.id` INT 欄位，全新庫與舊庫都能 `migrate` | `alcpt/migrations/0002_*.py`、`0021_*.py` |
+
+> 完成 `git pull` 後記得跑 `python manage.py migrate`（0020～0022 是新表），否則社群頁與郵件驗證會報資料表不存在。
+
+</details>
+
+<details>
 <summary><b>🧾 .env 全變數速查表</b></summary>
 
 讀取順序：系統環境變數 > `.env`。格式 `KEY=value`，`#` 開頭是註解。
@@ -325,6 +342,7 @@ python manage.py runserver
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USE_TLS` | `smtp.gmail.com` / `587` / `True` | 用 Gmail 不用改 |
 | `SITE_URL` | `http://127.0.0.1:8000` | 郵件內連結前綴；正式機改 https 網域 |
 | `EMAIL_BACKEND` | 選填 | 本機不想真發信：設 `django.core.mail.backends.console.EmailBackend`，信會印在終端機 |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | 選填 | 有設就覆蓋 `GMAIL_USER`／`GMAIL_APP_PASSWORD`，用於發信帳號與一般帳號不同的場合 |
 
 **排程與備份**
 
@@ -332,6 +350,7 @@ python manage.py runserver
 |---|---|
 | `CRON_LOG_PATH` | cron 日誌路徑，**目錄必須先存在**；不設寫到專案 `logs/crontab.log` |
 | `DBBACKUP_LOCATION` | 備份存放目錄；不設寫到 `backup_files/` |
+| `CACHE_TABLE` | 資料庫快取表名（預設 `alcpt_cache`，供線上人數等快取用） |
 
 **MFA 微調（都有預設值）**
 
@@ -387,9 +406,9 @@ exit()
 
 - 註冊／登入後若未綁定 MFA，會被**強制導向設定頁** → 手機裝 Google Authenticator／Authy 掃 QR Code，輸入 6 碼完成。
 - 完成時給一組**備用碼**——存好！手機不見時用（每個只能用一次）。
-- 之後每次登入多輸入一組 6 碼；可勾「信任此裝置」；驗證碼連錯 5 次鎖 15 分鐘。
+- 之後每次登入多輸入一組 6 碼；可勾「信任此裝置」；驗證碼連錯 5 次鎖 15 分鐘（計數存資料庫 `MfaAttempt` 表，正式機多程序也可靠）。
 - 換手機／忘碼：備用碼登入，或請管理員 `u.mfa_enabled=False; u.save()` 重設。
-- 改密碼也要 MFA，且會撤銷所有信任裝置。細節：`修改內容新增補包/MFA多因子認證修改報告.md`。
+- 改密碼也要 MFA，且會撤銷所有信任裝置。設計細節見 `修改內容新增補包/ALCPT116功能與更改需求整合報告.md` 帳號與多因子章節。
 
 </details>
 
@@ -433,17 +452,19 @@ ALCPT116/
 │   ├── models.py              # 資料表定義
 │   ├── views.py registration.py exam.py question.py ... # 各領域頁面
 │   ├── mfa.py middleware.py   # ★ MFA 與攔截中介層
+│   ├── email.py               # ★ 一次性安全代幣：郵件驗證／重設密碼
+│   ├── community.py           # ★ 班級與好友（/community/）
 │   ├── definitions.py decorators.py  # 權限常數與檢查
 │   ├── migrations/            # 資料庫結構版本紀錄
 │   └── locale/zh/             # 中翻英翻譯檔
-├── templates/                 # 107 支 HTML 模板
+├── templates/                 # 124 支 HTML 模板（layout/ 為共用版面）
 ├── static/  media/            # 靜態檔／上傳檔（頭像、音檔）
 ├── backup_files/              # cron 自動備份輸出
-├── alcpt-pip-requirement.txt  # 套件清單
+├── alcpt-pip-requirement.txt  # 套件清單（Django 5.2.20 LTS 安全版）
 ├── .env.example → .env        # 設定範本 → 你的設定（不上傳）
 ├── Dump20241223.sql           # 完整資料庫備份
 ├── ALCPT_nginx.conf ALCPT_uwsgi.ini uwsgi_params  # 正式機部署範本
-└── 修改內容新增補包/           # ★ 116 版功能/資安/MFA 報告，接手必讀
+└── 修改內容新增補包/           # ★ 116 版功能整合／資安／郵件修復報告，接手必讀
 ```
 
 </details>
@@ -524,7 +545,7 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 
 | 項目 | 舊 Wiki（112／Ubuntu 20.04） | 本 README（116 版） |
 |---|---|---|
-| Django | `pip install django==3.2`＋逐個裝套件 | `pip install -r alcpt-pip-requirement.txt`（5.2.9 一次到位） |
+| Django | `pip install django==3.2`＋逐個裝套件 | `pip install -r alcpt-pip-requirement.txt`（5.2.20 LTS 安全版一次到位） |
 | 設定方式 | 直接改 settings.py | 全部走 `.env`（當時沒有這機制） |
 | MFA | 無 | 116 新增，需手機 TOTP App |
 | MySQL root | `ALTER USER ... mysql_native_password`（密碼 alcptalcpt） | 建專案專用帳號；`mysql_native_password` 在 MySQL 9+ 已移除 |
@@ -590,7 +611,7 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 
 **Q12. 中英文切換沒反應** → 沒跑 `python manage.py compilemessages`（或 gettext 沒裝）。
 
-**Q13. `manage.py test` 建測試庫失敗（duplicate alcpt_locationurl）** → 歷史 migration 問題（兩支 0002），不影響正式執行，見[已知問題](#已知問題與注意事項)。
+**Q13. `manage.py test` 建測試庫失敗（duplicate alcpt_locationurl）** → 兩支 `0002` 重複建表的舊問題已在 `116-1` 修復（遷移改為偵測既有表就跳過）。若仍失敗：先 `git pull` 取最新遷移，再清掉殘留測試庫重跑（`DROP DATABASE test_alcpt;`）。
 
 **Q14. check 出現 `urls.W005: admin namespace isn't unique`** → 只是警告，可忽略。
 
@@ -605,7 +626,7 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 <details>
 <summary><b>✉️ 郵件／排程／其他（Q11, Q18, Q19）</b></summary>
 
-**Q11. 註冊／重設密碼收不到信** → Gmail 要用「應用程式密碼」且先開兩步驟驗證；本機可設 `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` 讓信印在終端機；手動測：`manage.py shell` → `from django.core.mail import send_mail; send_mail('t','b','a@gmail.com',['你的信箱'])`。
+**Q11. 註冊／重設密碼收不到信** → Gmail 要用「應用程式密碼」且先開兩步驟驗證；本機可設 `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` 讓信印在終端機；信裡的驗證／重設連結為**一次性且會過期**（申請新連結後舊連結失效）；手動測：`manage.py shell` → `from django.core.mail import send_mail; send_mail('t','b','a@gmail.com',['你的信箱'])`。
 
 **Q18. cron 沒跑／找不到日誌** → 本機先手動開過一次 `crontab -e`；`crontab show` 確認；`CRON_LOG_PATH` 目錄要先存在；macOS 可能要在「系統設定→隐私與安全性→完整磁碟存取權」給 cron 授權。
 
@@ -660,7 +681,7 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 
 **一句話**：MySQL 是「專門存放與查找大量表格資料的背景軟體」；dump 是把整套資料備份成一個文字檔；匯入就是把備份裝回去。
 
-把資料庫想成超強化、多人同時存取、不會卡的 Excel：每張工作表叫「資料表」（table），本專案 43 張，如 `alcpt_user`（帳號）、`alcpt_question`（題目）。MySQL 就是管理它們的背景軟體（所以要先啟動）。網頁每次顯示題目、存成績，都是透過 `.env` 裡的設定去「問」MySQL 要資料。
+把資料庫想成超強化、多人同時存取、不會卡的 Excel：每張工作表叫「資料表」（table），本專案數十張（dump 內含 81 張），如 `alcpt_user`（帳號）、`alcpt_question`（題目）。MySQL 就是管理它們的背景軟體（所以要先啟動）。網頁每次顯示題目、存成績，都是透過 `.env` 裡的設定去「問」MySQL 要資料。
 
 - **dump**：`Dump20241223.sql`＝把整顆資料庫「拍照存檔」成 SQL 文字檔。
 - **匯入**：`mysql < Dump20241223.sql` 請 MySQL「照檔案重播一遍」，立刻擁有備份當下所有資料。
@@ -723,7 +744,7 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 
 ## 已知問題與注意事項
 
-- **兩支 `0002` migration 重複建表**：`manage.py test` 建測試庫會失敗；正式執行不受影響（修復路線見 `修改內容新增補包/ALCPT116功能與更改需求整合報告.md`）
+- **兩支 `0002` migration 重複建表**：已修復——遷移改為「表已存在就跳過」，`0021` 亦相容舊 dump 的使用者 ID 欄位；全新空白庫與舊庫都能 `migrate`（`manage.py test` 因此可正常建測試庫）
 - `permission_check` 多數只守 GET：二次開發新增 POST 路由請自行補權限檢查（報告 P0-4）
 - PDF 下載以 CWD 相對路徑開檔：`runserver` 要在專案根目錄執行（uwsgi 部署注意 P2-7）
 - 首頁「線上人數」無心跳會灌水（P2-5）；`/reg_online_list` 公開可見有個資疑慮
@@ -734,10 +755,10 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 
 | 文件 | 內容 |
 |---|---|
-| `修改內容新增補包/ALCPT116功能與更改需求整合報告.md` | 全站功能盤點＋需求清單（P0×10/P1×20/P2×15/P3×12）＋修復路線圖 |
+| `修改內容新增補包/ALCPT116功能與更改需求整合報告.md` | 全站功能盤點＋需求清單（P0×10/P1×20/P2×15/P3×12）＋修復路線圖＋引導/好友/班級新增需求 |
 | `修改內容新增補包/ALCPT116資安風險報告.md` | 資安風險盤點 |
-| `修改內容新增補包/MFA多因子認證報告.md` 等 3 篇 | MFA 設計／修改報告與情境說明 |
-| `修改內容新增補包/比較115年差異.md`、`重複內容.md` | 版本差異、重複碼盤點 |
+| `修改內容新增補包/ALCPT116Email系統修復計畫.md` | 郵件驗證／重設密碼一次性代幣修復計畫 |
+| `修改內容新增補包/ALCPT116視覺化摘要.md` | 全站架構與問題視覺化摘要 |
 | [GitHub Wiki](https://github.com/i-MaxYuan/ALCPT/wiki) | 歷史文件；《景睿_在Ubuntu 20.04.01建置開發用環境(ALCPT 112)》已被[部署節](#正式機部署nginx--uwsgi)吸收更新，兩版差異見該節摺疊表 |
 | `agent.md` | 給 AI 編碼助手的指南（跟安裝無關） |
 | 系統使用手冊／系統文件 PDF | 網站上線後頁尾下載（`static/document/`） |
