@@ -9,6 +9,14 @@
         <a class="site-brand" href="{{ url('Homepage') }}" aria-label="ALCPT">
             <img src="{{ static('/logo/alcpt_logo116.png') }}" alt="ALCPT">
         </a>
+        {% if answer is defined and exam is defined and answer and exam %}
+        <div class="answering-header-status" aria-label="測驗狀態">
+            <i class="fas fa-pen-to-square" aria-hidden="true"></i>測驗中
+        </div>
+        <div id="answering-header-clock" class="answering-header-clock" role="timer">
+            <span id="answering-hours">--</span><b>:</b><span id="answering-minutes">--</span><b>:</b><span id="answering-seconds">--</span>
+        </div>
+        {% endif %}
         <button class="btn btn-dark d-inline-flex d-lg-none ml-auto mobile-nav-toggle" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
             <i class="fas fa-caret-down" aria-hidden="true"></i>
         </button>

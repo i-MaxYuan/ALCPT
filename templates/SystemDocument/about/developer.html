@@ -1,17 +1,9 @@
+{% extends 'layout/new_base.html' %}
 
-<!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
-    <head>
-    <title>ALCPT - developer</title>
-    {% include 'layout/components/head.html' %}
-    {% block stylesheets %}
-    {% endblock %}
-    {% block scripts %}
-    {% endblock %}
-</head>
-<body>
-    {% include 'layout/components/header.html' %}
-    <main class="about" role="main">
+{% block title %}ALCPT - {{ trans("Developer") }}{% endblock %}
+
+{% block content %}
+<main class="about" role="main">
         <!--For 109 year class.-->
         <div class="developer-intro" id="developer109">
             <div class="container">
@@ -153,8 +145,5 @@
                 <hr class="featurette-divider" />
             </div>
         </div>
-    </main>
-{% include "layout/components/footer.html" %}
-{% include "layout/components/common_scripts.html" %}
-</body>
-</html>
+</main>
+{% endblock %}

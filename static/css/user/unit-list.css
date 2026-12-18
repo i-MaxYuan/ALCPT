@@ -1,0 +1,55 @@
+.app-page.unit-list-page { background: #e9e9e9; }
+.unit-list-page-content { width: min(100%, 78rem); margin: 0 auto; padding: 2.5rem 1rem 3.5rem; }
+.unit-list-card { overflow: hidden; border-radius: 1.35rem; background: #fff; box-shadow: 0 .3rem 1rem rgba(42, 54, 64, .08); }
+.unit-list-card-header { display: flex; min-height: 4.35rem; align-items: center; justify-content: center; background: #bd906d; color: #fff; }
+.unit-list-card-header h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 400; }
+.unit-list-tabs-row { display: flex; min-height: 4.6rem; margin: 0 2.8rem; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 2px solid #b8b8b8; }
+.unit-list-tabs { border-bottom: 0; }
+.unit-list-tabs .nav-link { min-width: 7.2rem; padding: .75rem 1.2rem; border: 0; border-radius: 0; color: #5d7d88; font-size: 1.35rem; text-align: center; }
+.unit-list-tabs .nav-link.active { border: 2px solid #b8b8b8; border-bottom-color: #fff; margin-bottom: -2px; background: #fff; color: #5d7d88; }
+.unit-list-actions { display: flex; align-items: center; gap: .65rem; padding-bottom: .55rem; }
+.unit-list-actions-mobile { display: none; }
+.unit-sort-button, .unit-add-button, .unit-tip-button { display: inline-flex; min-height: 1.8rem; align-items: center; justify-content: center; gap: .3rem; padding: .15rem .45rem; border-radius: .35rem; font-size: .78rem; line-height: 1; white-space: nowrap; }
+.unit-sort-button { border: 2px solid #bd906d; color: #bd714d; background: #fff; }
+.unit-sort-button:hover, .unit-sort-button:focus-visible { background: #fff5ef; color: #a85f3f; text-decoration: none; }
+.unit-add-button { border: 0; background: #bd714d; color: #fff; }
+.unit-add-button:hover, .unit-add-button:focus-visible { background: #a85f3f; color: #fff; text-decoration: none; }
+.unit-tip-button { border: 0; background: #806b48; color: #fff; cursor: pointer; }
+.unit-tip-button:hover, .unit-tip-button:focus-visible { background: #695638; }
+.unit-tab-content { padding: 1rem 2.8rem 2.5rem; }
+.unit-list-section h2 { margin: 0 0 .65rem; color: #111; font-size: 1.65rem; font-weight: 700; }
+.unit-table-wrapper { overflow-x: auto; }
+.unit-table { width: 100%; border-collapse: collapse; color: #555; text-align: center; }
+.unit-table th, .unit-table td { padding: .7rem .65rem; border-bottom: 1px solid #e5e5e5; vertical-align: middle; }
+.unit-table th { background: #eef0f4; color: #6c747b; font-weight: 500; }
+.unit-table tbody tr:nth-child(even) { background: #fafafa; }
+.unit-table tbody tr:first-child { background: #d0d0d0; }
+.unit-table tbody tr:hover { background: #f1f5f7; }
+.unit-action-button { display: inline-flex; width: 2.1rem; height: 2rem; align-items: center; justify-content: center; border: 2px solid currentColor; border-radius: .3rem; background: #fff; text-decoration: none; cursor: pointer; }
+.unit-edit-button { color: #49a4ed; }
+.unit-delete-button { color: #e36d7c; }
+.unit-action-button:hover, .unit-action-button:focus-visible { background: currentColor; color: #fff; }
+.unit-empty-state { padding: 2rem !important; color: #7b858c; }
+.unit-list-page .modal-header { background: #bd906d; color: #fff; }
+.unit-list-page .modal-header .close { color: #fff; }
+@media (max-width: 800px) {
+    .unit-list-page-content { padding: 1.25rem .7rem 2.5rem; }
+    .unit-list-tabs-row { margin: 0 1rem; align-items: stretch; flex-direction: column; }
+    .unit-list-tabs { flex: 1; }
+    .unit-list-tabs .nav-link { min-width: 0; flex: 1; font-size: 1.05rem; }
+    .unit-list-actions { justify-content: flex-end; padding-bottom: .55rem; }
+    .unit-tab-content { padding: 1rem 1rem 1.8rem; }
+    .unit-list-section h2 { font-size: 1.35rem; }
+    .unit-table thead { display: none; }
+    .unit-table, .unit-table tbody, .unit-table tr, .unit-table td { display: block; width: 100%; }
+    .unit-table tr { padding: .55rem 0; border-bottom: 1px solid #e5e5e5; }
+    .unit-table tbody tr:first-child { background: #d0d0d0; }
+    .unit-table td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem .55rem; border: 0; text-align: right; }
+    .unit-table td::before { content: attr(data-label); color: #6c747b; font-weight: 600; text-align: left; }
+    .unit-action-button { margin-left: auto; }
+}
+@media (max-width: 430px) {
+    .unit-list-actions { flex-wrap: wrap; }
+    .unit-sort-button, .unit-add-button, .unit-tip-button { flex: 1; }
+    .unit-list-card-header { min-height: 3.7rem; }
+}

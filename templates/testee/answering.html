@@ -1,6 +1,7 @@
 {% extends 'layout/answering_base.html' %}
-{% block title %}ALCPT - Answering{% endblock %}
-
+{% block title %}ALCPT - {{ trans("Answering") }}{% endblock %}
+{% block body_class %}answering-mode{% endblock %}
+{% block before_content %}{% endblock %}
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}" />
@@ -10,184 +11,133 @@
 <script src="{{ static('/javascript/testee/answering.js') }}"></script>
 {% endblock %}
 
-
-{% block path %}
-<li class="breadcrumb-item active" aria-current="page" style="">{{trans("Answering")}}...</li>
-{% endblock %}
-
 {% block content %}
-
-<style type="text/css">
-    #clock {
-        font-family: sans-serif;
-        color: rgb(95, 205, 120);
-        display: inline-block;
-        font-weight: 600;
-        text-align: center;
-        font-size: 36px;
-    }
-</style>
-
-<main class="answering-page" oncontextmenu=self.event.returnValue=false onselectstart="return false">
-    <div class="container-fluid">
-        <div class="row justify-content-center">
-            <div class="col-lg-4 col-md-12">
-                <h3>{{trans("Question Number")}}</h3>
-                <table>
-                    <tr>
-                        {% for answer in answers %}
-                        <td>
-                            {% if answer.selected != -1 and answer.id == selected_answer.id%}
-                            <div class="bit one" style="color: #007BFF">
-                                <a href=" {{ url('testee_answering', args=[exam.id, answer.id]) }}">{{ loop.index }}</a>
-                            </div>
-                            {% elif answer.selected != -1 %}
-                            <div class="bit two" style="color: #007BFF">
-                                <a href=" {{ url('testee_answering', args=[exam.id, answer.id]) }}">{{ loop.index }}</a>
-                            </div>
-                            {% elif answer.id == selected_answer.id %}
-                            <div class="bit three" style="color: #007BFF">
-                                <a href=" {{ url('testee_answering', args=[exam.id, answer.id]) }}">{{ loop.index }}</a>
-                            </div>
-                            {% else %}
-                            <div class="bit" style="color: #007BFF">
-                                <a href="{{ url('testee_answering', args=[exam.id, answer.id]) }}">{{ loop.index }}</a>
-                            </div>
-                            {% endif %}
-                        </td>
-                        {% if loop.index % 10 == 0 %}
-                    </tr>
-                    <tr>
-                        {% endif %} {% endfor %}
-                    </tr>
-                </table>
-                <br>
-                {% if deadline %}
-                <h4>{{trans("Remaining Time")}}</h4>
-                <div id="clock">
-                    <!--Days: <span class="days"></span><br>-->
-                    <span class="hours"></span>:<span class="minutes"></span>:<span class="seconds"></span>
+<main class="answering-page"
+      data-answer-id="{{ answer.id }}"
+      data-exam-id="{{ exam.id }}"
+      data-answer-sheet-id="{{ answer_sheet.id }}"
+      data-submit-url="{{ url('submit_answersheet', args=[exam.id]) }}"
+      data-duration-seconds="{{ duration_seconds|default(0) }}"
+      data-deadline="{% if deadline is not none %}{{ deadline }}{% endif %}">
+    <div class="answering-workspace">
+        <aside id="answering-question-sidebar" class="answering-question-sidebar" aria-label="題數">
+            <div class="answering-sidebar-heading">
+                <h2>題數</h2>
+                <div class="answering-legend" aria-label="題號狀態說明">
+                    <span><i class="legend-dot legend-dot-answered" aria-hidden="true"></i>已作答</span>
+                    <span><i class="legend-dot legend-dot-marked" aria-hidden="true"></i>稍後作答</span>
                 </div>
-                {% endif %}
             </div>
-            <div class="space">
-
+            <div id="answering-question-grid" class="answering-question-grid">
+                {% for nav_answer in answers %}
+                <a class="answering-question-number{% if nav_answer.selected != -1 %} is-answered{% endif %}{% if nav_answer.id == answer.id %} is-current{% endif %}"
+                   data-answer-id="{{ nav_answer.id }}"
+                   data-selected="{{ nav_answer.selected }}"
+                   data-index="{{ loop.index0 }}"
+                   href="{{ url('testee_answering', args=[exam.id, nav_answer.id]) }}"
+                   {% if nav_answer.id == answer.id %}aria-current="page"{% endif %}>{{ loop.index }}</a>
+                {% endfor %}
             </div>
+        </aside>
+        <button id="answering-sidebar-toggle" class="answering-sidebar-toggle" type="button" aria-label="收合題號側欄" aria-expanded="true" aria-controls="answering-question-sidebar">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
 
-            <div class="col-lg-8 col-md-12 table-responsive">
-                <h2 class = "badge badge-pill badge-warning" style = "color:white; font-size: 25px;">{{trans("Answering")}} <i class="fa-solid fa-pencil"></i></h2>
-                <form action="{{ url('testee_answering', args=[exam.id, answer.id]) }}" method="post">
-                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-
-                    <table>
-                        <tr>
-                            {% if answer.question.q_type|question_kind == 'listening' %}
-                            <td>
-                                <audio controls preload="none">
-                                    <source src="{{ answer.question.q_file.url }}" type="audio/mpeg" />
-                                    {{trans("Your browser does not support the audio tag")}}
-                                </audio>
-                            </td>
-
-                            {% elif answer.question.q_type|question_kind == 'reading' %}
-
-                            <td>
-
-                                {{ answer.question }}
-
-                            </td>
-
-                            {% else %}
-                            <td>
-                                Unknown
-                            </td>
-                            {% endif %}
-                        </tr>
-
-
-                        <tr>
-                            <td>
-
-                                {% for option in answer.question.choice_set.all() %}
-
-                                {% if loop.index == answer.selected %}
-                                <button type="submit" class="btn btn-primary btn-lg " name="answer_{{ answer.id }}" value="{{ loop.index }}">{{ loop.index }}. {{ option }} </button>
-                                <br />
-                                {% else %}
-
-                                <button type="submit" class="btn btn-outline-primary btn-lg " name="answer_{{ answer.id }}" value="{{ loop.index }}">{{ loop.index }}. {{ option }}
-                                </button>
-                                <br />
-                                {% endif %}
-
-                                {% endfor %}
-
-                            </td>
-
-                        </tr>
-                    </table>
-                </form>
-                <form id="finish-exam" method="post" action="{{ url('submit_answersheet', args=[exam.id]) }}">
-                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-                    <button type="submit" class="btn btn-outline-success float-right">交卷（未答 {{ answer_count }} 題）</button>
-                </form>
-                <button type="submit" form="post-action" formaction="{{ url('pending', args=[exam.id]) }}" class="btn btn-secondary float-right" onclick="event.stopPropagation();">
-                    {{trans("save")}}
+        <section class="answering-main">
+            <div class="answering-toolbar">
+                <button id="pause-answering" class="pause-answering" type="button">
+                    <i class="fas fa-pause" aria-hidden="true"></i>暫時離開
                 </button>
-             
             </div>
-        </div>
+
+            <div class="answering-card">
+                <div class="answering-question-heading">
+                    <span id="question-number" class="question-number">Q:1</span>
+                    <span class="question-kind">{% if answer.question.q_type|question_kind == 'listening' %}聽力作答{% else %}閱讀作答{% endif %}</span>
+                </div>
+
+                <form id="answer-form" action="{{ url('testee_answering', args=[exam.id, answer.id]) }}" method="post">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
+                    <input type="hidden" id="selected-answer" name="answer_{{ answer.id }}" value="{% if answer.selected != -1 %}{{ answer.selected }}{% endif %}" />
+                    <input type="hidden" id="next-answer-id" name="next_answer_id" value="" />
+                    <input type="hidden" id="finish-after" name="finish_after" value="" />
+
+                    {% if answer.question.q_type|question_kind == 'listening' %}
+                    <div class="question-audio" role="group" aria-label="{{ trans('Listening question') }}">
+                        <audio id="question-audio" controls preload="metadata">
+                            <source src="{{ answer.question.q_file.url }}" type="audio/mpeg" />
+                            {{ trans("Your browser does not support the audio tag") }}
+                        </audio>
+                    </div>
+                    {% elif answer.question.q_type|question_kind == 'reading' %}
+                    <p class="question-copy">{{ answer.question }}</p>
+                    {% else %}
+                    <p class="question-copy">{{ answer.question }}</p>
+                    {% endif %}
+
+                    <div id="answer-options" class="answer-options" role="radiogroup" aria-label="答案選項">
+                        {% for option in answer.question.choice_set.all() %}
+                        <button type="button"
+                                class="answer-option{% if loop.index == answer.selected %} is-selected{% endif %}"
+                                data-answer-value="{{ loop.index }}"
+                                role="radio"
+                                aria-checked="{% if loop.index == answer.selected %}true{% else %}false{% endif %}">
+                            <span class="answer-option-index">{{ loop.index }}</span>
+                            <span>{{ option }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+
+            <footer class="answering-actions">
+                <button id="later-answer" class="answering-action answering-action-later" type="button">稍後作答</button>
+                <div class="answering-action-group">
+                    <button id="previous-answer" class="answering-action answering-action-secondary" type="button">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>上一題
+                    </button>
+                    <button id="next-answer" class="answering-action answering-action-next" type="button">
+                        下一題<i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                    <button id="submit-answer" class="answering-action answering-action-submit" type="button" hidden>
+                        交卷
+                    </button>
+                </div>
+            </footer>
+        </section>
     </div>
 </main>
 
-<script>
-    const deadline = "{{ deadline }}";
-    
-    function getTimeRemaining(endtime) {
-        const total = Date.parse(endtime) - Date.parse(new Date());
-        const seconds = Math.floor((total / 1000) % 60);
-        const minutes = Math.floor((total / 1000 / 60) % 60);
-        const hours = Math.floor((total / (1000 * 60 * 60)) % 24);
+<div id="pause-modal" class="answering-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-modal-title">
+    <div class="answering-modal-dialog">
+        <div class="answering-modal-icon" aria-hidden="true"><i class="fas fa-mug-hot"></i></div>
+        <h2 id="pause-modal-title">暫時離開</h2>
+        <p>有時限的測驗仍會繼續倒數。換題或交卷時才會儲存選項。</p>
+        <div class="answering-modal-actions">
+            <button id="resume-answering" class="answering-modal-button answering-modal-continue" type="button">繼續作答</button>
+            <button id="pause-submit" class="answering-modal-button answering-modal-confirm" type="button">交卷</button>
+        </div>
+    </div>
+</div>
 
-        return {
-            total,
-            //days,
-            hours,
-            minutes,
-            seconds
-        };
-    }
+<div id="submit-modal" class="answering-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+    <div class="answering-modal-dialog">
+        <h2 id="submit-modal-title">是否確定交卷？</h2>
+        <p>送出後將結束本次測驗。</p>
+        <div class="answering-modal-actions">
+            <button id="cancel-submit" class="answering-modal-button answering-modal-continue" type="button">繼續作答</button>
+            <button id="confirm-submit" class="answering-modal-button answering-modal-confirm" type="button">確定</button>
+        </div>
+    </div>
+</div>
 
-    function initializeClock(id, endtime) {
-        const clock = document.getElementById(id);
-        const hoursSpan = clock.querySelector('.hours');
-        const minutesSpan = clock.querySelector('.minutes');
-        const secondsSpan = clock.querySelector('.seconds');
-
-        function updateClock() {
-            const t = getTimeRemaining(endtime);
-            hoursSpan.innerHTML = String(t.hours).padStart(2, '0');
-            minutesSpan.innerHTML = String(t.minutes).padStart(2, '0');
-            secondsSpan.innerHTML = String(t.seconds).padStart(2, '0');
-
-            if (t.total <= 0) {
-                clearInterval(timeinterval);
-                document.getElementById('finish-exam').submit();
-            } else if (t.total <= 300000) {
-                clock.style.color = 'rgb(212, 30, 30)';
-            } else if (t.total <= 600000) {
-                clock.style.color = 'rgb(255, 205, 40)';
-            } else {
-                //pass
-            }
-        }
-
-        updateClock(); // run function once at first to avoid delay
-        var timeinterval = setInterval(updateClock, 1000);
-    }
-    
-    if (deadline) {
-        initializeClock('clock', deadline); 
-    }
-</script>
+<div id="unanswered-submit-modal" class="answering-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="unanswered-submit-modal-title">
+    <div class="answering-modal-dialog">
+        <h2 id="unanswered-submit-modal-title">您尚有題目未作答，<br>是否確認交卷？</h2>
+        <div class="answering-modal-actions">
+            <button id="cancel-unanswered-submit" class="answering-modal-button answering-modal-continue" type="button">繼續作答</button>
+            <button id="confirm-unanswered-submit" class="answering-modal-button answering-modal-confirm" type="button">交卷</button>
+        </div>
+    </div>
+</div>
 {% endblock %}

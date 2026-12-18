@@ -1,184 +1,131 @@
-{% extends 'layout/new_base.html'%}
-{% block title %}ALCPT - Exam List{% endblock %}
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - {{ trans("Exam List") }}{% endblock %}
+{% block body_class %}exam-list-page{% endblock %}
 
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/exam/exam-list.css') }}">
+{% endblock %}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("Exam List") }}</li>
 {% endblock %}
 
 {% block content %}
-<main class="exam-list">
-    <div class="container exam-card">
-        <div class="row justify-content-center">
-            <div class="col-md-12" style="color: #2563eb;"><font face="標楷體">
-                <h2><b><u>{{ trans("Exam List") }}</u></b></h2>
+<main class="exam-list-page-content" aria-labelledby="exam-list-title">
+    <section class="exam-list-card">
+        <header class="exam-list-card-header">
+            <h1 id="exam-list-title">{{ trans("Exam List") }}</h1>
+        </header>
 
-                <!-- 搜尋與排序 -->
-                <div class="d-flex justify-content-between mb-3">
-                    <input type="text" id="searchInput" class="form-control w-50" placeholder="{{ trans('Search Exam Name') }}...">
-                    <select id="sortSelect" class="form-control w-25">
-                        <option value="name_asc">{{ trans("Name ↑") }}</option>
-                        <option value="name_desc">{{ trans("Name ↓") }}</option>
-                        <option value="start_asc">{{ trans("Start Time ↑") }}</option>
-                        <option value="start_desc">{{ trans("Start Time ↓") }}</option>
-                        <option value="duration_asc">{{ trans("Duration ↑") }}</option>
-                        <option value="duration_desc">{{ trans("Duration ↓") }}</option>
-                    </select>
-                </div>
+        <div class="exam-list-toolbar">
+            <input type="search" id="searchInput" class="exam-search-input" placeholder="{{ trans('Search Exam Name') }}..." aria-label="{{ trans('Search Exam Name') }}">
+            <select id="sortSelect" class="exam-sort-select" aria-label="{{ trans('Sort') }}">
+                <option value="name_asc">{{ trans("Name ↑") }}</option>
+                <option value="name_desc">{{ trans("Name ↓") }}</option>
+                <option value="start_asc">{{ trans("Start Time ↑") }}</option>
+                <option value="start_desc">{{ trans("Start Time ↓") }}</option>
+                <option value="duration_asc">{{ trans("Duration ↑") }}</option>
+                <option value="duration_desc">{{ trans("Duration ↓") }}</option>
+            </select>
+        </div>
 
-                <div class="table-responsive-md">
-                    <table class="table table-bordered table-striped table-hover table-mc-light-blue" id="examTable">
-                        <thead class="thead-light">
-                            <tr>
-                                <th class="text-center">{{ trans("Exam Name") }}</th>
-                                <th class="text-center">{{ trans("Start Time") }}</th>
-                                <th class="text-center">{{ trans("Finish Time") }}</th>
-                                <th class="text-center">{{ trans("Duration") }}({{ trans("min") }})</th>
-                                <th class="text-center">{{ trans("Creator") }}</th>
-                                <th class="text-center">
-                                    <div class="add">
-                                        <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url('exam_create') }}'"><i class="fa fa-plus"></i></button>
-                                        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#promptContent"><i class="fa fa-question-circle"></i></button>
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {% if exams %}
-                                {% for exam in examList %}
-                                <tr style="cursor: pointer" onclick="window.location.href='{{ url('exam_content', args=[exam.id]) }}'">
-                                    <td class="text-center">{{ exam.name }}</td>
-                                    <td class="text-center">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                                    <td class="text-center">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                                    <td class="text-center">{{ exam.duration }}</td>
-                                    <td class="text-center">{{ exam.created_by.name }}</td>
-                                    <td class="text-center d-flex justify-content-center align-items-center">
-                                        {% if exam.start_time < now %}
-                                            <a href="#"
-                                               onclick="event.stopPropagation(); alert('{{ trans('Exam has started, cannot be edited.') }}')"
-                                               class="btn btn-outline-secondary btn-sm mr-2">
-                                                <i class="fa fa-pencil-square-o"></i>
-                                            </a>
-                                        {% else %}
-                                            <a href="{{ url('exam_edit', args=[exam.id]) }}"
-                                               onclick="event.stopPropagation();"
-                                               class="btn btn-outline-secondary btn-sm mr-2">
-                                                <i class="fa fa-pencil-square-o"></i>
-                                            </a>
-                                        {% endif %}
-                                        <button type="submit" form="post-action" formaction="{{ url('exam_delete', args=[exam.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();return confirm('確定執行此操作？')">
-                                            <i class="fa fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
+        <div class="exam-table-wrapper">
+            <table class="exam-table" id="examTable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ trans("Exam Name") }}</th>
+                        <th scope="col">{{ trans("Start Time") }}</th>
+                        <th scope="col">{{ trans("Finish Time") }}</th>
+                        <th scope="col">{{ trans("Duration") }} ({{ trans("min") }})</th>
+                        <th scope="col">{{ trans("Creator") }}</th>
+                        <th scope="col" class="exam-actions-heading">
+                            <a class="exam-add-button" href="{{ url('exam_create') }}" aria-label="{{ trans('Add') }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
+                            <button class="exam-help-button" type="button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="examTableBody">
+                    {% for exam in examList %}
+                    <tr class="exam-row" data-url="{{ url('exam_content', args=[exam.id]) }}" tabindex="0">
+                        <td class="exam-name" data-label="{{ trans('Exam Name') }}">{{ exam.name }}</td>
+                        <td class="exam-start" data-label="{{ trans('Start Time') }}">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') if exam.start_time else '—' }}</td>
+                        <td data-label="{{ trans('Finish Time') }}">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') if exam.finish_time else '—' }}</td>
+                        <td class="exam-duration" data-label="{{ trans('Duration') }}">{{ exam.duration }}</td>
+                        <td data-label="{{ trans('Creator') }}">{{ exam.created_by.name }}</td>
+                        <td data-label="{{ trans('Edit') }}" class="exam-actions">
+                            {% if exam.start_time and exam.start_time < now %}
+                            <button type="button" class="exam-edit-button is-disabled" onclick="event.stopPropagation(); alert('{{ trans('Exam has started, cannot be edited.') }}')" aria-label="{{ trans('Edit') }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></button>
                             {% else %}
-                                <tr>
-                                    <td class="text-center" colspan="6">{{ trans("No Data") }}</td>
-                                </tr>
+                            <a href="{{ url('exam_edit', args=[exam.id]) }}" class="exam-edit-button" onclick="event.stopPropagation();" aria-label="{{ trans('Edit') }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></a>
                             {% endif %}
-                        </tbody>                        
-                    </table>
-                </div>
+                            <button type="submit" form="post-action" formaction="{{ url('exam_delete', args=[exam.id]) }}" class="exam-delete-button" onclick="event.stopPropagation(); return confirm('{{ trans('Sure to delete') }}?')" aria-label="{{ trans('Delete') }}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="exam-empty" colspan="6">{{ trans("No Data") }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
 
-                <!-- Tips Modal -->
-                <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header text-center">
-                                <h5 class="modal-title">{{ trans("Tips") }}</h5>
-                            </div>
-                            <div class="modal-body">
-                                <ul>
-                                    <li>{{ trans("Exam List can look up all the exam records.") }}</li>
-                                    <li>{{ trans("Click one can look up each exam detail.") }}</li>
-                                    <li>{{ trans("Click the plus icon can create an exam.") }}</li>
-                                    <li>{{ trans("Before the exam, if you want to edit content, click the pencil icon.") }}</li>
-                                    <li>{{ trans("Before the exam, if you do not want, click the trash icon.") }}</li>
-                                </ul>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </font></div>
+<div class="modal fade" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="promptTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header exam-modal-header"><h5 class="modal-title" id="promptTitle">{{ trans("Tips") }}</h5></div>
+            <div class="modal-body">
+                <ul>
+                    <li>{{ trans("Exam List can look up all the exam records.") }}</li>
+                    <li>{{ trans("Click one can look up each exam detail.") }}</li>
+                    <li>{{ trans("Click the plus icon can create an exam.") }}</li>
+                    <li>{{ trans("Before the exam, if you want to edit content, click the pencil icon.") }}</li>
+                    <li>{{ trans("Before the exam, if you do not want, click the trash icon.") }}</li>
+                </ul>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button></div>
         </div>
     </div>
-</main>
+</div>
 {% endblock %}
 
 {% block navbarFocused %}
 <script>
-    navbarFocused("TestManager_navbar");
-
-    document.addEventListener("DOMContentLoaded", function() {
-        // 點擊整行導向詳情
-        document.querySelectorAll(".exam-row").forEach(function(row) {
-            row.addEventListener("click", function() {
-                window.location.href = this.dataset.url;
-            });
-        });
-
-        // 搜尋功能
-        document.getElementById("searchInput").addEventListener("keyup", function() {
-            let filter = this.value.toLowerCase();
-            document.querySelectorAll("#examTableBody tr").forEach(function(row) {
-                let name = row.querySelector(".exam-name").textContent.toLowerCase();
-                row.style.display = name.includes(filter) ? "" : "none";
-            });
-        });
-
-        // 簡易排序功能
-        document.getElementById("sortSelect").addEventListener("change", function() {
-            let rows = Array.from(document.querySelectorAll("#examTableBody tr"));
-            let sortValue = this.value;
-            let tbody = document.getElementById("examTableBody");
-
-            rows.sort(function(a,b){
-                if(sortValue.includes("name")) {
-                    let aVal = a.querySelector(".exam-name").textContent;
-                    let bVal = b.querySelector(".exam-name").textContent;
-                    return sortValue.endsWith("asc") ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-                } else if(sortValue.includes("start")) {
-                    let aVal = new Date(a.querySelector(".exam-start").textContent);
-                    let bVal = new Date(b.querySelector(".exam-start").textContent);
-                    return sortValue.endsWith("asc") ? aVal-bVal : bVal-aVal;
-                } else if(sortValue.includes("duration")) {
-                    let aVal = parseInt(a.querySelector(".exam-duration").textContent);
-                    let bVal = parseInt(b.querySelector(".exam-duration").textContent);
-                    return sortValue.endsWith("asc") ? aVal-bVal : bVal-aVal;
-                }
-                return 0;
-            });
-
-            rows.forEach(r => tbody.appendChild(r));
+navbarFocused("TestManager_navbar");
+document.addEventListener("DOMContentLoaded", function() {
+    var rows = Array.prototype.slice.call(document.querySelectorAll("#examTableBody .exam-row"));
+    rows.forEach(function(row) {
+        row.addEventListener("click", function() { window.location.href = row.dataset.url; });
+        row.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") window.location.href = row.dataset.url;
         });
     });
+
+    var search = document.getElementById("searchInput");
+    if (search) search.addEventListener("input", function() {
+        var term = search.value.toLowerCase();
+        rows.forEach(function(row) {
+            row.hidden = !row.querySelector(".exam-name").textContent.toLowerCase().includes(term);
+        });
+    });
+
+    var sort = document.getElementById("sortSelect");
+    if (sort) sort.addEventListener("change", function() {
+        var value = sort.value;
+        rows.sort(function(a, b) {
+            if (value.indexOf("name") === 0) {
+                var names = [a.querySelector(".exam-name").textContent, b.querySelector(".exam-name").textContent];
+                return (value.endsWith("asc") ? names[0].localeCompare(names[1]) : names[1].localeCompare(names[0]));
+            }
+            if (value.indexOf("duration") === 0) {
+                var durations = [Number(a.querySelector(".exam-duration").textContent), Number(b.querySelector(".exam-duration").textContent)];
+                return value.endsWith("asc") ? durations[0] - durations[1] : durations[1] - durations[0];
+            }
+            var dates = [new Date(a.querySelector(".exam-start").textContent), new Date(b.querySelector(".exam-start").textContent)];
+            return value.endsWith("asc") ? dates[0] - dates[1] : dates[1] - dates[0];
+        });
+        rows.forEach(function(row) { document.getElementById("examTableBody").appendChild(row); });
+    });
+});
 </script>
-
-<style>
-body { 
-    font-family: 'DFKai-SB','BiauKai','標楷體', serif; 
-    background: linear-gradient(135deg, #9eadf0); 
-    min-height:100vh; 
-}
-
-.exam-card {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 25px;
-    margin-top: 25px;
-    margin-bottom: 40px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-}
-
-.exam-row:hover {
-    background-color: rgba(108, 122, 224, 0.15);
-    cursor: pointer;
-}
-</style>
 {% endblock %}

@@ -27,7 +27,7 @@
     <div class="manual-toolbar">
         <h1 id="operation-manual-title">{{ trans("Operation Manual") }}</h1>
         <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#ModalOperationManual">
-            <i class="fas fa-list" aria-hidden="true"></i> {{ trans("Browse manuals") }}
+            <i class="fas fa-list" aria-hidden="true"></i> 其他功能手冊
         </button>
     </div>
 
@@ -43,12 +43,12 @@
                     <a class="btn btn-outline-primary btn-block" href="{{ url('OM_User') }}">{{ trans("User") }}</a>
                     <a class="btn btn-outline-primary btn-block" href="{{ url('OM_Report') }}">{{ trans("Report") }}</a>
                     <a class="btn btn-outline-primary btn-block" href="{{ url('OM_Sidebar') }}">{{ trans("Sidebar") }}</a>
-                    {% if request.user|has_perm('SystemManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_SystemManager') }}">{{ trans("System Manager") }}</a>{% endif %}
-                    {% if request.user|has_perm('TestManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TestManager') }}">{{ trans("Test Manager") }}</a>{% endif %}
-                    {% if request.user|has_perm('TBManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBManager') }}">{{ trans("TB Manager") }}</a>{% endif %}
-                    {% if request.user|has_perm('TBOperator') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBOperator') }}">{{ trans("TB Operator") }}</a>{% endif %}
-                    {% if request.user|has_perm('Viewer') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Viewer') }}">{{ trans("Viewer") }}</a>{% endif %}
-                    {% if request.user|has_perm('Testee') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Testee') }}">{{ trans("Testee") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('SystemManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_SystemManager') }}">{{ trans("System Manager") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('TestManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TestManager') }}">{{ trans("Test Manager") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('TBManager') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBManager') }}">{{ trans("TB Manager") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('TBOperator') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_TBOperator') }}">{{ trans("TB Operator") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('Viewer') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Viewer') }}">{{ trans("Viewer") }}</a>{% endif %}
+                    {% if request.user.is_authenticated and request.user|has_perm('Testee') %}<a class="btn btn-outline-primary btn-block" href="{{ url('OM_Testee') }}">{{ trans("Testee") }}</a>{% endif %}
                     <a class="btn btn-outline-secondary btn-block" href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i> {{ trans("Download Operation Manual") }}</a>
                 </div>
             </div>

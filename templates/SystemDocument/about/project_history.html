@@ -1,185 +1,105 @@
+{% extends 'layout/new_base.html' %}
 
-<!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
-    <head>
-    <title>ALCPT - Project History</title>
-    {% include 'about_head.html' %}
-</head>
-<body>
+{% block title %}ALCPT - {{ trans("Project History") }}{% endblock %}
 
-<!-- Header Section Start -->
-<header id="home" class="hero-area">
-    <div class="overlay">
-        <span></span>
-        <span></span>
-    </div>
-    <nav class="navbar navbar-expand-md bg-inverse fixed-top scrolling-navbar">
-        <div class="container">
-            <a href="{{ url('about') }}" class="navbar-brand"><img src="{{ static('/logo/nav-logo-white.png') }}" style="width:130px" alt="" /></a>
+{% block content %}
+<main class="about project-history" role="main">
+    <div class="container py-4">
+        <header class="text-center mb-4">
+            <h1>{{ trans('Project History') }}</h1>
+            <p class="lead">{{ trans('From 2019 till now, we has devoted to this Project ALCPT for more than three years.') }}</p>
+        </header>
 
-        </div>
-        
-        <i class="fas fa-user" style="color: white;"></i>
-            <div class="nav-item">
-                <a class="nav-link page-scroll" style="font-size: 16px; text-align: right;">{{online_num}}/{{reg_num}}</a>
-            </div>
-        
-    </nav>
-    <div class="container">
-        <div class="row space-100" style="padding-top: 100px; font-size: 15px">
-
-            <div class="container py-3">
-                <div class="pricing-header p-3 pb-md-4 mx-auto text-center">
-                    <h1 class="display-4 fw-normal" style="color: white">{{trans('Project History')}}</h1>
-                    <p class="fs-5" style="font-size: 25px; color: white; padding-top: 15px">{{trans('From 2019 till now, we has devoted to this Project ALCPT for more than three years.')}}</p>
-                </div>
-
-                <main>
-                    <div class="row row-cols-1 row-cols-md-3 mb-6 text-center" style="padding-top: 30px">
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm" style="height: 90%;">
-                                <div class="card-header py-3">
-                                    <h4 class="my-0 fw-normal">2019</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">108<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-4">
-                                        <li>{{trans('Project startup')}}</li>
-                                        <li>{{trans('Demand interview')}}</li>
-                                        <li>{{trans('Basic quiz function')}}</li>
-                                        <li>{{trans('Upload question')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-secondary">{{trans('No Doc')}}</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm" style="height: 90%;">
-                                <div class="card-header py-3">
-                                    <h4 class="my-0 fw-normal">2020</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">109<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-4">
-                                        <li>{{trans('Rebuild system framwork')}}</li>
-                                        <li>{{trans('Beautify the layout')}}</li>
-                                        <li>{{trans('Fundamental demand')}}</li>
-                                        <li>{{trans('Exam process structure')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-info" onclick="window.location.href='{{ url('Download_system_pdf') }}'">{{trans('Download')}}</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm" style="height: 90%;">
-                                <div class="card-header py-3">
-                                    <h4 class="my-0 fw-normal">2021</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">110<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-4">
-                                        <li>{{trans('Hosting on server')}}</li>
-                                        <li>{{trans('Layout beautifulize')}}</li>
-                                        <li>{{trans('Achievement system')}}</li>
-                                        <li>{{trans('Bilingual website')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-secondary">{{trans('No Doc')}}</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm" style="height: 90%;">
-                                <div class="card-header py-3">
-                                    <h4 class="my-0 fw-normal">2022</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">111<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-5">
-                                        <li>{{trans('Forum')}}</li>
-                                        <li>{{trans('Difficulty of practice questions')}}</li>
-                                        <li>{{trans('Language switch button')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-info" onclick="window.location.href='{{ url('Download_system_pdf111') }}'">{{trans('Download')}}</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm" style="height: 90%;">
-                                <div class="card-header py-3">
-                                    <h4 class="my-0 fw-normal">2023</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">112<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-4">
-                                        <li>{{trans('Rehosting on server')}}</li>
-                                        <li>{{trans('Layout beautifulize')}}</li>
-                                        <li>{{trans('Word Library')}}</li>
-                                        <li>{{trans('DB backup and restore')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-info" onclick="window.location.href='{{ url('Download_system_pdf112') }}'">{{trans('Download')}}</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col col-6">
-                            <div class="card mb-4 rounded-3 shadow-sm border-primary" style="height: 90%;">
-                                <div class="card-header py-3 text-white bg-primary border-primary">
-                                    <h4 class="my-0 fw-normal">2024</h4>
-                                </div>
-                                <div class="card-body">
-                                    <h1 class="card-title pricing-card-title">113<small class="text-muted fw-light">年班</small></h1>
-                                    <ul class="list-unstyled mt-3 mb-5">
-                                        <li>{{trans('Class-based View')}}</li>
-                                        <li>{{trans('Register number and Online number')}}</li>
-                                        <li>{{trans('Instruction button')}}</li>
-                                    </ul>
-                                    <button type="button" class="w-100 btn btn-lg btn-primary" onclick="window.location.href='{{ url('Download_system_pdf113') }}'">{{trans('Download')}}</button>
-                                </div>
-                            </div>
-                        </div>
-                        
+        <div class="row row-cols-1 row-cols-md-3 text-center">
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header"><h2 class="h5 mb-0">2019</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">108<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Project startup') }}</li>
+                            <li>{{ trans('Demand interview') }}</li>
+                            <li>{{ trans('Basic quiz function') }}</li>
+                            <li>{{ trans('Upload question') }}</li>
+                        </ul>
+                        <span class="btn btn-secondary disabled">{{ trans('No Doc') }}</span>
                     </div>
-
-
-
-                </main>
-
-
+                </div>
             </div>
-
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header"><h2 class="h5 mb-0">2020</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">109<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Rebuild system framwork') }}</li>
+                            <li>{{ trans('Beautify the layout') }}</li>
+                            <li>{{ trans('Fundamental demand') }}</li>
+                            <li>{{ trans('Exam process structure') }}</li>
+                        </ul>
+                        <a class="btn btn-info" href="{{ url('Download_system_pdf') }}">{{ trans('Download') }}</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header"><h2 class="h5 mb-0">2021</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">110<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Hosting on server') }}</li>
+                            <li>{{ trans('Layout beautifulize') }}</li>
+                            <li>{{ trans('Achievement system') }}</li>
+                            <li>{{ trans('Bilingual website') }}</li>
+                        </ul>
+                        <span class="btn btn-secondary disabled">{{ trans('No Doc') }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header"><h2 class="h5 mb-0">2022</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">111<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Forum') }}</li>
+                            <li>{{ trans('Difficulty of practice questions') }}</li>
+                            <li>{{ trans('Language switch button') }}</li>
+                        </ul>
+                        <a class="btn btn-info" href="{{ url('Download_system_pdf111') }}">{{ trans('Download') }}</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header"><h2 class="h5 mb-0">2023</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">112<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Rehosting on server') }}</li>
+                            <li>{{ trans('Layout beautifulize') }}</li>
+                            <li>{{ trans('Word Library') }}</li>
+                            <li>{{ trans('DB backup and restore') }}</li>
+                        </ul>
+                        <a class="btn btn-info" href="{{ url('Download_system_pdf112') }}">{{ trans('Download') }}</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div class="card h-100 shadow-sm border-primary">
+                    <div class="card-header text-white bg-primary"><h2 class="h5 mb-0">2024</h2></div>
+                    <div class="card-body">
+                        <h3 class="h4">113<small class="text-muted">{{ trans('Class') }}</small></h3>
+                        <ul class="list-unstyled">
+                            <li>{{ trans('Class-based View') }}</li>
+                            <li>{{ trans('Register number and Online number') }}</li>
+                            <li>{{ trans('Instruction button') }}</li>
+                        </ul>
+                        <a class="btn btn-primary" href="{{ url('Download_system_pdf113') }}">{{ trans('Download') }}</a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-</header>
-<!-- Header Section End -->
-
-
-
-
-
-
-
-
-
-<!-- Footer Section Start -->
-{% include 'layout/components/footer.html' %}
-{% include "layout/components/common_scripts.html" %}
-<!-- Footer Section End -->
-
-<!-- Go To Top Link -->
-<a href="#" class="back-to-top">
-    <i class="lni-chevron-up"></i>
-</a>
-
-<!-- Preloader -->
-<div id="preloader">
-    <div class="loader" id="loader-1"></div>
-</div>
-<!-- End Preloader -->
-
-<!-- jQuery first, then Tether, then Bootstrap JS. -->
-{% include 'about_foot.html' %}
-</body>
-</html>
+</main>
+{% endblock %}

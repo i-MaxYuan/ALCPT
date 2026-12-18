@@ -1,195 +1,71 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Notification Center{% endblock %}
 
+{% block title %}ALCPT - {{ trans("Notification Center") }}{% endblock %}
+{% block body_class %}announcement-notification-center{% endblock %}
 
-{% block scripts %}
-<script src="{{ static('/javascript/proclamation/notification_center.js') }}"></script>
-{% endblock %}
 {% block stylesheets %}
-<style>
-    label {
-        padding-top: 1px;
-        width: 15px;
-        height: 15px;
-        background-color: red;
-        border-radius: 24px;
-        color: white;
-        text-align: center;
-    }
-</style>
-
+<link rel="stylesheet" href="{{ static('/css/proclamation/manage.css') }}">
 {% endblock %}
 
-{% block path %}
-<li class="breadcrumb-item active" aria-current="page">{{trans("Notification Center")}}</li>
+{% block before_content %}
+<div id="path">
+    <nav aria-label="{{ trans('Breadcrumb') }}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url('Homepage') }}">{{ trans("Proclamation") }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ trans("Notification Center") }}</li>
+        </ol>
+    </nav>
+</div>
 {% endblock %}
 
 {% block content %}
-<main class="exam-record">
-    <div class="container">
-        <ul class="nav nav-tabs" id="newTab" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link active" id="practice-tab" data-toggle="tab" href="#practice" role="tab" aria-controls="practice" aria-selected="true">
-                    {{trans("All")}}
-                    {% if request.user.proclamation_set.all()|unread_count != 0 %}
-                    <label class="notification-custom"><sup>{{ request.user.proclamation_set.all()|unread_count }}</sup></label>
-                    {% endif %}
-                </a>
-            </li>
-            <!---
-            <li class="nav-item">
-                <a class="nav-link" id="exam-tab" data-toggle="tab" href="#exam" role="tab" aria-controls="exam" aria-selected="false">{{trans("Report")}}</a>
-            </li>
-            -->
-        </ul>
-
-        <div class="tab-content" id="tabContent">
-            <div class="tab-pane fade show active" id="practice" role="tabpanel" aria-labelledby="practice-tab">
-                <div class="container">
-                    <div class="row justify-content-center">
-                        <div class="col-md-12">
-                            <h2>{{trans("Notification Center")}}</h2><span>{{trans('Total')}} : {{ request.user.proclamation_set.count() }}</span>
-                            <div class="text-right">
-                                <button class="btn fa fa-check-square-o" type="button" title="Select All" onclick="selectAll();" style="font-size: 24px"></button>
-                                <button class="btn fa fa-exchange" type="button" title="Reverse" onclick="reverseSelect();" style="font-size: 24px"></button>
-                                <button class="btn fa fa-close" type="button" title="Cancel All" onclick="cancelAll();" style="font-size: 24px"></button>
-                                <button class="btn fa fa-trash" type="button" title="Delete Selected" onclick="deleteSelected();" style="font-size: 24px"></button>
-                            </div>
-                            <div class="table-responsive-md">
-                                <table class="table table-hover table-bordered table-striped table-mc-light-blue">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th></th>
-                                            <th></th>
-                                            <th class="text-center">{{trans("Title")}}</th>
-                                            <th class="text-center">{{trans("Content")}}</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <form method="post" id="selectedCheckbox">
-                                        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-                                        <tbody>
-                                            {% for notification in notifications %}
-                                            {% if notification.is_read %}
-                                            <tr>
-                                                <td class="align-middle">
-                                                    <input type="checkbox" name="proclamation" value="{{ notification.id }}" />
-                                                </td>
-                                                <td></td>
-                                                <td class="text-left" data-title="Title：" style="cursor: pointer">
-                                                    <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.title|truncate(20, True) }}</a>
-                                                </td>
-                                                <td class="text-left" data-title="Content：" style="cursor: pointer">
-                                                    <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.text|truncate(60, True) }}</a>
-                                                </td>
-                                                <td>
-                                                    <button type="submit" formmethod="post" formaction="{{ url('notification_delete', args=[notification.id]) }}" aria-label="刪除通知"><i class="fa fa-trash-o"></i></button>
-                                                </td>
-                                            </tr>
-                                            {% else %}
-                                            <tr style="font-weight: bold;">
-                                                <td class="align-middle">
-                                                    <input type="checkbox" name="proclamation" value="{{ notification.id }}" />
-                                                </td>
-                                                <td>
-                                                    <i class="fas fa-circle" style="color: red; font-size: 10px;"></i>
-                                                </td>
-                                                <td class="text-left" data-title="Title：" style="cursor: pointer">
-                                                    <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.title|truncate(20, True) }}</a>
-                                                </td>
-                                                <td class="text-left" data-title="Content：" style="cursor: pointer">
-                                                    <a href="{{ url('proclamation_detail', args=[notification.id]) }}">{{ notification.text|truncate(60, True) }}</a>
-                                                </td>
-                                                <td>
-                                                    <button type="submit" formmethod="post" formaction="{{ url('notification_delete', args=[notification.id]) }}" aria-label="刪除通知"><i class="fa fa-trash-o"></i></button>
-                                                </td>
-                                            </tr>
-                                            {% endif %}
-                                            {% else %}
-                                            <tr>
-                                                <td class="text-center" colspan="5">{{trans("No Notification")}}</td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </form>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<main class="announcement-management-page" aria-labelledby="notification-center-title">
+    <section class="announcement-management-card">
+        <header class="announcement-management-header announcement-notification-header">
+            <div>
+                <p class="announcement-eyebrow">{{ trans("Proclamation") }}</p>
+                <h1 id="notification-center-title">{{ trans("Notification Center") }}</h1>
             </div>
-            <!-- <script>
-                function set_action(action) {
-                    var form = document.getElementById("notificationForm");
-                    if (action === "read") {
-                        form.action = "/proclamation/read/toggle";
-                    } else {
-                        form.action = "/proclamation/delete/toggle";
-                    }
-                    form.submit();
-                }
-            </script> -->
+            <span class="announcement-total">{{ trans('Total') }}：{{ notifications|length }}</span>
+        </header>
 
-            <!-- <div class="tab-pane fade" id="exam" role="tabpanel" aria-labelledby="exam-tab">
-                <div class="container">
-                    <div class="row justify-content-center">
-                        <div class="col-md-12">
-                            <h2>{{trans("Exam Record List")}}</h2>
-
-                            <div class="table-responsive-md">
-                                <table class="table table-hover table-striped table-bordered table-mc-light-blue">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th class="text-center">{{trans("Name")}}</th>
-                                            <th class="text-center">{{trans("Name")}}</th>
-                                            <th class="text-center">{{trans("Start Time")}}</th>
-                                            <th class="text-center">{{trans("Duration")}}</th>
-                                            <th class="text-center">{{trans("Other")}}</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {% for exam in examList %}
-                                        <tr>
-                                            <td class="text-center">{{ exam }}</td>
-                                            <td class="text-center">
-                                                {{ exam.exam_type|readable_exam_type }}
-                                            </td>
-                                            <td class="text-center">
-                                                {{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}
-                                            </td>
-                                            <td class="text-center">{{ exam.duration }} min.</td>
-                                            <td class="text-center">
-                                                {% if not exam|is_finished(request.user) %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
-                                                    {{trans("Start")}}
-                                                </button>
-                                                {% else %}
-                                                <button type="button" class="btn btn-success" disabled>
-                                                    {{trans("Finished")}}
-                                                </button>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% else %}
-                                        <tr>
-                                            <td class="text-center" colspan="5">{{trans("No Data")}}</td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div> -->
+        <form method="post" onsubmit="return confirm('確定刪除勾選的通知？')">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+            <button class="btn btn-outline-danger m-2">刪除勾選通知</button>
+        <div class="announcement-table-wrap">
+            <table class="announcement-table announcement-readonly-table">
+                <caption class="sr-only">{{ trans("Notifications") }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ trans("Title") }}</th>
+                        <th scope="col">{{ trans("Content") }}</th>
+                        <th scope="col">{{ trans("Published") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for notification in notifications %}
+                    <tr class="{% if not notification.is_read %}is-unread{% endif %}">
+                        <td data-label="{{ trans('Title') }}">
+                            <input type="checkbox" name="proclamation" value="{{ notification.id }}" aria-label="選取 {{ notification.title }}">
+                            <a class="announcement-title{% if not notification.is_read %} notification-title-unread{% endif %}" href="{{ url('proclamation_detail', args=[notification.id]) }}">
+                                {% if not notification.is_read %}<i class="fas fa-circle notification-unread-dot" aria-label="{{ trans('Unread notifications') }}"></i>{% endif %}
+                                {{ notification.title }}
+                            </a>
+                        </td>
+                        <td data-label="{{ trans('Content') }}">{{ notification.text|truncate(120, True) }}</td>
+                        <td data-label="{{ trans('Published') }}">
+                            <time datetime="{{ notification.created_time.isoformat() }}">{{ notification.created_time.strftime('%Y/%m/%d %H:%M') }}</time>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td class="announcement-empty" colspan="3">{{ trans("No Notification") }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-    </div>
+    </form>
+    </section>
 </main>
-
-<script>
-    function deleteSelected(){
-        document.getElementById("selectedCheckbox").submit()
-    }
-</script>
 {% endblock %}

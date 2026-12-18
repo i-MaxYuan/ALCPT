@@ -424,7 +424,7 @@ urlpatterns = [
         ])),
 
     # 受測者部分
-        re_path(r'^testee/(?P<exam_type>(1|3|4))', testee.ScoreList.as_view(),
+        re_path(r'^testee/(?P<exam_type>[1-4])', testee.ScoreList.as_view(),
 #     re_path(r'^testee', testee.score_list,
             name='testee_score_list'),  # 受測者主頁（顯示自我成績）
     re_path(
@@ -436,7 +436,7 @@ urlpatterns = [
                     re_path(r'^pending/(?P<exam_id>[0-9]+)$',
                             testee.pending,
                             name='pending'),
-                    re_path(r'^list/(?P<exam_type>(1|3|4))',
+                    re_path(r'^list/(?P<exam_type>[1-4])',
                             testee.ExamListView.as_view(),
                             name='testee_exam_list'),
                     re_path(r'^favorite_question_list$',

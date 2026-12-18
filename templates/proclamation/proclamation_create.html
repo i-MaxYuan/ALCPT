@@ -1,9 +1,11 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}公告編輯｜ALCPT{% endblock %}
+ {% block body_class %}announcement-create{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/proclamation/create.css') }}">{% endblock %}
 {% block path %}<li class="breadcrumb-item"><a href="{{ url('proclamation_manage') }}">公告管理</a></li>{% endblock %}
 {% block content %}
-<main class="container py-4" style="max-width:800px">
-<form method="post" class="card card-body shadow-sm">
+<main class="announcement-create-page">
+<form method="post" class="announcement-card announcement-form">
   <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
   <h1 class="h4">編輯站內公告</h1>
   <p>發布後可在管理頁另外預覽並寄送電子郵件。</p>

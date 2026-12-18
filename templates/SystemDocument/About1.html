@@ -1,14 +1,11 @@
-<!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+{% extends 'layout/new_base.html' %}
 
-<head>
-    <title>ALCPT - About</title>
-    {% include 'layout/components/head.html' %}
-    {% block stylesheets %} {% endblock %}
-</head>
+{% block title %}ALCPT - {{ trans("About") }}{% endblock %}
 
-<body>
-    {% block scripts %}
+{% block stylesheets %}
+{% endblock %}
+
+{% block scripts %}
     <script type="text/javascript">
         function dropdown_toggle(kind) {
             var dropdownKind = "dropdown-menu-" + kind;
@@ -21,9 +18,10 @@
             }
         }
     </script>
-    {% endblock %}
-    {% include 'layout/components/header.html' %}
-    <main class="about" role="main">
+{% endblock %}
+
+{% block content %}
+<main class="about" role="main">
         <div class="jumbotron">
             <h1 class="display-2" style="font-weight: 400">
                 {{trans("Welcome to ALCPT Online Platform")}}
@@ -313,9 +311,5 @@
                 <hr class="featurette-divider" />
             </div>
         </div>
-    </main>
-    {% include "layout/components/footer.html" %}
-{% include "layout/components/common_scripts.html" %}
-</body>
-
-</html>
+</main>
+{% endblock %}

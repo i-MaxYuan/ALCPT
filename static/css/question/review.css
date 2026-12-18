@@ -1,8 +1,27 @@
-.review-table .table>thead>tr>th {
-    text-align: center;
-}
-
-.review-table .table>tbody>tr>td {
-    text-align: center;
-    vertical-align: middle;
+.question-review-page .review-table-wrapper { padding-top: 1.2rem; }
+.question-review-page .review-table { min-width: 74rem; }
+.review-actions-heading { min-width: 16rem; }
+.review-expand-cell { width: 3rem; }
+.review-expand-button, .review-help-button { border: 0; background: transparent; color: #5e6b72; cursor: pointer; }
+.review-expand-button { width: 2rem; height: 2rem; border-radius: .3rem; }
+.review-expand-button:hover, .review-expand-button:focus-visible { background: #e9eef2; outline: 0; }
+.review-content-cell { max-width: 28rem; text-align: left !important; }
+.review-state { display: inline-block; min-width: 4.5rem; padding: .25rem .5rem; border-radius: .35rem; font-size: .82rem; }
+.review-state.state-1 { background: #d8f1df; color: #2d9a4c; }
+.review-state.state-2, .review-state.state-4 { background: #f8d8dd; color: #c95b6b; }
+.review-state.state-3 { background: #eef0f4; color: #626a71; }
+.review-state.state-5, .review-state.state-6 { background: #e4e7e9; color: #5e666b; }
+.review-action { display: inline-flex; min-width: 3.4rem; justify-content: center; margin: .15rem; padding: .35rem .5rem; border-radius: .3rem; color: #fff; font-size: .8rem; text-decoration: none; }
+.review-action:hover, .review-action:focus-visible { color: #fff; filter: brightness(.9); }
+.review-pass { background: #4eae75; }.review-edit { background: #d29b3d; }.review-reject { background: #d96d79; }
+.review-detail-row { background: #f5f7f8 !important; }
+.review-detail-content, .review-detail-reason, .review-meta { text-align: left !important; color: #69747b; font-size: .86rem; }
+.review-detail-content .correct-answer { color: #c95353; font-weight: 600; }
+.review-meta ul { margin: 0; padding-left: 1.2rem; list-style: none; }
+@media (max-width: 800px) {
+    .question-review-page .review-table { min-width: 0; }
+    .question-review-page .review-actions-heading { display: none; }
+    .review-content-cell { max-width: none; }
+    .review-action { min-width: 4rem; }
+    .review-detail-row td { display: block !important; text-align: left !important; }
 }

@@ -1,0 +1,8 @@
+.testee-group-list-page .group-list-toolbar { justify-content: space-between; }
+.testee-group-list-page .group-list-actions { display: flex; align-items: center; gap: .45rem; }
+.testee-group-list-page .group-table { min-width: 58rem; }
+.testee-group-list-page .group-row:focus { box-shadow: inset 0 0 0 2px #8a56ff; }
+@media (max-width: 800px) {
+    .testee-group-list-page .group-list-actions { width: 100%; justify-content: flex-end; }
+    .testee-group-list-page .group-table { min-width: 0; }
+}

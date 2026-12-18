@@ -1,200 +1,130 @@
-{% extends 'layout/new_base.html'%}
-{% block title %}ALCPT - TestPaper List{% endblock %}
+{% extends 'layout/new_base.html' %}
+{% block title %}ALCPT - {{ trans("TestPaper List") }}{% endblock %}
+{% block body_class %}exam-list-page testpaper-list-page{% endblock %}
 
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/exam/exam-list.css') }}">
+{% endblock %}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("TestPaper List") }}</li>
 {% endblock %}
 
 {% block content %}
-<main class="testpaper-list">
-    <div class="container exam-card">
-        <div class="row justify-content-center">
-            <div class="col-md-12" style="color: #2563eb;">
-                <h2><b><u>{{ trans("TestPaper List") }}</u></b></h2>
+<main class="exam-list-page-content" aria-labelledby="testpaper-list-title">
+    <section class="exam-list-card">
+        <header class="exam-list-card-header">
+            <h1 id="testpaper-list-title">{{ trans("TestPaper List") }}</h1>
+        </header>
 
-                <!-- 搜尋與排序 -->
-                <div class="d-flex justify-content-between mb-3">
-                    <input type="text" id="searchInput" class="form-control w-50" placeholder="{{ trans('Search TestPaper Name') }}...">
-                    <select id="sortSelect" class="form-control w-25">
-                        <option value="name_asc">{{ trans("Name ↑") }}</option>
-                        <option value="name_desc">{{ trans("Name ↓") }}</option>
-                        <option value="update_asc">{{ trans("Last Update ↑") }}</option>
-                        <option value="update_desc">{{ trans("Last Update ↓") }}</option>
-                    </select>
-                </div>
+        <div class="exam-list-toolbar">
+            <input type="search" id="searchInput" class="exam-search-input" placeholder="{{ trans('Search TestPaper Name') }}..." aria-label="{{ trans('Search TestPaper Name') }}">
+            <select id="sortSelect" class="exam-sort-select" aria-label="{{ trans('Sort') }}">
+                <option value="name_asc">{{ trans("Name ↑") }}</option>
+                <option value="name_desc">{{ trans("Name ↓") }}</option>
+                <option value="update_asc">{{ trans("Last Update ↑") }}</option>
+                <option value="update_desc">{{ trans("Last Update ↓") }}</option>
+            </select>
+        </div>
 
-                <div class="table-responsive-md">
-                    <table class="table table-bordered table-striped table-hover table-mc-light-blue" id="testpaperTable">
-                        <thead class="thead-light">
-                            <tr>
-                                <th class="text-center">{{ trans("TestPaper Name") }}</th>
-                                <th class="text-center">{{ trans("Valid") }}</th>
-                                <th class="text-center">{{ trans("Used") }}</th>
-                                <th class="text-center">{{ trans("Last Update") }}</th>
-                                <th class="text-center">{{ trans("Creator") }}</th>
-                                <th class="text-center">
-                                    <div class="d-flex justify-content-center">
-                                        <button type="button" class="btn btn-secondary mr-2" onclick="window.location.href='{{ url('testpaper_create') }}'">
-                                            <i class="fa fa-plus"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#promptContent">
-                                            <i class="fa fa-question-circle"></i>
-                                        </button>
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {% if testpapers %}
-                                {% for testpaper in testpaperList %}
-                                <tr class="testpaper-row" data-url="{{ url('view_testpaper_content', args=[testpaper.id]) }}">
-                                    <td class="text-center testpaper-name">{{ testpaper.name }}</td>
-                                    <td class="text-center">
-                                        {% if testpaper.valid %}
-                                            {{ trans("Effective") }}
-                                        {% else %}
-                                            {{ trans("Ineffective") }}
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-center">
-                                        {% if testpaper.is_used %}
-                                            {{ trans("Used") }}
-                                        {% else %}
-                                            {{ trans("Unused") }}
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-center testpaper-update">{{ testpaper.update_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                                    <td class="text-center">{{ testpaper.created_by.name }}</td>
-                                    <td class="text-center d-flex justify-content-center align-items-center">
-                                        {% if testpaper.is_testpaper %}
-                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_valid', args=[testpaper.id]) }}" class="btn btn-outline-success btn-sm mr-2" onclick="event.stopPropagation();">
-                                                <i class="fa fa-check-circle"></i>
-                                            </button>
-                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_unvalid', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm mr-2" onclick="event.stopPropagation();">
-                                                <i class="fa fa-times"></i>
-                                            </button>
-                                            {% if testpaper.valid and testpaper.is_used %}
-                                            <a href="#" class="btn btn-outline-secondary btn-sm mr-2" onclick="event.stopPropagation(); alert('{{ trans("This test paper already used, cannot edit again.") }}');">
-                                                <i class="fa fa-pencil-square-o"></i>
-                                            </a>
-                                            {% else %}
-                                            <a href="{{ url('testpaper_edit', args=[testpaper.id]) }}" class="btn btn-outline-secondary btn-sm mr-2" onclick="event.stopPropagation();">
-                                                <i class="fa fa-pencil-square-o"></i>
-                                            </a>
-                                            {% endif %}
-                                            <button type="submit" form="post-action" formaction="{{ url('testpaper_delete', args=[testpaper.id]) }}" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();return confirm('確定執行此操作？')">
-                                                <i class="fa fa-trash"></i>
-                                            </button>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
+        <div class="exam-table-wrapper">
+            <table class="exam-table testpaper-table" id="testpaperTable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ trans("TestPaper Name") }}</th>
+                        <th scope="col">{{ trans("Valid") }}</th>
+                        <th scope="col">{{ trans("Used") }}</th>
+                        <th scope="col">{{ trans("Last Update") }}</th>
+                        <th scope="col">{{ trans("Creator") }}</th>
+                        <th scope="col" class="exam-actions-heading">
+                            <a class="exam-add-button" href="{{ url('testpaper_create') }}" aria-label="{{ trans('Add') }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
+                            <button class="exam-help-button" type="button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="testpaperTableBody">
+                    {% for testpaper in testpaperList %}
+                    <tr class="exam-row testpaper-row" data-url="{{ url('view_testpaper_content', args=[testpaper.id]) }}" tabindex="0">
+                        <td class="exam-name testpaper-name" data-label="{{ trans('TestPaper Name') }}">{{ testpaper.name }}</td>
+                        <td data-label="{{ trans('Valid') }}">
+                            {% if testpaper.valid %}<span class="testpaper-status is-valid">{{ trans("Effective") }}</span>{% else %}<span class="testpaper-status is-invalid">{{ trans("Ineffective") }}</span>{% endif %}
+                        </td>
+                        <td data-label="{{ trans('Used') }}">
+                            {% if testpaper.is_used %}<span class="testpaper-status is-used">{{ trans("Used") }}</span>{% else %}<span class="testpaper-status is-unused">{{ trans("Unused") }}</span>{% endif %}
+                        </td>
+                        <td class="exam-start testpaper-update" data-label="{{ trans('Last Update') }}">{{ testpaper.update_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                        <td data-label="{{ trans('Creator') }}">{{ testpaper.created_by.name }}</td>
+                        <td data-label="{{ trans('Edit') }}" class="exam-actions">
+                            {% if testpaper.is_testpaper %}
+                            <button type="submit" form="post-action" formaction="{{ url('testpaper_valid', args=[testpaper.id]) }}" class="testpaper-valid-button" onclick="event.stopPropagation();" aria-label="{{ trans('Valid') }}"><i class="fa fa-check-circle" aria-hidden="true"></i></button>
+                            <button type="submit" form="post-action" formaction="{{ url('testpaper_unvalid', args=[testpaper.id]) }}" class="testpaper-invalid-button" onclick="event.stopPropagation();" aria-label="{{ trans('Ineffective') }}"><i class="fa fa-times" aria-hidden="true"></i></button>
+                            {% if testpaper.valid and testpaper.is_used %}
+                            <button type="button" class="exam-edit-button is-disabled" onclick="event.stopPropagation(); alert('{{ trans('This test paper already used, cannot edit again.') }}');" aria-label="{{ trans('Edit') }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></button>
                             {% else %}
-                                <tr>
-                                    <td class="text-center" colspan="6">{{ trans("No Data") }}</td>
-                                </tr>
+                            <a href="{{ url('testpaper_edit', args=[testpaper.id]) }}" class="exam-edit-button" onclick="event.stopPropagation();" aria-label="{{ trans('Edit') }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></a>
                             {% endif %}
-                        </tbody>
-                    </table>
-                </div>
+                            <button type="submit" form="post-action" formaction="{{ url('testpaper_delete', args=[testpaper.id]) }}" class="exam-delete-button" onclick="event.stopPropagation(); return confirm('{{ trans('Sure to delete') }}?');" aria-label="{{ trans('Delete') }}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="exam-empty" colspan="6">{{ trans("No Data") }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
 
-                <!-- Tips Modal -->
-                <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
-                            <div class="modal-header text-center">
-                                <h5 class="modal-title">{{ trans("Tips") }}</h5>
-                            </div>
-                            <div class="modal-body">
-                                <ul>
-                                    <li>{{ trans("Select one can look up each testpaper detail and exam questions.") }}</li>
-                                    <li>{{ trans("Click plus icon can create a testpaper and select exam questions.") }}</li>
-                                    <li>{{ trans("Check icon represents valid testpaper.") }}</li>
-                                    <li>{{ trans("Cross icon represents invalid testpaper and you can edit it.") }}</li>
-                                    <li>{{ trans("If this testpaper has not been used, you can click pencil icon to edit.") }}</li>
-                                    <li>{{ trans("If unused, you can delete via trash icon.") }}</li>
-                                </ul>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
+<div class="modal fade" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="promptTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header exam-modal-header"><h5 class="modal-title" id="promptTitle">{{ trans("Tips") }}</h5></div>
+            <div class="modal-body">
+                <ul>
+                    <li>{{ trans("Select one can look up each testpaper detail and exam questions.") }}</li>
+                    <li>{{ trans("Click plus icon can create a testpaper and select exam questions.") }}</li>
+                    <li>{{ trans("Check icon represents valid testpaper.") }}</li>
+                    <li>{{ trans("Cross icon represents invalid testpaper and you can edit it.") }}</li>
+                    <li>{{ trans("If this testpaper has not been used, you can click pencil icon to edit.") }}</li>
+                    <li>{{ trans("If unused, you can delete via trash icon.") }}</li>
+                </ul>
             </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button></div>
         </div>
     </div>
-</main>
+</div>
 {% endblock %}
 
 {% block navbarFocused %}
 <script>
-    navbarFocused("TestManager_navbar");
-    
-    document.addEventListener("DOMContentLoaded", function() {
-        const tbody = document.querySelector("#testpaperTable tbody");
-        const searchInput = document.getElementById("searchInput");
-        const sortSelect = document.getElementById("sortSelect");
-
-        // 搜尋功能
-        searchInput.addEventListener("keyup", function() {
-            const filter = this.value.toLowerCase();
-            tbody.querySelectorAll("tr").forEach(function(row) {
-                const nameCell = row.querySelector(".testpaper-name");
-                if (!nameCell) return;
-                const text = nameCell.textContent.toLowerCase();
-                row.style.display = text.includes(filter) ? "" : "none";
-            });
-        });
-
-        // 排序功能
-        sortSelect.addEventListener("change", function() {
-            const sortValue = this.value;
-            const rows = Array.from(tbody.querySelectorAll("tr")).filter(r => r.style.display !== "none");
-            rows.sort(function(a, b) {
-                if(sortValue.includes("name")) {
-                    const aVal = a.querySelector(".testpaper-name").textContent;
-                    const bVal = b.querySelector(".testpaper-name").textContent;
-                    return sortValue.endsWith("asc") ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-                } else if(sortValue.includes("update")) {
-                    const aVal = new Date(a.querySelector(".testpaper-update").textContent);
-                    const bVal = new Date(b.querySelector(".testpaper-update").textContent);
-                    return sortValue.endsWith("asc") ? aVal-bVal : bVal-aVal;
-                }
-                return 0;
-            });
-            rows.forEach(r => tbody.appendChild(r));
-        });
-
-        // 點擊整行導向詳情
-        tbody.querySelectorAll("tr").forEach(function(row) {
-            row.addEventListener("click", function(e) {
-                if(e.target.tagName.toLowerCase() !== 'i' && e.target.tagName.toLowerCase() !== 'a') {
-                    window.location.href = this.dataset.url;
-                }
-            });
+navbarFocused("TestManager_navbar");
+document.addEventListener("DOMContentLoaded", function() {
+    var rows = Array.prototype.slice.call(document.querySelectorAll("#testpaperTableBody .testpaper-row"));
+    rows.forEach(function(row) {
+        row.addEventListener("click", function() { window.location.href = row.dataset.url; });
+        row.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") window.location.href = row.dataset.url;
         });
     });
+    var search = document.getElementById("searchInput");
+    if (search) search.addEventListener("input", function() {
+        var term = search.value.toLowerCase();
+        rows.forEach(function(row) { row.hidden = !row.querySelector(".testpaper-name").textContent.toLowerCase().includes(term); });
+    });
+    var sort = document.getElementById("sortSelect");
+    if (sort) sort.addEventListener("change", function() {
+        var value = sort.value;
+        rows.sort(function(a, b) {
+            if (value.indexOf("name") === 0) {
+                var names = [a.querySelector(".testpaper-name").textContent, b.querySelector(".testpaper-name").textContent];
+                return value.endsWith("asc") ? names[0].localeCompare(names[1]) : names[1].localeCompare(names[0]);
+            }
+            var dates = [new Date(a.querySelector(".testpaper-update").textContent), new Date(b.querySelector(".testpaper-update").textContent)];
+            return value.endsWith("asc") ? dates[0] - dates[1] : dates[1] - dates[0];
+        });
+        rows.forEach(function(row) { document.getElementById("testpaperTableBody").appendChild(row); });
+    });
+});
 </script>
-
-<style>
-body { font-family: 'DFKai-SB','BiauKai','標楷體', serif; background: linear-gradient(135deg, #9eadf0); min-height:100vh; }
-
-.exam-card {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 25px;
-    margin-top: 25px;
-    margin-bottom: 40px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-}
-
-.testpaper-row:hover {
-    background-color: rgba(108, 122, 224, 0.15);
-    cursor: pointer;
-}
-</style>
 {% endblock %}

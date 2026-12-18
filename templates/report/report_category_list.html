@@ -1,157 +1,93 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - ReportCategory List{% endblock %}
- {% block path %}
-<li class="breadcrumb-item active" aria-current="page">{{trans("ReportCategory List")}}</li>
-{% endblock %} {% block content %}
-<main class="report-category-list">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-12 table-responsive-md">
-                <h2>{{trans("ReportCategory List")}}</h2>
-                <table class="table table-hover table-bordered table-striped table-mc-light-blue">
-                    <thead class="thead-light">
-                        <tr>
-                            <th class="text-center">{{trans("Category ID")}}</th>
-                            <th class="text-center">{{trans("Name")}}</th>
-                            <th class="text-center">{{trans("Responsibility")}}</th>
-                            <th class="text-center">{{trans("Number")}}</th>
-                            <th>
-                                <div class="add text-center">
-                                    <button class="btn btn-secondary" type="button" onclick="window.location.href='{{ url('report_category_create') }}'"><i class="fa fa-plus"></i></button>
-                                    <button type="button" class="btn" data-toggle="modal" data-target="#promptContent"><i class="fa fa-question-circle"></i></button>
-                                </div>
-                                <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
-                                    <div class="modal-dialog modal-dialog-centered" role="document">
-                                        <div class="modal-content">
-                                            <div class="modal-header text-center">
-                                                <h5 class="modal-title" id="ModalLongTitle">{{trans("Tips")}}</h5>
-                                            </div>
+{% block title %}ALCPT - {{ trans("ReportCategory List") }}{% endblock %}
+{% block body_class %}report-category-list-page{% endblock %}
 
-                                            <div class="modal-body">
-                                                <ul>
-                                                    <li>
-                                                        <p>
-                                                            {{trans("ReportCategory List can look up all the reactions to the problems.")}}
-                                                        </p>
-                                                    </li>
-                                                    <li>
-                                                        <p>
-                                                            {{trans("Click ")}}<i class="fa fa-plus btn btn-secondary"></i>{{trans(" can create a category and define what kind of privilege.")}}
-                                                        </p>
-                                                    </li>
-                                                    <li>
-                                                        <p>
-                                                            {{trans("Click ")}}<i class="fa fa-pencil-square-o"></i>{{trans(" can edit the category name and privilege.")}}
-                                                        </p>
-                                                    </li>
-                                                </ul>
-                                            </div>
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/report/report-category-list.css') }}">
+{% endblock %}
 
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-primary" data-dismiss="modal">{{trans("OK")}}</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+{% block path %}
+<li class="breadcrumb-item active" aria-current="page">{{ trans("ReportCategory List") }}</li>
+{% endblock %}
 
-                            </th>
-                        </tr>
-                    </thead>
+{% block content %}
+<main class="report-category-page-content" aria-labelledby="report-category-title">
+    <section class="report-category-card">
+        <header class="report-category-card-header">
+            <h1 id="report-category-title">{{ trans("ReportCategory List") }}</h1>
+        </header>
 
-                    <tbody>
-                        <div class="add-secret">
-                            <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url('report_category_create') }}'">
-                                <i class="fa fa-plus"></i>
-                            </button>
-                        </div>
-                        {% if report_categories %} {% for category in report_categories %}
-                        <tr style="cursor: pointer" onclick="window.location.href='{{ url('report_category_detail', args=[category.id]) }}'">
-                            <td class="text-center" data-title="Category ID">
-                                {{ category.id }}
-                            </td>
-                            <td class="text-center" data-title="Name">{{ category.name }}</td>
-                            <td class="text-center" data-title="Respo" class="text-center">
-                                {% if category|responsible_unit(privileges.SystemManager) %}
-                                    <span class="badge alert-danger">{{ privileges.SystemManager.value.2 }}</span>
-                                {% endif %} 
-                                
-                                {% if category|responsible_unit(privileges.TestManager) %}
-                                    <span class="badge alert-warning">{{ privileges.TestManager.value.2 }}</span>
-                                {% endif %} 
-
-                                {% if category|responsible_unit(privileges.TBManager) %}
-                                    <span class="badge badge-primary">{{ privileges.TBManager.value.2 }}</span>
-                                {% endif %} 
-                                
-                                {% if category|responsible_unit(privileges.TBOperator) %}
-                                    <span class="badge alert-success">{{ privileges.TBOperator.value.2 }}</span>
-                                {% endif %} 
-                                
-                                {% if category|responsible_unit(privileges.Viewer) %}
-                                    <span class="badge alert-info" style>{{ privileges.Viewer.value.2 }}</span>
-                                {% endif %} 
-                                
-                                {% if category|responsible_unit(privileges.Testee) %}
-                                    <span class="badge alert-dark">{{ privileges.Testee.value.2 }}</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-center" data-title="Number">
-                                {{ category.report_set.all().count() }}
-                            </td>
-                            <td class="text-center">
-                                <a href="{{ url('report_category_edit', args=[category.id]) }}"><i class="fa fa-pencil-square-o fa-fw mb-2"></i></a>&nbsp;
-                            </td>
-                        </tr>
-                        {% endfor %} {% else %}
-                        <tr>
-                            <td class="text-center" colspan="5">{{trans("No Data")}}</td>
-                        </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
+        <div class="report-category-table-wrap">
+            <div class="report-category-toolbar">
+                <span></span>
+                <div class="report-category-actions">
+                    <a class="report-category-add" href="{{ url('report_category_create') }}" aria-label="{{ trans('Add') }}">
+                        <i class="fa fa-plus" aria-hidden="true"></i>
+                    </a>
+                    <button class="report-category-help" type="button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}">
+                        <i class="fa fa-question-circle" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
+
+            <table class="report-category-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ trans("Category ID") }}</th>
+                        <th scope="col">{{ trans("Name") }}</th>
+                        <th scope="col">{{ trans("Responsibility") }}</th>
+                        <th scope="col">{{ trans("Number") }}</th>
+                        <th scope="col">{{ trans("Edit") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in report_categories %}
+                    <tr>
+                        <td data-label="{{ trans('Category ID') }}">{{ category.id }}</td>
+                        <td data-label="{{ trans('Name') }}">
+                            <a class="report-category-name" href="{{ url('report_category_detail', args=[category.id]) }}">{{ category.name }}</a>
+                        </td>
+                        <td data-label="{{ trans('Responsibility') }}" class="report-category-responsibilities">
+                            {% if category|responsible_unit(privileges.SystemManager) %}<span class="responsibility-badge responsibility-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
+                            {% if category|responsible_unit(privileges.TestManager) %}<span class="responsibility-badge responsibility-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}
+                            {% if category|responsible_unit(privileges.TBManager) %}<span class="responsibility-badge responsibility-tb">{{ privileges.TBManager.value.2 }}</span>{% endif %}
+                            {% if category|responsible_unit(privileges.TBOperator) %}<span class="responsibility-badge responsibility-operator">{{ privileges.TBOperator.value.2 }}</span>{% endif %}
+                            {% if category|responsible_unit(privileges.Viewer) %}<span class="responsibility-badge responsibility-viewer">{{ privileges.Viewer.value.2 }}</span>{% endif %}
+                            {% if category|responsible_unit(privileges.Testee) %}<span class="responsibility-badge responsibility-testee">{{ privileges.Testee.value.2 }}</span>{% endif %}
+                        </td>
+                        <td data-label="{{ trans('Number') }}">{{ category.report_set.all().count() }}</td>
+                        <td data-label="{{ trans('Edit') }}">
+                            <a class="report-category-edit" href="{{ url('report_category_edit', args=[category.id]) }}" aria-label="{{ trans('Edit') }} {{ category.name }}">
+                                <i class="fa fa-pencil-square-o" aria-hidden="true"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="report-category-empty" colspan="5">{{ trans("No Data") }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<div class="modal fade" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="promptTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header report-category-modal-header"><h5 class="modal-title" id="promptTitle">{{ trans("Tips") }}</h5></div>
+            <div class="modal-body">
+                <ul>
+                    <li>{{ trans("ReportCategory List can look up all the reactions to the problems.") }}</li>
+                    <li>{{ trans("Click ") }}<i class="fa fa-plus" aria-hidden="true"></i>{{ trans(" can create a category and define what kind of privilege.") }}</li>
+                    <li>{{ trans("Click ") }}<i class="fa fa-pencil-square-o" aria-hidden="true"></i>{{ trans(" can edit the category name and privilege.") }}</li>
+                </ul>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button></div>
         </div>
     </div>
-</main>
+</div>
 {% endblock %}
 
 {% block navbarFocused %}
-<script>
-    navbarFocused("SystemManager_navbar");
-</script>
-
-<style>
-    body {
-        font-family: 'DFKai-SB','BiauKai','標楷體', serif;
-        background: linear-gradient(135deg, #9eadf0);
-        min-height: 100vh;
-    }
-
-    /* ---- 讓表單與背景明顯區分 ---- */
-    .report-category-list .container {
-        background: #ffffff;              /* 白底 */
-        padding: 30px;
-        border-radius: 12px;             /* 圓角 */
-        box-shadow: 0 4px 15px rgba(0,0,0,0.15); /* 陰影 */
-        margin-top: 30px;
-        margin-bottom: 30px;
-    }
-
-    /* 表格標題更突出 */
-    .report-category-list h2 {
-        font-weight: bold;
-        padding-bottom: 15px;
-        border-bottom: 2px solid #dee2e6;
-        margin-bottom: 20px;
-        color: #2563eb;
-    }
-
-    /* 表格更有層次 */
-    .table {
-        background: #fff;
-        border-radius: 8px;
-        overflow: hidden;
-    }
-</style>
-
+<script>navbarFocused("SystemManager_navbar");</script>
 {% endblock %}

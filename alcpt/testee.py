@@ -1105,9 +1105,18 @@ class AnsweringView(View, OnlineUserStat):
             return HttpResponseBadRequest('選項無效。')
         if not _open(exam):
             return HttpResponseBadRequest('目前不在作答時間內。')
+        target = request.POST.get('next_answer_id')
+        following = None
+        if target:
+            if not (target.isascii() and target.isdigit() and len(target) <= 18):
+                return HttpResponseBadRequest('題號無效。')
+            following = get_object_or_404(sheet.answer_set, pk=target)
         answer.selected = int(selected)
         answer.save(update_fields=['selected'])
-        following = sheet.answer_set.filter(selected=-1).first() or answer
+        if request.POST.get('finish_after') == '1':
+            return _finish(request, exam, sheet)
+        if following is None:
+            following = sheet.answer_set.filter(selected=-1).first() or answer
         return redirect('testee_answering', exam_id=exam.pk, answer_id=following.pk)
 
 

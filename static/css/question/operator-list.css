@@ -1,0 +1,20 @@
+.operator-question-page .operator-toolbar { justify-content: flex-start; flex-wrap: wrap; }
+.operator-question-page .operator-filter { height: 2.75rem; min-width: 8rem; border: 2px solid #aaa; border-radius: .65rem; background: #fff; color: #555; padding: .35rem .65rem; }
+.operator-question-page .operator-table { min-width: 78rem; }
+.operator-expand-cell { width: 3rem; }
+.operator-expand-button { width: 2rem; height: 2rem; border: 0; border-radius: .3rem; background: transparent; color: #5e6b72; cursor: pointer; }
+.operator-expand-button:hover, .operator-expand-button:focus-visible { background: #e9eef2; outline: 0; }
+.operator-content-cell { max-width: 28rem; text-align: left !important; }
+.operator-state { display: inline-block; min-width: 4.5rem; padding: .25rem .5rem; border-radius: .35rem; font-size: .82rem; }
+.operator-state.state-1 { background: #d8f1df; color: #2d9a4c; }.operator-state.state-2, .operator-state.state-4 { background: #f8d8dd; color: #c95b6b; }.operator-state.state-3 { background: #eef0f4; color: #626a71; }.operator-state.state-5, .operator-state.state-6 { background: #e4e7e9; color: #5e666b; }
+.operator-action { display: inline-flex; min-width: 3.3rem; justify-content: center; margin: .15rem; padding: .35rem .5rem; border-radius: .3rem; color: #fff; font-size: .8rem; text-decoration: none; }
+.operator-action:hover, .operator-action:focus-visible { color: #fff; filter: brightness(.9); }
+.operator-submit { background: #5f89ca; }.operator-edit { background: #d29b3d; }.operator-delete { background: #d96d79; }
+.operator-detail-row { background: #f5f7f8 !important; }.operator-detail-content, .operator-detail-reason, .operator-meta { text-align: left !important; color: #69747b; font-size: .86rem; }.operator-detail-content .correct-answer { color: #2d9a4c; font-weight: 600; }.operator-meta ul { margin: 0; padding-left: 1.2rem; list-style: none; }
+@media (max-width: 800px) {
+    .operator-question-page .operator-toolbar { align-items: stretch; }
+    .operator-question-page .operator-filter { width: 100%; }
+    .operator-question-page .operator-table { min-width: 0; }
+    .operator-content-cell { max-width: none; }
+    .operator-detail-row td { display: block !important; text-align: left !important; }
+}

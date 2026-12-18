@@ -1,0 +1,25 @@
+.app-page.responsible-report-page { background: #e9e9e9; }
+.responsible-report-page-content { width: min(100%, 76rem); margin: 0 auto; padding: 2rem 1rem 3.5rem; }
+.responsible-report-card { overflow: hidden; border-radius: 1.35rem; background: #fff; box-shadow: 0 .3rem 1rem rgba(42,54,64,.08); }
+.responsible-report-card-header { display: flex; min-height: 4.4rem; align-items: center; justify-content: center; background: #98aabb; color: #fff; }
+.responsible-report-card-header h1 { margin: 0; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 400; }
+.responsible-report-table-wrapper { overflow-x: auto; padding: 3.1rem 3.6rem 2.6rem; }
+.responsible-report-table { width: 100%; border-collapse: collapse; color: #5b5f63; text-align: center; }
+.responsible-report-table th, .responsible-report-table td { padding: .75rem .65rem; border-bottom: 1px solid #e2e2e2; vertical-align: middle; }
+.responsible-report-table th { background: #eef0f4; color: #737a80; font-weight: 500; white-space: nowrap; }
+.responsible-report-table tbody tr:nth-child(even) { background: #fafafa; }
+.responsible-report-table tbody tr.responsible-report-row { cursor: pointer; transition: background-color .15s ease; }
+.responsible-report-table tbody tr.responsible-report-row:hover, .responsible-report-table tbody tr.responsible-report-row:focus { background: #f1f5f7; outline: 0; }
+.responsible-report-help { margin-left: .25rem; padding: 0; border: 0; background: transparent; color: #fff; font-size: .95rem; cursor: pointer; }
+.responsible-report-help:hover, .responsible-report-help:focus-visible { color: #5d6870; }
+.responsible-report-empty { padding: 1.1rem !important; color: #7b858c; font-style: italic; }
+.responsible-report-modal-header { background: #98aabb; color: #fff; }
+@media (max-width: 800px) {
+    .responsible-report-page-content { padding: 1.25rem .7rem 2.5rem; }
+    .responsible-report-table-wrapper { padding: 1rem; }
+    .responsible-report-table thead { display: none; }
+    .responsible-report-table, .responsible-report-table tbody, .responsible-report-table tr, .responsible-report-table td { display: block; width: 100%; }
+    .responsible-report-table tr { padding: .55rem 0; border-bottom: 1px solid #e2e2e2; }
+    .responsible-report-table td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem .55rem; border: 0; text-align: right; }
+    .responsible-report-table td::before { content: attr(data-label); color: #737a80; font-weight: 600; text-align: left; }
+}

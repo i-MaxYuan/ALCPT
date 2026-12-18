@@ -48,8 +48,8 @@
             {{ captcha.captcha }}
           </div>
           <button type="button" class="captcha-refresh" data-captcha-refresh
-            aria-controls="id_captcha_1" aria-label="看不清楚？換一張">
-            看不清楚？換一張
+            aria-controls="id_captcha_1" aria-label="{{ trans('Refresh verification code') }}">
+            {{ trans('Refresh verification code') }}
           </button>
         </div>
         <small class="hint-text">{{ trans("Ignore case") }}</small>

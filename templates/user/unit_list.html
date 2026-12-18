@@ -1,166 +1,94 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Unit List{% endblock %}
+{% block title %}ALCPT - {{ trans("Unit List") }}{% endblock %}
+{% block body_class %}unit-list-page{% endblock %}
 
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/user/unit-list.css') }}">
+{% endblock %}
 
 {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{ trans("Unit List") }}</li>
 {% endblock %}
 
-{% block content %}
-<main class="user-list">
-    <div class="container unit-card">
-
-        <!-- Tabs -->
-        <ul class="nav nav-tabs" id="newTab" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link active" id="department-tab" data-toggle="tab" href="#department" role="tab" aria-controls="department" aria-selected="true">{{ trans("Department") }}</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" id="squadron-tab" data-toggle="tab" href="#squadron" role="tab" aria-controls="squadron" aria-selected="false">{{ trans("Squadron") }}</a>
-            </li>
-        </ul>
-
-        <div class="tab-content mt-3" id="tabContent">
-
-            <!-- Department Tab -->
-            <div class="tab-pane fade show active" id="department" role="tabpanel" aria-labelledby="department-tab">
-                <div class="row justify-content-center">
-                    <div class="col-md-12 mb-3 d-flex align-items-center justify-content-between" style="color: #2563eb;">
-                        <h2 class="mb-0"><b><u>{{ trans("Department List") }}</u></b></h2>
-                        <div class="d-flex gap-2">
-                            <a href="?dept_order={% if dept_order == 'desc' %}asc{% else %}desc{% endif %}&squad_order={{ squad_order }}&active_tab=department" class="btn btn-sm btn-outline-primary">
-                                {% if dept_order == 'desc' %}{{ trans("Sort: Few → Many") }}{% else %}{{ trans("Sort: Many → Few") }}{% endif %}
-                            </a>
-                            <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url('unit_create') }}'">
-                                <i class="fa fa-plus"></i> {{ trans("Add") }}
-                            </button>
-                            <button type="button" class="btn btn-info" data-toggle="modal" data-target="#deleteTipModal">
-                                <i class="fa fa-question-circle"></i> {{ trans("Tips") }}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <div class="table-responsive-md">
-                            <table class="table table-bordered table-striped table-hover user-table">
-                                <thead>
-                                    <tr>
-                                        <th>{{ trans("Order") }}</th>
-                                        <th>{{ trans("Department") }}</th>
-                                        <th>{{ trans("Members") }}</th>
-                                        <th>{{ trans("Edit") }}</th>
-                                        <th>{{ trans("Delete") }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% if departments|length > 0 %}
-                                        {% for department in departments %}
-                                        <tr style="cursor: pointer">
-                                            <td>{{ loop.index }}</td>
-                                            <td>{{ department.name }}</td>
-                                            <td>{{ department.student_count }}</td>
-                                            <td>
-                                                <a href="{{ url('unit_edit', args=['department', department.name]) }}" class="btn btn-outline-primary">
-                                                    <i class="fa fa-pencil-square-o"></i>
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <button type="button" data-url="{{ url('unit_delete', args=['department', department.id]) }}" data-name="{{ department.name }}" onclick="confirmDelete(this)" class="btn btn-outline-danger" aria-label="刪除單位"><i class="fa fa-trash"></i></button>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    {% else %}
-                                        <tr><td colspan="5">{{ trans("No Data") }}</td></tr>
-                                    {% endif %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Squadron Tab -->
-            <div class="tab-pane fade" id="squadron" role="tabpanel" aria-labelledby="squadron-tab">
-                <div class="row justify-content-center">
-                    <div class="col-md-12 mb-3 d-flex align-items-center justify-content-between" style="color: #2563eb;">
-                        <h2 class="mb-0"><b><u>{{ trans("Squadron List") }}</u></b></h2>
-                        <div class="d-flex gap-2">
-                            <a href="?squad_order={% if squad_order == 'desc' %}asc{% else %}desc{% endif %}&dept_order={{ dept_order }}&active_tab=squadron" class="btn btn-sm btn-outline-primary">
-                                {% if squad_order == 'desc' %}{{ trans("Sort: Few → Many") }}{% else %}{{ trans("Sort: Many → Few") }}{% endif %}
-                            </a>
-                            <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url('unit_create') }}'">
-                                <i class="fa fa-plus"></i> {{ trans("Add") }}
-                            </button>
-                            <button type="button" class="btn btn-info" data-toggle="modal" data-target="#deleteTipModal">
-                                <i class="fa fa-question-circle"></i> {{ trans("Tips") }}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <div class="table-responsive-md">
-                            <table class="table table-bordered table-striped table-hover user-table">
-                                <thead>
-                                    <tr>
-                                        <th>{{ trans("Order") }}</th>
-                                        <th>{{ trans("Squadron") }}</th>
-                                        <th>{{ trans("Members") }}</th>
-                                        <th>{{ trans("Edit") }}</th>
-                                        <th>{{ trans("Delete") }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% if squadrons|length > 0 %}
-                                        {% for squadron in squadrons %}
-                                        <tr style="cursor: pointer">
-                                            <td>{{ loop.index }}</td>
-                                            <td>{{ squadron.name }}</td>
-                                            <td>{{ squadron.student_count }}</td>
-                                            <td>
-                                                <a href="{{ url('unit_edit', args=['squadron', squadron.name]) }}" class="btn btn-outline-primary">
-                                                    <i class="fa fa-pencil-square-o"></i> 
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <button type="button" data-url="{{ url('unit_delete', args=['squadron', squadron.id]) }}" data-name="{{ squadron.name }}" onclick="confirmDelete(this)" class="btn btn-outline-danger" aria-label="刪除單位"><i class="fa fa-trash"></i></button>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    {% else %}
-                                        <tr><td colspan="5">{{ trans("No Data") }}</td></tr>
-                                    {% endif %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Delete Tips Modal -->
-        <div class="modal fade text-left" id="deleteTipModal" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header text-center">
-                        <h5 class="modal-title">{{ trans("Delete Tips") }}</h5>
-                    </div>
-                    <div class="modal-body">
-                        <ul>
-                            <li><i class="fa fa-trash text-danger"></i> {{ trans("Click the trash icon to delete a unit.") }}</li>
-                            <li>{{ trans("Only administrators can delete departments or squadrons.") }}</li>
-                            <li>{{ trans("Deleting a department or squadron is permanent and cannot be undone.") }}</li>
-                            <li>{{ trans("Ensure the unit has no important members or data before deleting.") }}</li>
-                        </ul>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
+{% macro unit_table(items, unit_kind, heading, column_heading) %}
+<section class="unit-list-section" aria-labelledby="{{ unit_kind }}-list-title">
+    <h2 id="{{ unit_kind }}-list-title">{{ heading }}</h2>
+    <div class="unit-table-wrapper">
+        <table class="unit-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ trans("Order") }}</th>
+                    <th scope="col">{{ column_heading }}</th>
+                    <th scope="col">{{ trans("Members") }}</th>
+                    <th scope="col">{{ trans("Edit") }}</th>
+                    <th scope="col">{{ trans("Delete") }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for unit in items %}
+                <tr>
+                    <td data-label="{{ trans('Order') }}">{{ loop.index }}</td>
+                    <td data-label="{{ column_heading }}">{{ unit.name }}</td>
+                    <td data-label="{{ trans('Members') }}">{{ unit.student_count }}</td>
+                    <td data-label="{{ trans('Edit') }}">
+                        <a href="{{ url('unit_edit', args=[unit_kind, unit.name]) }}" class="unit-action-button unit-edit-button" aria-label="{{ trans('Edit') }} {{ unit.name }}">
+                            <i class="fa fa-pencil-square-o" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                    <td data-label="{{ trans('Delete') }}">
+                        <button type="button" class="unit-action-button unit-delete-button" data-url="{{ url('unit_delete', args=[unit_kind, unit.id]) }}" data-name="{{ unit.name }}" onclick="confirmDelete(this)"  aria-label="{{ trans('Delete') }} {{ unit.name }}">
+                            <i class="fa fa-trash" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td class="unit-empty-state" colspan="5">{{ trans("No Data") }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+</section>
+{% endmacro %}
+
+{% block content %}
+<main class="unit-list-page-content" aria-labelledby="unit-list-title">
+    <section class="unit-list-card">
+        <header class="unit-list-card-header">
+            <h1 id="unit-list-title">{{ trans("Unit List") }}</h1>
+        </header>
+
+        <div class="unit-list-tabs-row">
+            <ul class="nav nav-tabs unit-list-tabs" id="newTab" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" id="department-tab" data-toggle="tab" href="#department" role="tab" aria-controls="department" aria-selected="true">{{ trans("Department") }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="squadron-tab" data-toggle="tab" href="#squadron" role="tab" aria-controls="squadron" aria-selected="false">{{ trans("Squadron") }}</a>
+                </li>
+            </ul>
+            <div class="unit-list-actions">
+                <a class="unit-sort-button" href="?dept_order={% if dept_order == 'desc' %}asc{% else %}desc{% endif %}&amp;squad_order={{ squad_order }}&amp;active_tab=department">
+                    {{ trans("Sort: Few → Many") if dept_order == 'desc' else trans("Sort: Many → Few") }}
+                </a>
+                <a class="unit-add-button" href="{{ url('unit_create') }}"><i class="fa fa-plus" aria-hidden="true"></i>{{ trans("Add") }}</a>
+                <button type="button" class="unit-tip-button" data-toggle="modal" data-target="#deleteTipModal"><i class="fa fa-question-circle" aria-hidden="true"></i>{{ trans("Tips") }}</button>
+            </div>
+        </div>
+
+        <div class="tab-content unit-tab-content" id="tabContent">
+            <div class="tab-pane fade show active" id="department" role="tabpanel" aria-labelledby="department-tab">
+                {{ unit_table(departments, 'department', trans('Department List'), trans('Department')) }}
+            </div>
+            <div class="tab-pane fade" id="squadron" role="tabpanel" aria-labelledby="squadron-tab">
+                <div class="unit-list-actions unit-list-actions-mobile">
+                    <a class="unit-sort-button" href="?squad_order={% if squad_order == 'desc' %}asc{% else %}desc{% endif %}&amp;dept_order={{ dept_order }}&amp;active_tab=squadron">
+                        {{ trans("Sort: Few → Many") if squad_order == 'desc' else trans("Sort: Many → Few") }}
+                    </a>
+                </div>
+                {{ unit_table(squadrons, 'squadron', trans('Squadron List'), trans('Squadron')) }}
+            </div>
+        </div>
+    </section>
 <dialog id="delete-unit" aria-labelledby="delete-title">
     <form method="post">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
@@ -172,6 +100,23 @@
     </form>
 </dialog>
 </main>
+
+<div class="modal fade" id="deleteTipModal" tabindex="-1" role="dialog" aria-labelledby="deleteTipTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="deleteTipTitle">{{ trans("Delete Tips") }}</h5></div>
+            <div class="modal-body">
+                <ul>
+                    <li><i class="fa fa-trash text-danger" aria-hidden="true"></i> {{ trans("Click the trash icon to delete a unit.") }}</li>
+                    <li>{{ trans("Only administrators can delete departments or squadrons.") }}</li>
+                    <li>{{ trans("Deleting a department or squadron is permanent and cannot be undone.") }}</li>
+                    <li>{{ trans("Ensure the unit has no important members or data before deleting.") }}</li>
+                </ul>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button></div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block navbarFocused %}
@@ -186,88 +131,14 @@ function confirmDelete(button) {
     dialog.querySelector('h2').textContent = '刪除單位「' + button.dataset.name + '」？';
     dialog.showModal();
 }
-
 document.addEventListener("DOMContentLoaded", function() {
-    var activeTab = "{{ active_tab }}";
-    if(activeTab) {
-        var tabEl = document.querySelector('#' + activeTab + '-tab');
-        if(tabEl) {
-            var tab = new bootstrap.Tab(tabEl);
-            tab.show();
-        }
+    var activeTab = "{{ active_tab|default('department') }}";
+    var tabEl = document.querySelector('#' + activeTab + '-tab');
+    if (tabEl && window.bootstrap && bootstrap.Tab) {
+        new bootstrap.Tab(tabEl).show();
+    } else if (tabEl && window.jQuery) {
+        $(tabEl).tab('show');
     }
 });
 </script>
-<style>
-    body {
-        font-family: 'DFKai-SB','BiauKai','標楷體', serif;
-        background: linear-gradient(135deg, #9eadf0);
-        min-height: 100vh;
-    }
-    
-    .unit-card {
-        background: #ffffff;
-        border-radius: 16px;
-        padding: 25px;
-        margin-top: 25px;
-        margin-bottom: 40px;
-        box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-    }
-    
-    /* 表格文字置中 */
-    .user-table th, .user-table td {
-        vertical-align: middle;
-        text-align: center;
-        white-space: normal;
-        word-break: break-word;
-        min-width: 90px;
-        max-width: 120px;
-        padding: 8px 10px;
-    }
-    
-    .user-table th {
-        background-color: #f8f9fa;
-        font-weight: 600;
-    }
-    
-    .user-table td a.btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4px 8px;
-    }
-    
-    @media (max-width: 992px) {
-        .user-table th, .user-table td {
-            min-width: 70px;
-            font-size: 0.9rem;
-        }
-    }
-    
-    /* 分頁 */
-    .pagination .page-item .page-link {
-        min-width: 40px;
-        height: 40px;
-        line-height: 38px;
-        padding: 0;
-        text-align: center;
-        font-size: 0.9rem;
-        border-radius: 6px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    .pagination .page-item.disabled .page-link {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-    
-    .pagination .page-item.active .page-link {
-        background-color: #2563eb;
-        color: white;
-        border-color: #2563eb;
-    }
-</style>
-    
 {% endblock %}
