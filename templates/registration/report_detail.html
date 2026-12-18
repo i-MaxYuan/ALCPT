@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Report{% endblock %}
+{% block title %}ALCPT - {{ trans("Report") }}{% endblock %}
 
 
 {% block stylesheets %}
@@ -39,7 +39,7 @@
                             {% else %}
                             <div>{{ viewed_report.question.q_content|linebreaksbr }}</div>
                             {% endif %}
-                            <h5>Choice</h5>
+                            <h5>{{ trans("Choice") }}</h5>
                             <ol type="A">
                                 {% for choice in viewed_report.question.choice_set.all() %}
                                 <li {% if choice.is_answer %}style="color: green" {% endif %}>

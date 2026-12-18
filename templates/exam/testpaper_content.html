@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - TestPaper Content{% endblock %}
+{% block title %}ALCPT - {{ trans("TestPaper Content") }}{% endblock %}
 
 
 {% block stylesheets %}
@@ -87,7 +87,7 @@
                                     </td>
 
                                     {% else %}
-                                    <td>Unknown</td>
+                                    <td>{{ trans("Unknown") }}</td>
 
                                     {% endif %}
 

@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Exam Score List{% endblock %}
+{% block title %}ALCPT - {{ trans("Exam Score List") }}{% endblock %}
 
 
 {% block path %}
@@ -79,7 +79,7 @@
                 </table>
 
                 <!-- Pagination -->
-                <nav aria-label="Page navigation">
+                <nav aria-label="{{ trans('Pagination') }}">
                     <ul class="pagination justify-content-center">
                         {% if exams.has_previous %}
                         <li class="page-item">

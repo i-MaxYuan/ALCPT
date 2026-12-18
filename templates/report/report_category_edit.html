@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - ReportCategory Edit{% endblock %}
+{% block title %}ALCPT - {{ trans("ReportCategory Edit") }}{% endblock %}
 
 
 {% block stylesheets %}
@@ -82,13 +82,13 @@
                                                            name="{{ privilege }}"
                                                            onclick="updateChipsEdit()"
                                                            {% if category|belongs_to(privilege) %} checked {% endif %}>
-                                                    {{ privilege.value.1 }}
+                                                    {{ trans(privilege.value.1) }}
                                                 </label>
                                                 {% else %}
                                                 <label style="opacity:0.4;">
                                                     <input type="checkbox"
                                                            onclick="this.checked=!this.checked;">
-                                                    <strike>{{ privilege.value.1 }}</strike>
+                                                    <strike>{{ trans(privilege.value.1) }}</strike>
                                                 </label>
                                                 {% endif %}
                                             {% endfor %}
@@ -142,7 +142,7 @@ function updateChipsEdit() {
         if (cb.checked) {
             let chip = document.createElement("div");
             chip.className = "privilege-chip";
-            chip.innerText = cb.id;
+            chip.textContent = cb.closest("label").textContent.trim();
             chips.appendChild(chip);
         }
     });

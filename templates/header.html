@@ -5,7 +5,7 @@
             <i class="fas fa-align-left"></i>
 
         </button>
-        <button class="btn btn-dark d-inline-block d-lg-none ml-auto" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="btn btn-dark d-inline-block d-lg-none ml-auto" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ trans('Toggle navigation') }}">
             <i class="fas fa-align-justify"></i>
         </button>
 
@@ -55,7 +55,7 @@
                         {% endif %}
                         {% else %}
                         <a class="dropdown-item" href="#" style="background: #efefef; padding: 5px 100px 5px">
-                            No notification
+                            {{ trans("No notification") }}
                         </a>
 
                         {% endfor %}

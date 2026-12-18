@@ -12,7 +12,7 @@ msgstr ""
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"Language: zh\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -912,13 +912,13 @@ msgid  "A free practice platform for Military Academy Students."
 msgstr "一個軍事院校學生可以免費練習的ALCPT練習平台"
 
 msgid  "ALCPT is short for American Language Course Placement Test."
-msgstr " "
+msgstr "ALCPT 是 American Language Course Placement Test 的縮寫。"
 
 msgid  "ALCPT distinguishes multiple user permissions, and students can focus on their own permissions to practice."
 msgstr "本系統區分為6個使用者權限，分別為「系統管理員」、「鑑測管理員」、「題庫管理員」、「題庫操作員」、「成績檢閱者」及「受測者」，使用者可以擁有多個使用者權限進行操作。"
 
 msgid  "This system will also generate some simple statistical graphs to make it easier for users to understand their practice status."
-msgstr " "
+msgstr "系統會產生統計圖表，協助使用者掌握練習情形。"
 
 msgid  "Top 5"
 msgstr "前五名"
@@ -1777,6 +1777,656 @@ msgstr "刪除前請確保單位中沒有重要成員或資料。"
 msgid "Only administrators can delete departments or squadrons."
 msgstr "只有管理員才能刪除部門或中隊。"
 
+msgid "      QA"
+msgstr "問答"
 
+msgid "  Grammar"
+msgstr "文法"
 
+msgid "  ShortConversation"
+msgstr "短篇對話"
 
+msgid " Phrase"
+msgstr "片語"
+
+msgid " Understanding"
+msgstr "閱讀理解"
+
+msgid " can create a category and define what kind of privilege."
+msgstr "可新增類別並設定所需權限。"
+
+msgid " can edit the category name and privilege."
+msgstr "可修改類別名稱及權限。"
+
+msgid " can edit this question. "
+msgstr "可編輯此題。"
+
+msgid " means that this question has been passed. "
+msgstr "表示此題已通過審核。"
+
+msgid " means that this question has been rejected and will be deleted. "
+msgstr "表示此題已遭退回，即將刪除。"
+
+msgid "1. Choose one Listening type. (QA / ShortConversation) "
+msgstr "1. 選擇一種聽力題型（問答或短篇對話）。"
+
+msgid "1. Choose one Reading type. (Grammar / Phrase / Understanding) "
+msgstr "1. 選擇一種閱讀題型（文法、片語或閱讀理解）。"
+
+msgid "2. Deside on the number of questions in this test paper."
+msgstr "2. 設定試卷題數。"
+
+msgid "3. Determine the difficulty of this test paper."
+msgstr "3. 設定試卷難度。"
+
+msgid "4. Enter the duration of this test paper. (Optional)"
+msgstr "4. 輸入作答時間（選填）。"
+
+msgid "Account summary"
+msgstr "帳號資訊"
+
+msgid "Achievement Edit"
+msgstr "編輯成就"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Add"
+msgstr "新增"
+
+msgid "Add new questions and submit them for review"
+msgstr "新增題目並送審"
+
+msgid "Answers"
+msgstr "答案"
+
+msgid "Backup codes"
+msgstr "備用碼"
+
+msgid "Before the exam, if you do not want, click the trash icon."
+msgstr "考試開始前，可點選垃圾桶圖示刪除考試。"
+
+msgid "Before the exam, if you want to edit content, click the pencil icon."
+msgstr "考試開始前，可點選鉛筆圖示編輯內容。"
+
+msgid "Breadcrumb"
+msgstr "目前位置"
+
+msgid "Change photo"
+msgstr "更換相片"
+
+msgid "Check icon represents valid testpaper."
+msgstr "勾選圖示表示試卷已啟用。"
+
+msgid "Choose 'continue', you can modify answers."
+msgstr "選擇「繼續」可修改答案。"
+
+msgid "Choose 'settle', this practice end and get a score."
+msgstr "選擇「結算」會結束練習並計算成績。"
+
+msgid "Choose Achievement"
+msgstr "選擇成就"
+
+msgid "Class"
+msgstr "班級"
+
+msgid "Class-based View"
+msgstr "依班級查看"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Click "
+msgstr "點選"
+
+msgid "Click one can look up each exam detail."
+msgstr "點選考試可查看詳細資料。"
+
+msgid "Click one can respond to user questions and know if it is resolved."
+msgstr "點選回報可回覆使用者並查看處理狀態。"
+
+msgid "Click pencil icon to edit the group."
+msgstr "點選鉛筆圖示編輯群組。"
+
+msgid "Click plus icon can create a testpaper and select exam questions."
+msgstr "點選加號新增試卷並選擇題目。"
+
+msgid "Click plus icon to create a testee group."
+msgstr "點選加號新增受測群組。"
+
+msgid "Click the plus icon can create an exam."
+msgstr "點選加號新增考試。"
+
+msgid "Click the start button, practice will start."
+msgstr "點選開始按鈕進行練習。"
+
+msgid "Click trash icon to delete the group."
+msgstr "點選垃圾桶圖示刪除群組。"
+
+msgid "Close sidebar"
+msgstr "關閉側邊選單"
+
+msgid "Completed"
+msgstr "已完成"
+
+msgid "Completed Achievements"
+msgstr "已完成的成就"
+
+msgid "Controlling about exam"
+msgstr "考試管理"
+
+msgid "Create User"
+msgstr "新增使用者"
+
+msgid "Create, edit test papers and create groups of testees"
+msgstr "建立、編輯試卷及建立受測群組"
+
+msgid "Cross icon represents invalid testpaper and you can edit it."
+msgstr "叉號表示試卷尚未啟用，可繼續編輯。"
+
+msgid "Delete Tips"
+msgstr "刪除說明"
+
+msgid "Details"
+msgstr "詳細資料"
+
+msgid "Developer"
+msgstr "開發團隊"
+
+msgid "Disable"
+msgstr "停用"
+
+msgid "Disabled"
+msgstr "已停用"
+
+msgid "Duration ↑"
+msgstr "作答時間 ↑"
+
+msgid "Duration ↓"
+msgstr "作答時間 ↓"
+
+msgid "Edit Achievement"
+msgstr "編輯成就"
+
+msgid "Enable"
+msgstr "啟用"
+
+msgid "Enabled"
+msgstr "已啟用"
+
+msgid "Enter student ID"
+msgstr "請輸入學號"
+
+msgid "Enter your year grade"
+msgstr "請輸入年級"
+
+msgid "Exam List can look up all the exam records."
+msgstr "可在考試清單查看所有考試紀錄。"
+
+msgid "Exam has started, cannot be edited."
+msgstr "考試已開始，無法編輯。"
+
+msgid "Expand"
+msgstr "展開"
+
+msgid "Export Excel"
+msgstr "匯出 Excel"
+
+msgid "Export PDF"
+msgstr "匯出 PDF"
+
+msgid "First page"
+msgstr "第一頁"
+
+msgid "Hide password"
+msgstr "隱藏密碼"
+
+msgid "Home"
+msgstr "首頁"
+
+msgid "If finish this practice, you can choose 'continue' or 'settle'."
+msgstr "練習結束後，可選擇「繼續」或「結算」。"
+
+msgid "If the word have any errors, you can click "
+msgstr "若單字有誤，可點選"
+
+msgid "If this testpaper has not been used, you can click pencil icon to edit."
+msgstr "尚未使用的試卷可點選鉛筆圖示編輯。"
+
+msgid "If unused, you can delete via trash icon."
+msgstr "尚未使用時，可點選垃圾桶圖示刪除。"
+
+msgid "If you want to add the word, please click "
+msgstr "若要新增單字，請點選"
+
+msgid "If you want to cancel this 'Favorite Question', you can click"
+msgstr "若要取消收藏此題，請點選"
+
+msgid "If you want to delete the word, please click "
+msgstr "若要刪除單字，請點選"
+
+msgid "Illustration"
+msgstr "示意圖"
+
+msgid "Important"
+msgstr "重要"
+
+msgid "Instruction button"
+msgstr "操作說明按鈕"
+
+msgid "Introduction"
+msgstr "簡介"
+
+msgid "Last Update ↑"
+msgstr "最後更新 ↑"
+
+msgid "Last Update ↓"
+msgstr "最後更新 ↓"
+
+msgid "Last page"
+msgstr "最後一頁"
+
+msgid "Listening question"
+msgstr "聽力題"
+
+msgid "Look up this exam all information."
+msgstr "查看本次考試的完整資訊。"
+
+msgid "MFA Setup"
+msgstr "設定多因子驗證"
+
+msgid "Main navigation"
+msgstr "主要導覽"
+
+msgid "Multi-factor authentication"
+msgstr "多因子驗證"
+
+msgid "Name ↑"
+msgstr "名稱 ↑"
+
+msgid "Name ↓"
+msgstr "名稱 ↓"
+
+msgid "Next"
+msgstr "下一頁"
+
+msgid "No completed achievements yet."
+msgstr "尚未完成任何成就。"
+
+msgid "No matching users found."
+msgstr "找不到符合條件的使用者。"
+
+msgid "No unfinished achievements yet."
+msgstr "目前沒有未完成的成就。"
+
+msgid "Not logged in"
+msgstr "尚未登入"
+
+msgid "Not set"
+msgstr "尚未設定"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "Online users"
+msgstr "線上人數"
+
+msgid "Open sidebar"
+msgstr "開啟側邊選單"
+
+msgid "Pagination"
+msgstr "分頁導覽"
+
+msgid "Password match"
+msgstr "密碼一致"
+
+msgid "Passwords do not match"
+msgstr "兩次輸入的密碼不一致"
+
+msgid "Permissions"
+msgstr "權限"
+
+msgid "Please enter your account ID"
+msgstr "請輸入帳號"
+
+msgid "Please enter your registered email"
+msgstr "請輸入註冊時的電子郵件地址"
+
+msgid "Please select at least one privilege"
+msgstr "請至少選擇一項權限"
+
+msgid "Practice options"
+msgstr "練習選項"
+
+msgid "Previous"
+msgstr "上一頁"
+
+msgid "Private"
+msgstr "私人"
+
+msgid "Published"
+msgstr "發布時間"
+
+msgid "Question Bank Manager"
+msgstr "題庫管理員"
+
+msgid "Question Operator"
+msgstr "題目操作員"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid "Refresh verification code"
+msgstr "更換驗證碼"
+
+msgid "Regenerate"
+msgstr "重新產生"
+
+msgid "Register number and Online number"
+msgstr "註冊人數與線上人數"
+
+msgid "Remaining"
+msgstr "剩餘"
+
+msgid "Remembered devices"
+msgstr "信任的裝置"
+
+msgid "ReportCategory List can look up all the reactions to the problems."
+msgstr "可在回報類別清單查看各類問題回報。"
+
+msgid "Review and maintain submitted questions"
+msgstr "審核及維護送審題目"
+
+msgid "Review students' scores"
+msgstr "檢閱學生成績"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Score Viewer"
+msgstr "成績檢閱者"
+
+msgid "Search Exam Name"
+msgstr "搜尋考試名稱"
+
+msgid "Search Group Name"
+msgstr "搜尋群組名稱"
+
+msgid "Search TestPaper Name"
+msgstr "搜尋試卷名稱"
+
+msgid "Search by Name"
+msgstr "依姓名搜尋"
+
+msgid "Security"
+msgstr "安全性"
+
+msgid "Select Privilege"
+msgstr "選擇權限"
+
+msgid "Select gender"
+msgstr "選擇性別"
+
+msgid "Select identity"
+msgstr "選擇身分"
+
+msgid "Select one can look up each testpaper detail and exam questions."
+msgstr "點選試卷可查看詳細資料及考題。"
+
+msgid "Show password"
+msgstr "顯示密碼"
+
+msgid "Sort"
+msgstr "排序"
+
+msgid "Start Time ↑"
+msgstr "開始時間 ↑"
+
+msgid "Start Time ↓"
+msgstr "開始時間 ↓"
+
+msgid "Strength"
+msgstr "強度"
+
+msgid "Strong"
+msgstr "強"
+
+msgid "Sure to delete this user"
+msgstr "確定要刪除此使用者嗎"
+
+msgid "System Features"
+msgstr "系統功能"
+
+msgid "Testee Group List can look up members of each exam."
+msgstr "可在受測群組清單查看各場考試的成員。"
+
+msgid "These questions are await review."
+msgstr "以下題目等待審核。"
+
+msgid "This test paper already used, cannot edit again."
+msgstr "試卷已使用，無法再次編輯。"
+
+msgid "Unfinished"
+msgstr "未完成"
+
+msgid "Unfinished achievements"
+msgstr "未完成的成就"
+
+msgid "Unread notifications"
+msgstr "未讀通知"
+
+msgid "Unused"
+msgstr "未使用"
+
+msgid "User list"
+msgstr "使用者清單"
+
+msgid "Verified"
+msgstr "已驗證"
+
+msgid "View achievements and practice listening, reading, words and forum questions"
+msgstr "查看成就、練習聽力與閱讀、學習單字及參與討論"
+
+msgid "View and manage your account settings and basic registration information."
+msgstr "查看及管理帳號設定與基本註冊資料。"
+
+msgid "Weak"
+msgstr "弱"
+
+msgid "Welcome to ALCPT."
+msgstr "歡迎使用 ALCPT。"
+
+msgid "Write down your comments and submit, if you want to delete them, please click "
+msgstr "輸入並送出留言。若要刪除留言，請點選"
+
+msgid "Your browser does not support the audio tag."
+msgstr "您的瀏覽器不支援音訊播放。"
+
+msgid "[Required]"
+msgstr "【必填】"
+
+msgid "inactive"
+msgstr "未啟用"
+
+msgid "Multi-factor authentication disabled."
+msgstr "已停用多因子驗證。"
+
+msgid "Remembered device removed."
+msgstr "已移除信任的裝置。"
+
+msgid "Register success, please login."
+msgstr "註冊成功，請登入。"
+
+msgid "Backup codes regenerated."
+msgstr "已重新產生備用碼。"
+
+msgid "Logout Success."
+msgstr "已登出。"
+
+msgid "Password changed successfully. Please login again."
+msgstr "已變更密碼，請重新登入。"
+
+msgid "Invalid or expired reset link."
+msgstr "密碼重設連結無效或已過期。"
+
+msgid "Email cannot be empty."
+msgstr "請輸入電子郵件地址。"
+
+msgid "Invalid verification link."
+msgstr "驗證連結無效。"
+
+msgid "If the account matches, a reset link will be sent."
+msgstr "若帳號資料相符，系統將寄出密碼重設連結。"
+
+msgid "All fields are required."
+msgstr "請填寫所有欄位。"
+
+msgid "Passwords do not match."
+msgstr "兩次輸入的密碼不一致。"
+
+msgid "Account already exists."
+msgstr "此帳號已存在。"
+
+msgid "Email already registered."
+msgstr "此電子郵件地址已註冊。"
+
+msgid "Welcome! Please enable multi-factor authentication."
+msgstr "歡迎使用，請啟用多因子驗證。"
+
+msgid "Please login first."
+msgstr "請先登入。"
+
+msgid "Multi-factor authentication is already enabled."
+msgstr "多因子驗證已啟用。"
+
+msgid "New password and confirm password do not match."
+msgstr "新密碼與確認密碼不一致。"
+
+msgid "Password cannot be empty."
+msgstr "請輸入密碼。"
+
+msgid "Please enable multi-factor authentication."
+msgstr "請啟用多因子驗證。"
+
+msgid "Failed to send verification email: {}"
+msgstr "驗證信寄送失敗：{}"
+
+msgid "This report has already been resolved."
+msgstr "此回報已處理完畢。"
+
+msgid "Unit name cannot be empty."
+msgstr "請輸入單位名稱。"
+
+msgid "choose the correct unit type."
+msgstr "請選擇正確的單位類型。"
+
+msgid "Unknown unit type."
+msgstr "未知的單位類型。"
+
+msgid "Unit deleted successfully."
+msgstr "已刪除單位。"
+
+msgid "This report has been resolved."
+msgstr "已完成回報處理。"
+
+msgid "This name has already been used."
+msgstr "此名稱已有人使用。"
+
+msgid "Invalid File Type: %(value)s"
+msgstr "檔案類型無效：%(value)s"
+
+msgid "You entered the same email as before."
+msgstr "新電子郵件地址與原地址相同。"
+
+msgid "Verification email sent to "
+msgstr "驗證信已寄至 "
+
+msgid "Failed to send email: "
+msgstr "郵件寄送失敗："
+
+msgid "Reading/Paragraph"
+msgstr "閱讀／段落理解"
+
+msgid "Toggle navigation"
+msgstr "展開或收合導覽選單"
+
+msgid "ALCPT ONLINE LEARNING PLATFORM"
+msgstr "ALCPT 線上學習平台"
+
+msgid "Contact Us."
+msgstr "聯絡我們"
+
+msgid "Program Design."
+msgstr "程式設計"
+
+msgid "Product Tester."
+msgstr "產品測試"
+
+msgid "UI Design."
+msgstr "介面設計"
+
+msgid "Project Manager."
+msgstr "專案管理"
+
+msgid "Developer 109."
+msgstr "109 年開發團隊"
+
+msgid "Developer 110."
+msgstr "110 年開發團隊"
+
+msgid "Email Settings"
+msgstr "電子郵件設定"
+
+msgid "Enter new email"
+msgstr "請輸入新電子郵件地址"
+
+msgid "Send Verification Email"
+msgstr "寄送驗證信"
+
+msgid "Your current email address:"
+msgstr "目前的電子郵件地址："
+
+msgid "Download System PDF"
+msgstr "下載系統介紹 PDF"
+
+msgid "Download OM PDF"
+msgstr "下載操作手冊 PDF"
+
+msgid "Multi Create User"
+msgstr "批次新增使用者"
+
+msgid "Testee Group Member"
+msgstr "受測群組成員"
+
+msgid "Exam Testee Info"
+msgstr "受測者資訊"
+
+msgid "Answersheet Content"
+msgstr "答案卷內容"
+
+msgid "Report Detail"
+msgstr "回報詳細資料"
+
+msgid "Exam Score Detail"
+msgstr "成績明細"
+
+msgid "MFA Verify"
+msgstr "多因子驗證"
+
+msgid "Multi Create"
+msgstr "批次新增"
+
+msgid "Achievement List Testee"
+msgstr "個人成就"
+
+msgid "Operator Edit"
+msgstr "編輯操作員"
+
+msgid "Unit Member List"
+msgstr "單位成員清單"
+
+msgid "Backup Codes"
+msgstr "備用碼"
+
+msgid "Email Setting"
+msgstr "電子郵件設定"

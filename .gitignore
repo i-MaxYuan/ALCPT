@@ -53,6 +53,7 @@ coverage.xml
 
 # Translations
 *.mo
+!alcpt/locale/zh/LC_MESSAGES/django.mo
 *.pot
 
 # Django stuff:

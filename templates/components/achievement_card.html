@@ -20,10 +20,10 @@
             {% endif %}
 
             <div class="d-flex justify-content-center gap-2 mt-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm">View</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm">{{ trans("View") }}</button>
                 {% if allow_accept and progress >= 70 %}
                 <button type="button" class="btn btn-outline-primary btn-sm"
-                    onclick="window.location.href='{{ url('accept_achievement', args=[item.id, item.category]) }}'">Accept</button>
+                    onclick="window.location.href='{{ url('accept_achievement', args=[item.id, item.category]) }}'">{{ trans("Accept") }}</button>
                 {% endif %}
             </div>
         </div>

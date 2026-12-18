@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Report Detail{% endblock %}
+{% block title %}ALCPT - {{ trans("Report Detail") }}{% endblock %}
 
 
 {% block stylesheets %}
@@ -24,16 +24,16 @@
 
                         <div class="card-body">
                             {% if viewed_report.question %}
-                            <h5>Question Content</h5>
+                            <h5>{{ trans("Question Content") }}</h5>
                             {% if viewed_report.question.q_file %}
                             <audio controls preload="none">
                                 <source src="{{ viewed_report.question.q_file.url }}" type="audio/mpeg" />
-                                Your browser does not support the audio tag.
+                                {{ trans("Your browser does not support the audio tag.") }}
                             </audio>
                             {% else %}
                             <div>{{ viewed_report.question.q_content|linebreaksbr }}</div>
                             {% endif %}
-                            <h5>Choice</h5>
+                            <h5>{{ trans("Choice") }}</h5>
                             <ol type="A">
                                 {% for choice in viewed_report.question.choice_set.all() %}
                                 <li {% if choice.is_answer %}style="color: green" {% endif %}>

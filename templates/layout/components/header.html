@@ -17,7 +17,7 @@
             <span id="answering-hours">--</span><b>:</b><span id="answering-minutes">--</span><b>:</b><span id="answering-seconds">--</span>
         </div>
         {% endif %}
-        <button class="btn btn-dark d-inline-flex d-lg-none ml-auto mobile-nav-toggle" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="btn btn-dark d-inline-flex d-lg-none ml-auto mobile-nav-toggle" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ trans('Toggle navigation') }}">
             <i class="fas fa-caret-down" aria-hidden="true"></i>
         </button>
 
@@ -141,7 +141,7 @@
                         {% endif %}
                         {% else %}
                         <a class="dropdown-item" href="#" style="background: #efefef; padding: 5px 100px 5px">
-                            No notification
+                            {{ trans("No notification") }}
                         </a>
 
                         {% endfor %}

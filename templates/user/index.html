@@ -103,7 +103,7 @@
                     {% for listed_user in userList %}
                     <tr class="user-row" data-navigation-url="{{ url('view_profile', args=[listed_user.reg_id]) }}">
                         <td class="account-cell">{{ listed_user.reg_id }}</td>
-                        <td>{{ listed_user.name }}</td>
+                        <td>{{ listed_user.name or trans("Not set") }}</td>
                         <td>{% if listed_user.identity %}{{ listed_user.identity|readableIdentity }}{% else %}{{ trans("Not set") }}{% endif %}</td>
                         <td>{% if listed_user|has_perms(privileges.SystemManager) %}<i class="fas fa-check privilege-system" aria-label="{{ trans('System Manager') }}"></i>{% endif %}</td>
                         <td>{% if listed_user|has_perms(privileges.TestManager) %}<i class="fas fa-check privilege-test" aria-label="{{ trans('Test Manager') }}"></i>{% endif %}</td>

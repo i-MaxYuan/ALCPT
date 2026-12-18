@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Exam Content{% endblock %}
+{% block title %}ALCPT - {{ trans("Exam Content") }}{% endblock %}
  {% block path %}
 <li class="breadcrumb-item" aria-current="page">
     <a href="{{ url('exam_list') }}">{{trans("Exam List")}}</a>
@@ -47,7 +47,7 @@
                                         <h5 class="modal-title" id="TesteeListModalLongTitle">
                                             <p class="card-text">{{trans("Testee List")}}</p>
                                         </h5>
-                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('Close') }}">
                                             <span aria-hidden="true">&times;</span>
                                         </button>
                                     </div>

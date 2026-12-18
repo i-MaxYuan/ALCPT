@@ -64,11 +64,11 @@
 
 {% block pagination %}
 {% if paginator.num_pages > 1 %}<ul class="pagination justify-content-center">
-    <li class="page-item"><a class="page-link" href="?page=1{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="First"><i class="fa fa-angle-double-left"></i></a></li>
-    <li class="page-item {% if not groupList.has_previous() %}disabled{% endif %}">{% if groupList.has_previous() %}<a class="page-link" href="?page={{ groupList.previous_page_number() }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="Previous"><i class="fa fa-angle-left"></i></a>{% else %}<span class="page-link"><i class="fa fa-angle-left"></i></span>{% endif %}</li>
+    <li class="page-item"><a class="page-link" href="?page=1{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="{{ trans('First page') }}"><i class="fa fa-angle-double-left"></i></a></li>
+    <li class="page-item {% if not groupList.has_previous() %}disabled{% endif %}">{% if groupList.has_previous() %}<a class="page-link" href="?page={{ groupList.previous_page_number() }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="{{ trans('Previous') }}"><i class="fa fa-angle-left"></i></a>{% else %}<span class="page-link"><i class="fa fa-angle-left"></i></span>{% endif %}</li>
     {% for page in paginator.page_range %}<li class="page-item {% if page == groupList.number %}active{% endif %}"><a class="page-link" href="?page={{ page }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}">{{ page }}</a></li>{% endfor %}
-    <li class="page-item {% if not groupList.has_next() %}disabled{% endif %}">{% if groupList.has_next() %}<a class="page-link" href="?page={{ groupList.next_page_number() }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="Next"><i class="fa fa-angle-right"></i></a>{% else %}<span class="page-link"><i class="fa fa-angle-right"></i></span>{% endif %}</li>
-    <li class="page-item"><a class="page-link" href="?page={{ paginator.num_pages }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="Last"><i class="fa fa-angle-double-right"></i></a></li>
+    <li class="page-item {% if not groupList.has_next() %}disabled{% endif %}">{% if groupList.has_next() %}<a class="page-link" href="?page={{ groupList.next_page_number() }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="{{ trans('Next') }}"><i class="fa fa-angle-right"></i></a>{% else %}<span class="page-link"><i class="fa fa-angle-right"></i></span>{% endif %}</li>
+    <li class="page-item"><a class="page-link" href="?page={{ paginator.num_pages }}{% if request.GET.get('group_name') %}&group_name={{ request.GET.get('group_name') }}{% endif %}" aria-label="{{ trans('Last page') }}"><i class="fa fa-angle-double-right"></i></a></li>
 </ul>{% endif %}
 {% endblock %}
 

@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Multi Create User{% endblock %}
+{% block title %}ALCPT - {{ trans("Multi Create User") }}{% endblock %}
 
 
 {% block scripts %}
@@ -56,7 +56,7 @@
                                         {% for privilege in privileges.values() %}
                                         <li>
                                             <input type="checkbox" id="{{ privilege.value.0 }}" name="{{ privilege }}" onchange="privilege_not_empty()" {% if privilege == privilege.Testee %} checked {% endif %}>
-                                            &nbsp;{{ privilege.value.1 }}
+                                            &nbsp;{{ trans(privilege.value.1) }}
                                         </li>
                                         {% endfor %}
                                     </ul>

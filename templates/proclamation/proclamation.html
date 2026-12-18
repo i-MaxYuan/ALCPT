@@ -1,6 +1,6 @@
 {% extends 'layout/new_base.html' %}
 
-{% block title %}ALCPT - Proclamation{% endblock %}
+{% block title %}ALCPT - {{ trans("Proclamation") }}{% endblock %}
 {% block body_class %}dashboard-home{% endblock %}
 {% block before_content %}{% endblock %}
 
@@ -13,7 +13,7 @@
     <div class="dashboard-container">
         <section class="home-hero" aria-labelledby="dashboard-title">
             <div class="home-hero-copy">
-                <span class="home-eyebrow">ALCPT ONLINE LEARNING PLATFORM</span>
+                <span class="home-eyebrow">{{ trans("ALCPT ONLINE LEARNING PLATFORM") }}</span>
                 <h1 id="dashboard-title">{{ trans("歡迎來到ALCPT線上練習平台") }}</h1>
                 <p>{{ trans("本平台是一個可幫助您提高英文水平評估學習效果的網站") }}</p>
 

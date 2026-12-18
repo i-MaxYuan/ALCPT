@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - Leaderboard{% endblock %}
+{% block title %}ALCPT - {{ trans("Leaderboard") }}{% endblock %}
 
 
 {% block path %}
@@ -35,9 +35,9 @@
                             {% else %}
 
                             <tr>
-                                <td class="text-center" data-title="Rank">{{ loop.index }}</td>
-                                <td class="text-center" data-title="Name">{{ answersheet.user.name  }}</td>
-                                <td class="text-center" data-title="Score">{{ answersheet.score }}</td>
+                                <td class="text-center" data-title="{{ trans('Rank') }}">{{ loop.index }}</td>
+                                <td class="text-center" data-title="{{ trans('Name') }}">{{ answersheet.user.name or "—" }}</td>
+                                <td class="text-center" data-title="{{ trans('Score') }}">{{ answersheet.score }}</td>
 
                             </tr>
                             {% endif %}
@@ -49,7 +49,7 @@
 
                         {% else %}
 
-                        no data
+                        {{ trans("No Data") }}
                         {% endif %}
 
 
@@ -78,9 +78,9 @@
                             {% if loop.index < 11 %}
 
                             <tr>
-                                <td class="text-center" data-title="Rank">{{ loop.index }}</td>
-                                <td class="text-center" data-title="Name">{{ user.name }}</td>
-                                <td class="text-center" data-title="Level">{{ user.level }}</td>
+                                <td class="text-center" data-title="{{ trans('Rank') }}">{{ loop.index }}</td>
+                                <td class="text-center" data-title="{{ trans('Name') }}">{{ user.name or "—" }}</td>
+                                <td class="text-center" data-title="{{ trans('Level') }}">{{ user.level }}</td>
 
                             </tr>
                             {% endif %}

@@ -12,7 +12,7 @@
 
 <!-- 路徑 -->
 <div id="path">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ trans('Breadcrumb') }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item">
                 <a href="{{ url('Homepage') }}">{{ trans("Home") }}</a>
@@ -55,7 +55,7 @@
                     </button>
                 {% else %}
                     <button id="report" type="button" data-navigation-url="{{ url('report_list') }}">
-                        Report <label class="notification-badge">{{ request.user|get_report_notification }}</label>
+                        {{ trans("Report") }} <label class="notification-badge">{{ request.user|get_report_notification }}</label>
                     </button>
                 {% endif %}
             </div>

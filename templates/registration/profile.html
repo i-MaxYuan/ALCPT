@@ -5,7 +5,7 @@
 
 {% block before_content %}
 <div id="path" class="profile-breadcrumb">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ trans('Breadcrumb') }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ url('Homepage') }}">{{ trans("Account") }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ trans("Profile") }}</li>
@@ -31,13 +31,13 @@
         </a>
         <div class="profile-summary">
             {% if user.photo %}
-            <img class="profile-avatar" src="{{ user.photo.url }}" alt="{{ user.name|default(user.reg_id) }}">
+            <img class="profile-avatar" src="{{ user.photo.url }}" alt="{{ user.name|default(user.reg_id, true) }}">
             {% else %}
             <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
             {% endif %}
-            <h2>{{ user.name|default(user.reg_id) }}</h2>
+            <h2>{{ user.name|default(user.reg_id, true) }}</h2>
             <span class="profile-identity">{{ user.identity|readableIdentity }}</span>
-            <p>{{ user.introduction|default(trans("Welcome to ALCPT.")) }}</p>
+            <p>{{ user.introduction|default(trans("Welcome to ALCPT."), true) }}</p>
         </div>
         <div class="profile-meta">
             <span>{{ trans("Last login") }}: {{ user.last_login }}</span>
@@ -49,9 +49,9 @@
     <section class="profile-details" aria-labelledby="user-details-title">
         <h2 id="user-details-title"><i class="far fa-id-card" aria-hidden="true"></i>{{ trans("User Profile") }}</h2>
         <div class="profile-grid">
-            <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset")) }}</dd></div>
+            <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset"), true) }}</dd></div>
             <div><dt>{{ trans("Gender") }}</dt><dd>{% if user.gender == 1 %}{{ trans("Male") }}{% elif user.gender == 2 %}{{ trans("Female") }}{% elif user.gender == 3 %}{{ trans("Privacy") }}{% else %}{{ trans("Unset") }}{% endif %}</dd></div>
-            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset")) }}{% if user.email_is_verified %} <i class="fas fa-check-circle text-success" aria-label="{{ trans('Verified') }}"></i>{% endif %}</dd></div>
+            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}{% if user.email_is_verified %} <i class="fas fa-check-circle text-success" aria-label="{{ trans('Verified') }}"></i>{% endif %}</dd></div>
             <div class="profile-permissions"><dt>{{ trans("Privilege") }}</dt><dd>
                 {% if user|has_perms(privileges.SystemManager) %}<span class="permission-badge permission-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
                 {% if user|has_perms(privileges.TestManager) %}<span class="permission-badge permission-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}
@@ -65,10 +65,10 @@
         {% if user.identity == 2 and user.student %}
         <h2 class="student-details-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i>{{ trans("Student Profile") }}</h2>
         <div class="profile-grid student-grid">
-            <div><dt>{{ trans("Student ID") }}</dt><dd>{{ user.student.stu_id|default(trans("Unset")) }}</dd></div>
-            <div><dt>{{ trans("Department") }}</dt><dd>{{ user.student.department|default(trans("Unset")) }}</dd></div>
-            <div><dt>{{ trans("Squadron") }}</dt><dd>{{ user.student.squadron|default(trans("Unset")) }}</dd></div>
-            <div><dt>{{ trans("Year Grade") }}</dt><dd>{{ user.student.grade|default(trans("Unset")) }}</dd></div>
+            <div><dt>{{ trans("Student ID") }}</dt><dd>{{ user.student.stu_id|default(trans("Unset"), true) }}</dd></div>
+            <div><dt>{{ trans("Department") }}</dt><dd>{{ user.student.department|default(trans("Unset"), true) }}</dd></div>
+            <div><dt>{{ trans("Squadron") }}</dt><dd>{{ user.student.squadron|default(trans("Unset"), true) }}</dd></div>
+            <div><dt>{{ trans("Year Grade") }}</dt><dd>{{ user.student.grade|default(trans("Unset"), true) }}</dd></div>
         </div>
         {% endif %}
     </section>
