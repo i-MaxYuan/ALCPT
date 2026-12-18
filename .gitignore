@@ -100,6 +100,7 @@ ENV/
 env.bak/
 venv.bak/
 logs/
+staticfiles/
 backup_files/
 
 # Spyder project settings
