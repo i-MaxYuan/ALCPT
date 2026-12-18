@@ -121,7 +121,7 @@ class ProclamationCenter(View,OnlineUserStat):
     
     def do_content_works(self,request):
         privileges = Identity.__members__
-        proclamations = Proclamation.objects.filter(is_public=True)
+        proclamations = Proclamation.visible_to(request.user)
 
         now_time = datetime.datetime.now()
 

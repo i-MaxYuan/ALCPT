@@ -8,11 +8,11 @@
     <h2>{{ trans("Verification code") }}</h2>
     <form action="{{ url('mfa_verify') }}" method="post">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-      <label for="code">{{ trans("Verification code") }}</label>
-      <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-control" required autofocus>
+      <label for="code">請輸入驗證器的 6 位數字，或一組備用碼</label>
+      <input id="code" name="code" type="text" autocapitalize="characters" spellcheck="false" autocomplete="one-time-code" class="form-control" required autofocus>
       <label class="remember-row" for="remember_device">
         <input id="remember_device" name="remember_device" type="checkbox">
-        <span>{{ trans("Remember this device") }}</span>
+        <span>信任這部私人裝置 30 天（共用電腦請勿勾選）</span>
       </label>
       <button type="submit" class="btn btn-primary">{{ trans("Verify") }}</button>
     </form>

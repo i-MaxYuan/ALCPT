@@ -13,9 +13,12 @@
                     <div class="card-body">
                         <h5 class="card-title">{{ proclamation.title }}</h5>
 
-                        <!-- <p class="card-text">{{ proclamation.text|linebreaksbr }}</p> -->
+                        {% if proclamation.exam_id %}
                         <p class="card-text">{{ trans("Start Time") }} : {{ time }}</p>
                         <p class="card-text">{{ trans("Duration")}} : {{ duration }} {{ trans("minutes") }}</p>
+                        {% else %}
+                        <p style="white-space:pre-wrap">{{ proclamation.text }}</p>
+                        {% endif %}
 
                         <footer class="blockquote-footer">
                             {{ proclamation.created_by }} {{ trans("in") }}

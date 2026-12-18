@@ -25,7 +25,8 @@
                         {{ trans("SystemManager") }}
                     </a>
                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="SystemManager_navbar">
-                        <a class="dropdown-item" href="{{ url('proclamation_create') }}"><i class="fas fa-bullhorn"></i>{{ trans("Proclamation Create") }}</a>
+                        <a class="dropdown-item" href="{{ url('compose_mail') }}"><i class="fas fa-envelope"></i>統一寄送 Email</a>
+                        <a class="dropdown-item" href="{{ url('proclamation_manage') }}"><i class="fas fa-bullhorn"></i>公告管理</a>
                         <a class="dropdown-item" href="{{ url('user_list') }}"><i class="fas fa-users"></i>{{ trans("User List") }}</a>
                         <a class="dropdown-item" href="{{ url('unit_list') }}"><i class="fas fa-school"></i>{{ trans("Unit List") }}</a>
                         <a class="dropdown-item" href="{{ url('report_category_list') }}"><i class="fas fa-question"></i>{{ trans("ReportCategory List") }}</a>

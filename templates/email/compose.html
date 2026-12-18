@@ -1,0 +1,71 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}統一寄送 Email｜ALCPT{% endblock %}
+{% block path %}<li class="breadcrumb-item active">統一寄送 Email</li>{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:800px">
+<section class="card card-body shadow-sm">
+{% if receipt %}
+  <h1 class="h4">{{ '郵件寄送結果' if receipt.finished else '郵件處理中' }}</h1>
+  <p>預計寄送 {{ receipt.total }} 封，另略過 {{ receipt.skipped }} 個帳號。</p>
+  <dl class="row">
+    <dt class="col-8">SMTP 伺服器已接受</dt><dd class="col-4">{{ receipt.accepted }}</dd>
+    <dt class="col-8">拒絕或寄送失敗</dt><dd class="col-4">{{ receipt.refused }}</dd>
+    <dt class="col-8">尚未寄出或結果未確認</dt><dd class="col-4">{{ unknown }}</dd>
+  </dl>
+  <p>伺服器接受郵件後，收件端仍可能退信或將信件歸入垃圾郵件。</p>
+  {% if unknown %}<p role="alert">請先查核郵件服務紀錄，避免重複寄送。</p>{% endif %}
+  <a href="{{ url('compose_mail') }}">撰寫新信</a>
+{% else %}
+  <h1 class="h4">{{ '確認寄送 Email' if token else '統一寄送 Email' }}</h1>
+  <p>直接寄到使用者的電子信箱。每人收到獨立信件，網站不會發布公告。</p>
+  {% if not enabled %}<p class="alert alert-warning">尚未啟用 SMTP，暫時只能預覽。</p>{% endif %}
+  {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    {% if token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="scope" value="{{ data.get('scope') }}">
+      <textarea hidden name="accounts">{{ data.get('accounts','') }}</textarea>
+      <input type="hidden" name="subject" value="{{ subject }}">
+      <textarea hidden name="body">{{ body }}</textarea>
+      <div class="alert alert-info">
+        {{ '全部使用者' if data.get('scope')=='all' else '指定帳號' }}，將寄到 <strong>{{ count }}</strong> 個已驗證信箱。
+        共略過 {{ skipped }} 個帳號（未驗證、空白、格式無效或信箱重複）。
+      </div>
+      {% if data.get('scope')=='selected' %}<p style="white-space:pre-line">指定帳號　{{ data.get('accounts') }}</p>{% endif %}
+      <h2 class="h5 text-break">{{ subject }}</h2>
+      <p class="text-break" style="white-space:pre-wrap">{{ body }}</p>
+      <p>請在 10 分鐘內確認。寄出後無法收回。</p>
+      {% if enabled and count %}<button type="submit" class="btn btn-primary" name="action" value="send">確認寄出 {{ count }} 封 Email</button>{% endif %}
+      <button class="btn btn-outline-secondary" name="action" value="edit">返回編輯</button>
+    {% else %}
+      <label for="scope">收件人</label>
+      <select id="scope" name="scope" class="form-control mb-3">
+        <option value="selected">指定使用者帳號</option>
+        <option value="all" {% if data.get('scope')=='all' %}selected{% endif %}>所有已驗證信箱的使用者</option>
+      </select>
+      <div id="recipients">
+        <label for="accounts">帳號（每行一個）</label>
+        <textarea class="form-control mb-3" id="accounts" name="accounts" rows="3">{{ data.get('accounts','') }}</textarea>
+      </div>
+      <label for="subject">主旨</label>
+      <input id="subject" class="form-control mb-3" name="subject" maxlength="255" value="{{ data.get('subject','') }}" required>
+      <label for="body">信件內容</label>
+      <textarea class="form-control mb-3" name="body" id="body" rows="9" required>{{ data.get('body','') }}</textarea>
+      <button class="btn btn-primary" name="action" value="preview">預覽信件與收件人數</button>
+      <script>
+      const scopeSelect = document.getElementById('scope');
+      function updateRecipients() {
+        const selected = scopeSelect.value === 'selected';
+        document.getElementById('recipients').hidden = !selected;
+        document.getElementById('accounts').required = selected;
+      }
+      scopeSelect.addEventListener('change', updateRecipients);
+      updateRecipients();
+      </script>
+    {% endif %}
+  </form>
+{% endif %}
+</section>
+</main>
+{% endblock %}

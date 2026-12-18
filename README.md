@@ -368,7 +368,7 @@ python manage.py runserver
 | `DJANGO_SESSION_COOKIE_SECURE` / `DJANGO_CSRF_COOKIE_SECURE` | DEBUG=False 自動 True。⚠️ 本機 http 誤設 True＝登入後馬上變未登入 |
 | `DJANGO_SECURE_SSL_REDIRECT` | True＝http 全導向 https；本機開會導向失敗 |
 | `DJANGO_SECURE_HSTS_SECONDS` 等 HSTS 組 | 正式機 https 穩定了才開；先確認所有子網域都支援 https |
-| `DJANGO_SESSION_COOKIE_AGE` / `SESSION_SAVE_EVERY_REQUEST` | 8 小時／滑動式續期（預設即可） |
+| `DJANGO_SESSION_COOKIE_AGE` / `DJANGO_SESSION_SAVE_EVERY_REQUEST` | 預設 1800 秒，True 時每次請求續期 |
 
 </details>
 
@@ -771,3 +771,17 @@ curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈
 `cd ~/Desktop/ALCPT116` → `source .venv/bin/activate` → `python manage.py runserver`
 
 </div>
+
+
+## Render 公告與登入設定
+
+部署新版前請備份資料庫，執行 `python manage.py migrate`，再啟動新版服務。遷移 0023 保留舊公開公告，加入收件範圍、上架狀態與郵件寄送紀錄。
+
+- 設定 `DJANGO_SESSION_COOKIE_AGE=1800` 和 `DJANGO_SESSION_SAVE_EVERY_REQUEST=True`。若已有舊值，請同步更新。閒置逾時前可按「繼續使用」，不影響考試截止時間。
+- 寄信需設定 `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`、`EMAIL_HOST`、`EMAIL_PORT`、`EMAIL_USE_TLS`、`EMAIL_HOST_USER`、`EMAIL_HOST_PASSWORD`。請在部署平台保管密碼，並確認服務可連線至指定 SMTP 主機。
+- 從「系統管理員 → 公告與統一寄信」新增站內公告，預設限登入者閱覽。指定帳號請每行輸入一個。公開公告可供訪客閱讀。發布不會自動寄信。
+- 上架後可預覽收件地址數量，確認後才以密件副本寄給範圍內已驗證的信箱。每則公告僅允許一次寄送，每批最多 50 個地址。批次接受數不代表每位收件者都已收到。若中途失敗或長時間顯示寄送中，先查郵件服務紀錄，避免重複寄信。
+
+### 直接寄送 Email
+
+「系統管理員 → 統一寄送 Email」可直接撰寫信件，不需建立公告。指定使用者帳號或全部使用者後，會排除未驗證、空白、格式錯誤和重複信箱。預覽有效 10 分鐘，確認後透過 SMTP 逐封寄送，遷移 0024 的紀錄表僅保存寄件管理員、時間、識別碼和數量。寄送採同步處理，若連線中斷，先查核 SMTP 紀錄再決定是否補寄。

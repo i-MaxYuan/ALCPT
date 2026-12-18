@@ -1,83 +1,171 @@
-from django.db.models import Q
-from django.views.decorators.http import require_POST
-from django.shortcuts import render, redirect
+import secrets
+from smtplib import SMTPRecipientsRefused
+from django.core import signing
+from django.core import mail
+from django.views.decorators.cache import never_cache
+import hashlib
+import json
+
+from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist
-
-from alcpt.decorators import permission_check, login_required
-from alcpt.models import User, Proclamation
-from alcpt.definitions import UserType
-from django.utils.translation import gettext as _ #translation
-from django.views.generic import View
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.mail import EmailMessage
+from django.core.paginator import Paginator
+from django.core.validators import validate_email
+from django.db import transaction
+from django.db.models import Q
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
-from alcpt.views import OnlineUserStat
+from django.utils.translation import gettext as _
+from django.views.generic import View
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
-# def create(request):
-#     if request.method == 'POST':
-#         title = request.POST.get('p_title')
-#         text = request.POST.get('p_text')
-#         Proclamation.objects.create(title=title, text=text, is_public=True, created_by=request.user)
-
-#         messages.success(request, _("Create Successfully"))
-#         return redirect('Homepage')
-#     else:
-#         return render(request, 'proclamation/proclamation_create.html', locals())
-class ProclamationCreateView(View,OnlineUserStat):
-    
-    template_name = 'proclamation/proclamation_create.html'
-    
-    def do_content_works(self, request):
-        return {}
-    
-    def post(self, request):
-        title = request.POST.get('p_title')
-        text = request.POST.get('p_text')
-        Proclamation.objects.create(title=title,  
-                                    text=text,
-                                    is_public=True,
-                                    created_by=request.user)
-        messages.success(request, _("Create Successfully"))
-        return redirect('Homepage')
+from .decorators import permission_check, login_required
+from .definitions import UserType
+from .models import User, Proclamation, MailDispatch
+from .views import OnlineUserStat
 
 
-@method_decorator(permission_check(UserType.SystemManager),name='dispatch')
-# def edit(request, proclamation_id):
-#     try:
-#         proclamation = Proclamation.objects.get(id=proclamation_id)
-#     except ObjectDoesNotExist:
-#         messages.error(request, _("Proclamation doesn't exist, proclamation id: ")+(proclamation_id))
-#         return redirect(request.META.get('HTTP_REFERER'))
+manager = permission_check(UserType.SystemManager)
 
-#     if request.method == 'POST':
-#         proclamation.title = request.POST.get('p_title')
-#         proclamation.text = request.POST.get('p_text')
-#         proclamation.save()
-#         messages.success(request, _('Update Successfully. proclamation title - ') + proclamation.title)
-#         # return redirect(request.META.get('HTTP_REFERER'))
-#         return redirect('Homepage')
-#     else:
-#         return render(request, 'proclamation/proclamation_edit.html', locals())
-class ProclamationEditView(View,OnlineUserStat):
-    
-    template_name = 'proclamation/proclamation_edit.html'
-    
-    def do_content_works(self,request,proclamation_id):
-        proclamation = Proclamation.objects.get(id=proclamation_id)
-        return dict(proclamation=proclamation)
-    
-    def post(self,request,proclamation_id):
+
+@manager
+@require_GET
+def manage(request):
+    page = Paginator(Proclamation.announcements().order_by('-created_time', '-pk'), 20)
+    return render(request, 'proclamation/manage.html', {'page': page.get_page(request.GET.get('page'))})
+
+
+@method_decorator(manager, name='dispatch')
+class ProclamationCreateView(View):
+    def form(self, request, data, error=''):
+        return render(request, 'proclamation/proclamation_create.html',
+                      dict(data=data, error=error), status=400 if error else 200)
+
+    def get(self, request, proclamation_id=None):
+        data = {'audience': 'members'}
+        if proclamation_id:
+            item = get_object_or_404(Proclamation.announcements(), pk=proclamation_id)
+            data = dict(p_title=item.title, p_text=item.text, audience=item.audience or 'public',
+                        accounts='\n'.join(item.targets.values_list('reg_id', flat=True)))
+        return self.form(request, data)
+
+    @transaction.atomic
+    def post(self, request, proclamation_id=None):
+        data = request.POST
+        item = (get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+                if proclamation_id else Proclamation(created_by=request.user))
+        title = data.get('p_title', '').strip()
+        body = data.get('p_text', '').strip()
+        audience = data.get('audience', '')
+        if not title or len(title) > 255 or '\n' in title or '\r' in title or not body:
+            return self.form(request, data, '請填寫單行標題與公告內容。')
+        if audience not in ('public', 'members', 'selected') or data.get('action') not in ('draft', 'publish'):
+            return self.form(request, data, '請確認發布方式與對象。')
+        targets = []
+        if audience == 'selected':
+            keys = {line.strip() for line in data.get('accounts', '').splitlines() if line.strip()}
+            if not 1 <= len(keys) <= 500:
+                return self.form(request, data, '請輸入 1 到 500 個帳號。')
+            targets = list(User.objects.filter(reg_id__in=keys))
+            missing = keys - {u.reg_id for u in targets}
+            if missing:
+                return self.form(request, data, '請確認帳號及大小寫：' + '、'.join(sorted(missing)))
+        if item.mail_status == 'sending':
+            return self.form(request, data, '寄送中，暫時無法編輯。')
+        item.title, item.text, item.audience = title, body, audience
+        item.is_public = audience == 'public'
+        item.published = data['action'] == 'publish'
+        item.save()
+        item.targets.set(targets)
+        messages.success(request, '已發布站內公告。' if item.published else '已儲存為下架狀態。')
+        return redirect('proclamation_manage')
+
+
+@manager
+@require_POST
+@transaction.atomic
+def publish(request, proclamation_id):
+    item = get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+    action = request.POST.get('action')
+    if action not in ('publish', 'hide') or item.mail_status == 'sending':
+        return HttpResponseBadRequest('無法變更發布狀態。')
+    item.published = action == 'publish'
+    item.save(update_fields=['published'])
+    return redirect('proclamation_manage')
+
+
+@manager
+@require_POST
+@transaction.atomic
+def delete(request, proclamation_id):
+    item = get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+    if item.mail_status == 'sending':
+        return HttpResponseBadRequest('寄送中，暫時無法刪除。')
+    item.delete()
+    messages.success(request, '已刪除公告。')
+    return redirect('proclamation_manage')
+
+
+def verified_addresses(users):
+    addresses = set()
+    skipped = 0
+    for email, verified in users.values_list('email', 'email_is_verified'):
+        address = (email or '').strip().lower()
+        if not verified or not address or address in addresses:
+            skipped += 1
+            continue
         try:
-            proclamation = Proclamation.objects.get(id=proclamation_id)
-        except ObjectDoesNotExist:
-            messages.error(request, _("Proclamation doesn't exist, proclamation id: ")+(proclamation_id))
-            return redirect(request.META.get('HTTP_REFERER'))
-        proclamation.title=request.POST.get('p_title')
-        proclamation.text=request.POST.get('p_text')
-        proclamation.save()
-        messages.success(request, _('Update Successfully. proclamation title - ') + proclamation.title)
-        return redirect('Homepage')
-    
+            validate_email(address)
+        except ValidationError:
+            skipped += 1
+        else:
+            addresses.add(address)
+    return sorted(addresses), skipped
+
+
+def mail_preview(item):
+    users = item.targets if item.audience == 'selected' else User.objects
+    addresses, _ = verified_addresses(users)
+    payload = json.dumps([item.pk, item.title, item.text, item.audience, addresses])
+    return addresses, hashlib.sha256(payload.encode()).hexdigest()
+
+
+@manager
+@require_http_methods(['GET', 'POST'])
+def broadcast(request, proclamation_id):
+    with transaction.atomic():
+        item = get_object_or_404(Proclamation.announcements().select_for_update(),
+                                 pk=proclamation_id, published=True)
+        if item.mail_status:
+            messages.warning(request, '此公告已有寄送紀錄，未重複寄送。')
+            return redirect('proclamation_manage')
+        addresses, fingerprint = mail_preview(item)
+        enabled = settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+        if request.method == 'GET':
+            return render(request, 'proclamation/manage.html', dict(
+                preview=item, count=len(addresses), fingerprint=fingerprint, enabled=enabled))
+        if not enabled or not addresses or request.POST.get('confirm') != fingerprint:
+            return HttpResponseBadRequest('收件名單或內容有變更，或郵件服務未啟用。請重新預覽。')
+        item.mail_status = 'sending'
+        item.save(update_fields=['mail_status'])
+
+    # Never hold a database lock while waiting for the mail server.
+    sent = 0
+    try:
+        for offset in range(0, len(addresses), 50):
+            batch = addresses[offset:offset+50]
+            message = EmailMessage(item.title, item.text, settings.DEFAULT_FROM_EMAIL, bcc=batch)
+            if not message.send(fail_silently=False):
+                break
+            sent += 1
+    except Exception:
+        messages.error(request, '郵件服務發生錯誤，請核對服務端紀錄，避免重複寄送。')
+    total = (len(addresses) + 49) // 50
+    status = f'郵件服務接受 {sent}/{total} 批，預定 {len(addresses)} 個信箱'
+    Proclamation.objects.filter(pk=item.pk).update(mail_status=status)
+    return redirect('proclamation_manage')
 
 
 def notify(title: str, text: str, is_read: bool, is_public: bool, exam_id: int, report_id: int, announcer: User, users):
@@ -99,21 +187,6 @@ def notify(title: str, text: str, is_read: bool, is_public: bool, exam_id: int, 
 
 
 
-@permission_check(UserType.SystemManager)
-def delete(request, proclamation_id):
-    try:
-        proclamation = Proclamation.objects.get(id=proclamation_id)
-        if proclamation.is_public:
-            proclamation.delete()
-            messages.success(request, _("Successfully deleted"))
-        else:
-            messages.warning(request, _("Failed deleted"))
-    except ObjectDoesNotExist:
-        messages.error(request, _("Proclamation doesn't exist, proclamation id: ")+proclamation_id)
-        return redirect('Homepage')
-    return redirect('Homepage')
-
-
 @login_required
 @require_POST
 def toggle(request, action):
@@ -130,25 +203,15 @@ def _selected(request):
     return request.user.proclamation_set.filter(pk__in=ids, is_public=False)
 
 
-@method_decorator(login_required,name='dispatch')
-# def detail(request, proclamation_id):
-#     try:
-#         proclamation = Proclamation.objects.get(id=proclamation_id)
-#         proclamation.is_read = True
-#         proclamation.save()
-#         time = proclamation.text.split('\n')[0][12:]
-#         duration = proclamation.text.split('\n')[1][10:-9]
-#         return render(request, 'proclamation/proclamation_detail.html', locals())
-#     except ObjectDoesNotExist:
-#         return redirect('Homepage')
+@method_decorator(login_required, name='dispatch')
 class ProclamationDetailView(View,OnlineUserStat):
     
     template_name='proclamation/proclamation_detail.html'
     
     def do_content_works(self,request,proclamation_id):
         try:
-            proclamation = Proclamation.objects.get(Q(is_public=True) | Q(recipient=request.user), pk=proclamation_id)
-            if not proclamation.is_public:
+            proclamation = Proclamation.objects.get(Q(pk__in=Proclamation.visible_to(request.user).values("pk")) | Q(recipient=request.user), pk=proclamation_id)
+            if proclamation.recipient_id == request.user.pk:
                 proclamation.is_read = True
                 proclamation.save(update_fields=['is_read'])
             lines = proclamation.text.splitlines()
@@ -159,20 +222,7 @@ class ProclamationDetailView(View,OnlineUserStat):
             return redirect('Homepage')
 
 
-@method_decorator(login_required,name='dispatch')
-# def notification_center(request):
-#     notifications = request.user.proclamation_set.all()
-
-#     #   這樣寫總覺得不太對，期待後進學弟妹完善
-#     if request.method == 'POST':
-#         proclamations = request.POST.getlist('proclamation')
-        
-#         for proclamation_id in proclamations:
-#             proclamation = Proclamation.objects.get(id=proclamation_id)
-#             proclamation.delete()
-    
-#         messages.success(request, _("Successfully deleted"))
-#     return render(request,'proclamation/notification_center.html',locals())
+@method_decorator(login_required, name='dispatch')
 class NotificationCenterView(View,OnlineUserStat):
     
     template_name= 'proclamation/notification_center.html'
@@ -191,3 +241,84 @@ class NotificationCenterView(View,OnlineUserStat):
 def notification_delete(request, proclamation_id):
     request.user.proclamation_set.filter(pk=proclamation_id, is_public=False).delete()
     return redirect('notification_center')
+
+
+@manager
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def compose_mail(request):
+    data = request.POST
+    context = {'data': data, 'enabled': settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'}
+
+    def form(error=None):
+        return render(request, 'email/compose.html', dict(context, error=error), status=400 if error else 200)
+
+    if request.method == 'GET' or data.get('action') == 'edit':
+        return form()
+    subject = data.get('subject', '').strip()
+    body = data.get('body', '').strip()
+    scope = data.get('scope')
+    if not subject or len(subject) > 255 or '\n' in subject or '\r' in subject or not body:
+        return form('請填寫單行主旨及信件內容。')
+    if scope == 'selected':
+        ids = {v.strip() for v in data.get('accounts', '').splitlines() if v.strip()}
+        if not ids:
+            return form('請輸入收件人的帳號。')
+        users = User.objects.filter(reg_id__in=ids)
+        missing = ids - set(users.values_list('reg_id', flat=True))
+        if missing:
+            return form('找不到帳號，請確認大小寫：' + '、'.join(sorted(missing)))
+    elif scope == 'all':
+        users = User.objects.all()
+    else:
+        return form('請選擇收件範圍。')
+
+    addresses, skipped = verified_addresses(users)
+    payload = json.dumps([request.user.pk, scope, subject, body, addresses, skipped])
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    if data.get('action') == 'preview':
+        token = signing.dumps([secrets.token_hex(16), digest], salt='compose-mail')
+        context.update(token=token, count=len(addresses), skipped=skipped, subject=subject, body=body)
+        return form()
+    if data.get('action') != 'send' or not context['enabled'] or not addresses:
+        return form('請確認郵件服務與有效收件人，再重新預覽。')
+    try:
+        reference, expected = signing.loads(data.get('token', ''), salt='compose-mail', max_age=600)
+    except signing.BadSignature:
+        return form('預覽已失效，請重新確認。')
+    if not secrets.compare_digest(digest, expected):
+        return form('收件名單或信件內容已變更，請重新預覽。')
+
+    # A unique preview reference prevents double-clicks and browser resubmits.
+    receipt, created = MailDispatch.objects.get_or_create(
+        reference=reference, defaults=dict(sender=request.user, total=len(addresses), skipped=skipped))
+    if created:
+        try:
+            with mail.get_connection(fail_silently=False) as connection:
+                for address in addresses:
+                    message = EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL,
+                                           to=[address], connection=connection)
+                    try:
+                        accepted = message.send(fail_silently=False)
+                    except SMTPRecipientsRefused:
+                        accepted = 0
+                    if accepted:
+                        receipt.accepted += 1
+                    else:
+                        receipt.refused += 1
+                    receipt.save(update_fields=['accepted', 'refused'])
+        except (OSError, ValueError):
+            messages.error(request, '郵件服務連線或寄送失敗，請核對 SMTP 設定及伺服器紀錄。')
+        receipt.finished = True
+        receipt.save(update_fields=['finished'])
+    return redirect('mail_receipt', reference=reference)
+
+
+@manager
+@never_cache
+@require_GET
+def mail_receipt(request, reference):
+    record = get_object_or_404(MailDispatch, reference=reference, sender=request.user)
+    return render(request, 'email/compose.html', {
+        'receipt': record, 'unknown': record.total - record.accepted - record.refused,
+    })

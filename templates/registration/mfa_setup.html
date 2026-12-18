@@ -9,20 +9,22 @@
 {% block content %}
 <main class="mfa-page">
   <section class="mfa-panel">
-    <h2>{{ trans("MFA Setup") }}</h2>
+    <h2>設定雙重驗證</h2>
+    <p>使用驗證器 App 掃描左側 QR Code，再輸入 App 顯示的 6 位數字。</p>
     <div class="setup-layout">
       <div class="qr-box">
         <img src="{{ qr_data_uri }}" alt="MFA QR code">
       </div>
       <form action="{{ url('mfa_setup') }}" method="post" class="mfa-form">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-        <label for="manual_secret">{{ trans("Manual key") }}</label>
-        <input id="manual_secret" type="text" class="form-control" value="{{ manual_secret }}" readonly>
+        <details><summary>無法掃描？顯示手動設定金鑰</summary><label for="manual_secret">設定金鑰</label>
+        <input id="manual_secret" type="text" class="form-control" value="{{ manual_secret }}" readonly></details>
         <label for="code">{{ trans("Verification code") }}</label>
-        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-control" required autofocus>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-control" required pattern="[0-9]{6}" maxlength="6" autofocus>
+        <label><input type="checkbox" name="remember_device"> 信任這部私人裝置 30 天（共用電腦請勿勾選）</label>
         <div class="button-row">
-          <button type="submit" class="btn btn-primary">{{ trans("Enable") }}</button>
-          <a class="btn btn-outline-secondary" href="{{ url('account_security') }}">{{ trans("Cancel") }}</a>
+          <button type="submit" class="btn btn-primary">驗證並取得備用碼</button>
+          <a class="btn btn-outline-secondary" href="{{ url('logout') }}">登出</a>
         </div>
       </form>
     </div>

@@ -1,3 +1,5 @@
+from django.views.decorators.cache import never_cache
+from django.http import JsonResponse
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -230,6 +232,7 @@ class Login(View,OnlineUserStat):
             return redirect('login')
 
 
+@method_decorator(never_cache, name='dispatch')
 class MfaVerify(View):
     template_name = 'registration/mfa_verify.html'
 
@@ -297,6 +300,7 @@ class MfaSecurity(View, OnlineUserStat):
 
 
 @method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
 class MfaSetup(View, OnlineUserStat):
     template_name = 'registration/mfa_setup.html'
 
@@ -323,7 +327,9 @@ class MfaSetup(View, OnlineUserStat):
             'manual_secret': secret,
         }
 
+    @transaction.atomic
     def post(self, request):
+        request.user = User.objects.select_for_update().get(pk=request.user.pk)
         if request.user.mfa_enabled:
             return redirect('account_security')
 
@@ -357,11 +363,14 @@ class MfaSetup(View, OnlineUserStat):
         request.session[MFA_SESSION_VERIFIED] = True
         request.session[MFA_NEW_BACKUP_CODES] = backup_codes
         request.session.modified = True
-        messages.success(request, _('Multi-factor authentication enabled.'))
-        return redirect('mfa_backup_codes')
+        response = redirect('mfa_backup_codes')
+        if request.POST.get('remember_device'):
+            set_remembered_device_cookie(response, remember_device_cookie_value(request.user, request))
+        return response
 
 
 @method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
 class MfaBackupCodes(View, OnlineUserStat):
     template_name = 'registration/mfa_backup_codes.html'
 
@@ -785,3 +794,11 @@ class ReportDetail(View, OnlineUserStat):
 def email(request):
     user = request.user
     return render(request, 'registration/email.html', locals())
+
+@never_cache
+@require_POST
+def renew_session(request):
+    if not request.user.is_authenticated or not request.session.get(MFA_SESSION_VERIFIED):
+        return JsonResponse({'active': False}, status=401)
+    request.session.modified = True
+    return JsonResponse({'active': True})

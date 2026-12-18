@@ -15,6 +15,51 @@
             {% if user.is_authenticated and ((request.resolver_match.url_name == 'Homepage' and user.guide_enabled and not user.guide_done) or (request.resolver_match.url_name == 'community' and replay)) %}
                 {% include 'components/guide.html' %}
             {% endif %}
+            {% if user.is_authenticated and user.mfa_enabled and request.session.get_expiry_age() > 0 %}
+            <aside id="idle-notice" hidden role="status" class="alert alert-warning mb-0">
+                <span>登入即將逾時。繼續使用不會延長考試時間。</span>
+                <button type="button" class="btn btn-sm btn-dark">繼續使用</button>
+            </aside>
+            <script>
+            (() => {
+                const notice = document.getElementById('idle-notice');
+                const lifetime = {{ request.session.get_expiry_age() }} * 1000;
+                const channel = window.BroadcastChannel
+                    ? new BroadcastChannel('alcpt-session-{{ user.pk }}') : null;
+                let warning, expiry;
+                function schedule() {
+                    clearTimeout(warning);
+                    clearTimeout(expiry);
+                    notice.hidden = true;
+                    warning = setTimeout(() => {
+                        notice.hidden = false;
+                        notice.scrollIntoView({block:'nearest'});
+                    }, Math.max(lifetime * 0.8, lifetime - 120000));
+                    expiry = setTimeout(() => location.replace("{{ url('login') }}"), lifetime + 1000);
+                }
+                notice.querySelector('button').onclick = async () => {
+                    try {
+                        const response = await fetch("{{ url('renew_session') }}", {
+                            method:'POST', headers:{'X-CSRFToken':document.querySelector('#post-action input').value}
+                        });
+                        if (response.status === 401 || response.redirected) return location.replace("{{ url('login') }}");
+                        if (!response.ok) throw Error();
+                        schedule();
+                        channel?.postMessage('renewed');
+                    } catch {
+                        notice.querySelector('span').textContent = '未能確認登入狀態，請檢查網路後重試。';
+                    }
+                };
+                if (channel) {
+                    channel.onmessage = event => {
+                        if (event.data === 'renewed') schedule();
+                    };
+                    channel.postMessage('renewed');
+                }
+                schedule();
+            })();
+            </script>
+            {% endif %}
             {% block before_content %}{% endblock %}
             {% block content %}{% endblock %}
             <div id="pagination">

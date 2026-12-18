@@ -1,0 +1,50 @@
+{% extends 'layout/new_base.html' %}
+{% block title %}公告管理｜ALCPT{% endblock %}
+{% macro token() %}<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">{% endmacro %}
+{% macro scope(item) %}{{ {'members':'所有登入者','selected':'指定帳號'}.get(item.audience,'公開，含訪客') }}{% endmacro %}
+{% block content %}
+<main class="container py-4" style="max-width:940px">
+{% if preview %}
+<section class="card card-body">
+<h1 class="h4">確認統一寄信</h1>
+<p>對象為{{ scope(preview) }}範圍內已驗證信箱的使用者，共 <strong>{{ count }}</strong> 個不重複的地址。採用密件副本，寄出後無法收回。</p>
+<h2 class="h5">{{ preview.title }}</h2>
+<p style="white-space:pre-wrap">{{ preview.text }}</p>
+<form method="post">{{ token() }}
+{% if not enabled %}<p role="alert">尚未啟用 SMTP 寄信服務，公告仍可在站內使用。</p>
+{% elif not count %}<p>沒有已驗證的有效信箱。</p>
+{% else %}<button class="btn btn-primary" name="confirm" value="{{ fingerprint }}">確認寄送至 {{ count }} 個信箱</button>{% endif %}
+<a class="btn btn-link" href="{{ url('proclamation_manage') }}">返回公告管理</a>
+</form>
+</section>
+{% else %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+<h1 class="h4 mb-0">公告管理</h1><a class="btn btn-primary" href="{{ url('proclamation_create') }}">新增公告</a>
+</div>
+<p><a href="{{ url('compose_mail') }}">直接寄送 Email，不發布公告</a></p>
+<p>每則公告可寄送一次。編輯、下架或刪除公告都不會收回已寄出的郵件。</p>
+{% for item in page %}
+<article class="card card-body mb-3 shadow-sm">
+  <div><span class="badge badge-{{ 'success' if item.published else 'secondary' }}">{{ '已上架' if item.published else '已下架' }}</span> {{ scope(item) }}</div>
+  <h2 class="h5 mt-2">{{ item.title }}</h2>
+  <p style="white-space:pre-wrap">{{ item.text|truncate(180) }}</p>
+  {% if item.mail_status %}<p>{{ '寄送中，請勿重送' if item.mail_status=='sending' else item.mail_status }}</p>{% endif %}
+  {% if item.mail_status!='sending' %}
+  <div class="d-flex flex-wrap align-items-center">
+    <a class="btn btn-outline-primary mr-2" href="{{ url('proclamation_edit',args=[item.pk]) }}">編輯</a>
+    <form method="post" action="{{ url('proclamation_publish',args=[item.pk]) }}">{{ token() }}
+      <button class="btn btn-outline-secondary mr-2" name="action" value="{{ 'hide' if item.published else 'publish' }}">{{ '下架' if item.published else '上架' }}</button>
+    </form>
+    {% if item.published and not item.mail_status %}<a class="btn btn-primary mr-2" href="{{ url('proclamation_mail',args=[item.pk]) }}">預覽寄信</a>{% endif %}
+    <form method="post" class="ml-auto" action="{{ url('proclamation_delete',args=[item.pk]) }}" onsubmit="return confirm('永久刪除這則公告？若只想停止顯示，請改用下架。')">{{ token() }}
+      <button class="btn btn-outline-danger">刪除</button>
+    </form>
+  </div>
+  {% endif %}
+</article>
+{% else %}<p>尚無公告。</p>{% endfor %}
+{% if page.has_previous() %}<a href="?page={{ page.previous_page_number() }}">上一頁</a>{% endif %}
+{% if page.has_next() %}<a href="?page={{ page.next_page_number() }}">下一頁</a>{% endif %}
+{% endif %}
+</main>
+{% endblock %}

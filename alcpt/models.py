@@ -418,6 +418,24 @@ class Group(models.Model):
 # create_time: create time of the proclamation
 # created_by: user of creating the proclamation
 class Proclamation(models.Model):
+    audience = models.CharField(max_length=12, default='', blank=True)
+    published = models.BooleanField(default=True)
+    targets = models.ManyToManyField(User, related_name='targeted_announcements', blank=True, db_constraint=False)
+    mail_status = models.CharField(max_length=80, blank=True, default='')
+
+    @classmethod
+    def announcements(cls):
+        return cls.objects.filter(recipient__isnull=True).filter(
+            models.Q(is_public=True) | models.Q(audience__in=['members', 'selected']))
+
+    @classmethod
+    def visible_to(cls, user):
+        rows = cls.announcements().filter(published=True)
+        if not user.is_authenticated:
+            return rows.filter(is_public=True)
+        return rows.filter(models.Q(is_public=True) | models.Q(audience='members') |
+                           models.Q(audience='selected', targets=user)).distinct()
+
     title = models.TextField(max_length=255)
     text = models.TextField()
     is_read = models.BooleanField(default=True)
@@ -572,3 +590,15 @@ class MfaAttempt(models.Model):
     window = models.DateTimeField(null=True)
     failures = models.PositiveIntegerField(default=0)
     last_step = models.BigIntegerField(default=-1)
+
+
+class MailDispatch(models.Model):
+    # Keep a receipt, without retaining message bodies or recipient addresses.
+    reference = models.CharField(max_length=32, primary_key=True)
+    sender = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, db_constraint=False)
+    created = models.DateTimeField(auto_now_add=True)
+    total = models.PositiveIntegerField()
+    skipped = models.PositiveIntegerField()
+    accepted = models.PositiveIntegerField(default=0)
+    refused = models.PositiveIntegerField(default=0)
+    finished = models.BooleanField(default=False)

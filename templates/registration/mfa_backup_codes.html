@@ -11,26 +11,39 @@
   <section class="backup-panel">
     <div class="backup-header">
       <h2>{{ trans("Backup codes") }}</h2>
-      <a class="btn btn-outline-secondary" href="{{ url('account_security') }}">{{ trans("Security") }}</a>
+      {% if not backup_codes %}<a class="btn btn-outline-secondary" href="{{ url('account_security') }}">帳號安全</a>{% endif %}
     </div>
 
     {% if backup_codes %}
+      <p>雙重驗證已啟用。以下 {{ backup_code_count }} 組備用碼只顯示一次，每組只能使用一次。請保存到安全的位置。</p>
       <div class="codes-grid">
         {% for code in backup_codes %}
           <code>{{ code }}</code>
         {% endfor %}
       </div>
+      <button id="save-codes" type="button" class="btn btn-outline-primary">下載備用碼</button>
+      <a href="{{ url('Homepage') }}" class="btn btn-primary">已妥善保存，進入首頁</a>
+      <script>
+      document.getElementById('save-codes').onclick = () => {
+        const codes = Array.from(document.querySelectorAll('.codes-grid code'), el => el.textContent);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([codes.join('\n')], {type:'text/plain'}));
+        link.download = 'ALCPT-backup-codes.txt';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      };
+      </script>
     {% else %}
       <div class="empty-box">
         {{ trans("Remaining") }}: {{ backup_code_count }}
       </div>
     {% endif %}
 
-    {% if user.mfa_enabled %}
+    {% if user.mfa_enabled and not backup_codes %}
     <form action="{{ url('mfa_backup_codes') }}" method="post" class="regen-form">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
       <label for="code">{{ trans("Verification code") }}</label>
-      <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-control" required>
+      <input id="code" name="code" type="text" autocapitalize="characters" autocomplete="one-time-code" class="form-control" required>
       <button type="submit" class="btn btn-primary">{{ trans("Regenerate") }}</button>
     </form>
     {% endif %}

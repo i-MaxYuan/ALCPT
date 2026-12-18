@@ -650,7 +650,10 @@ class UserEdit(View):
 
             # 更新基本資料
             edited_user.name = request.POST.get("name", edited_user.name)
-            edited_user.email = request.POST.get("email", edited_user.email)
+            new_email = request.POST.get("email", edited_user.email)
+            if new_email != edited_user.email:
+                edited_user.email_is_verified = False
+                edited_user.email = new_email
             gender = request.POST.get("gender")
             if gender:
                 edited_user.gender = int(gender)

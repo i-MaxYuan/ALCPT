@@ -132,6 +132,9 @@ urlpatterns = [
         ])),
 
 
+    path('mail/compose/', proclamation.compose_mail, name='compose_mail'),
+    path('mail/receipt/<str:reference>/', proclamation.mail_receipt, name='mail_receipt'),
+
     # 公告設定
     re_path(r'^proclamation$', views.ProclamationCenter.as_view(), name='Homepage'),
     re_path(
@@ -142,6 +145,9 @@ urlpatterns = [
             re_path(r'^create$',
                     proclamation.ProclamationCreateView.as_view(),
                     name='proclamation_create'),
+            path('manage', proclamation.manage, name='proclamation_manage'),
+            path('<int:proclamation_id>/publish', proclamation.publish, name='proclamation_publish'),
+            path('<int:proclamation_id>/mail', proclamation.broadcast, name='proclamation_mail'),
             re_path(r'^(?P<proclamation_id>[0-9]+)/detail$',
                     proclamation.ProclamationDetailView.as_view(),
                     name='proclamation_detail'),
@@ -149,7 +155,7 @@ urlpatterns = [
                     proclamation.delete,
                     name='proclamation_delete'),
             re_path(r'^(?P<proclamation_id>[0-9]+)/edit$',
-                    proclamation.ProclamationEditView.as_view(),
+                    proclamation.ProclamationCreateView.as_view(),
                     name='proclamation_edit'),
             re_path(r'^(?P<action>(read|delete))/toggle$',
                     proclamation.toggle,
@@ -177,6 +183,7 @@ urlpatterns = [
         include([
             re_path(r'^register/', registration.Register.as_view(), name='register'),  # ✅ 加這行
             re_path(r'^login/', registration.Login.as_view(), name='login'),
+            path('renew-session', registration.renew_session, name='renew_session'),
             re_path(r'^mfa/verify$', registration.MfaVerify.as_view(), name='mfa_verify'),
             re_path(r'^logout/', registration.logout, name='logout'),
             re_path(r'^profile$', registration.Profile.as_view(), name='profile'),
