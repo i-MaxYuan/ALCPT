@@ -117,7 +117,7 @@
                         {% endif %}
                     </a>
                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                        {% for proclamation in request.user.proclamation_set.all()[:4] %}
+                        {% for proclamation in request.user.proclamation_set.only('id', 'title', 'text', 'is_read')[:4] %}
                         {% if proclamation.is_read %}
                         <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}">
                             {{ proclamation.title }}<br>

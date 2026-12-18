@@ -12,9 +12,9 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.mail import EmailMessage
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
@@ -27,7 +27,22 @@ from .models import User, Proclamation, MailDispatch
 from .views import OnlineUserStat
 
 
-manager = permission_check(UserType.SystemManager)
+def requires_schema(check, migration):
+    def decorator(view):
+        @permission_check(UserType.SystemManager)
+        def checked(request, *args, **kwargs):
+            if not check():
+                return HttpResponse(
+                    f'此功能需先完成資料庫更新（{migration}）。請聯絡系統維運人員。',
+                    status=503, content_type='text/plain; charset=utf-8')
+            return view(request, *args, **kwargs)
+        return checked
+    return decorator
+
+
+manager = requires_schema(lambda: Proclamation.schema_state() == 'ready', '0023')
+mail_manager = requires_schema(
+    lambda: MailDispatch._meta.db_table in connection.introspection.table_names(), '0024')
 
 
 @manager
@@ -210,7 +225,7 @@ class ProclamationDetailView(View,OnlineUserStat):
     
     def do_content_works(self,request,proclamation_id):
         try:
-            proclamation = Proclamation.objects.get(Q(pk__in=Proclamation.visible_to(request.user).values("pk")) | Q(recipient=request.user), pk=proclamation_id)
+            proclamation = Proclamation.basic_fields().get(Q(pk__in=Proclamation.visible_to(request.user).values("pk")) | Q(recipient=request.user), pk=proclamation_id)
             if proclamation.recipient_id == request.user.pk:
                 proclamation.is_read = True
                 proclamation.save(update_fields=['is_read'])
@@ -228,7 +243,7 @@ class NotificationCenterView(View,OnlineUserStat):
     template_name= 'proclamation/notification_center.html'
     
     def do_content_works(self,request):
-        notifications=request.user.proclamation_set.all()
+        notifications = Proclamation.basic_fields().filter(recipient=request.user)
         return dict(notifications=notifications)
      
     def post(self,request):
@@ -243,7 +258,7 @@ def notification_delete(request, proclamation_id):
     return redirect('notification_center')
 
 
-@manager
+@mail_manager
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def compose_mail(request):
@@ -314,7 +329,7 @@ def compose_mail(request):
     return redirect('mail_receipt', reference=reference)
 
 
-@manager
+@mail_manager
 @never_cache
 @require_GET
 def mail_receipt(request, reference):

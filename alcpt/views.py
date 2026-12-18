@@ -120,17 +120,7 @@ class ProclamationCenter(View,OnlineUserStat):
     template_name='proclamation/proclamation.html'
     
     def do_content_works(self,request):
-        privileges = Identity.__members__
-        proclamations = Proclamation.visible_to(request.user)
-
-        now_time = datetime.datetime.now()
-
-        exam = Exam.objects.all().filter(exam_type=1).order_by('-id')
-
-        if exam:
-            latest_exam = exam[0]
-            leaderboard = AnswerSheet.objects.all().filter(exam_id=latest_exam.id).order_by("-score")
-
+        proclamations = Proclamation.visible_to(request.user).order_by('-created_time', '-pk')
         page = request.GET.get('page', 1)
         paginator = Paginator(proclamations, 10)  # the second parameter is used to display how many items. Now is display 5
 

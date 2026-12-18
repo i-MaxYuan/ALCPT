@@ -1,6 +1,6 @@
 import time, datetime, json, ast
 
-from django.db import models
+from django.db import connection, models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager,User
 
 from alcpt.definitions import UserType, Level,ExamType
@@ -424,12 +424,36 @@ class Proclamation(models.Model):
     mail_status = models.CharField(max_length=80, blank=True, default='')
 
     @classmethod
+    def schema_state(cls):
+        # Inspect only metadata. Never infer a legacy table from a failed query.
+        table = connection.ops.quote_name(cls._meta.db_table)
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT * FROM {table} WHERE 1=0")
+            columns = {field[0] for field in cursor.description}
+        new_columns = {'audience', 'published', 'mail_status'}
+        if not new_columns.intersection(columns):
+            return 'legacy'
+        if new_columns <= columns and cls.targets.through._meta.db_table in connection.introspection.table_names():
+            return 'ready'
+        return 'partial'
+
+    @classmethod
+    def basic_fields(cls):
+        return cls.objects.defer('audience', 'published', 'mail_status')
+
+    @classmethod
     def announcements(cls):
         return cls.objects.filter(recipient__isnull=True).filter(
             models.Q(is_public=True) | models.Q(audience__in=['members', 'selected']))
 
     @classmethod
     def visible_to(cls, user):
+        state = cls.schema_state()
+        if state == 'legacy':
+            return cls.basic_fields().filter(is_public=True, recipient__isnull=True)
+        if state != 'ready':
+            # Do not expose unpublished or targeted records during partial DDL.
+            return cls.objects.none()
         rows = cls.announcements().filter(published=True)
         if not user.is_authenticated:
             return rows.filter(is_public=True)
