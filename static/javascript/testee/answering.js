@@ -220,29 +220,21 @@
     document.getElementById('confirm-submit').addEventListener('click', confirmSubmit);
     document.getElementById('cancel-unanswered-submit').addEventListener('click', cancelUnansweredSubmit);
     document.getElementById('confirm-unanswered-submit').addEventListener('click', confirmSubmit);
-    document.getElementById('answering-sidebar-toggle').addEventListener('click', () => {
-        const sidebar = document.getElementById('answering-question-sidebar');
-        const toggle = document.getElementById('answering-sidebar-toggle');
-        const mobile = window.matchMedia('(max-width: 800px)').matches;
-        if (mobile) {
-            const isOpen = !sidebar.classList.contains('is-open');
-            sidebar.classList.toggle('is-open', isOpen);
-            toggle.classList.toggle('is-open', isOpen);
-            toggle.setAttribute('aria-expanded', String(isOpen));
-        } else {
-            const isCollapsed = !sidebar.classList.contains('is-collapsed');
-            sidebar.classList.toggle('is-collapsed', isCollapsed);
-            toggle.classList.toggle('is-collapsed', isCollapsed);
-            toggle.setAttribute('aria-expanded', String(!isCollapsed));
+    const sidebar = document.getElementById('answering-question-sidebar');
+    const toggle = document.getElementById('answering-sidebar-toggle');
+    const narrow = window.matchMedia('(max-width: 800px)');
+    function displayQuestions(open) {
+        for (const element of [sidebar, toggle]) {
+            element.classList.toggle('is-open', narrow.matches && open);
+            element.classList.toggle('is-collapsed', !narrow.matches && !open);
         }
-    });
-
-    if (window.matchMedia('(max-width: 800px)').matches) {
-        const sidebar = document.getElementById('answering-question-sidebar');
-        const toggle = document.getElementById('answering-sidebar-toggle');
-        sidebar.classList.remove('is-open');
-        toggle.setAttribute('aria-expanded', 'false');
+        sidebar.inert = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? '收合題號側欄' : '展開題號側欄');
     }
+    toggle.addEventListener('click', () => displayQuestions(toggle.getAttribute('aria-expanded') !== 'true'));
+    narrow.addEventListener('change', () => displayQuestions(!narrow.matches));
+    displayQuestions(!narrow.matches);
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && pauseModal && !pauseModal.classList.contains('is-hidden')) resumeAnswering();

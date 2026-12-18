@@ -1,0 +1,69 @@
+/* Loaded after page styles so controls keep their labels at narrow widths. */
+body.app-page {
+    font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.55;
+    line-break: strict;
+}
+.app-page :is(h1, h2, h3, h4, .card-title) {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.app-page :is(.card-body, .card-header, .form-group, .input-group, .modal-body, .breadcrumb-item, .nav-item, .row > *, .home-hero-copy) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.app-page :is(.btn, .page-link, .badge, .dropdown-item, .nav-link, label, .alert, .modal-title) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    line-height: 1.45;
+}
+.app-page :is(.btn, .badge, .page-link) { text-align: center; }
+.app-page :is(.breadcrumb, .modal-footer, .home-news-heading, .home-secondary-actions) { flex-wrap: wrap; }
+.app-page .breadcrumb { row-gap: .4rem; margin-bottom: .5rem; }
+.app-page .home-secondary-actions { display: flex; gap: .75rem; }
+.home-secondary-actions a { padding: .8rem 1rem; background: white; border-radius: .75rem; color: #284969; }
+.app-page :is(.account-link, .sidebar-section-toggle) > span { min-width: 0; overflow-wrap: anywhere; }
+.app-page .account-avatar, .app-page .sidebar-chevron, .app-page .home-news-arrow { flex-shrink: 0; }
+.app-page .main-navbar .navbar-nav { row-gap: .25rem; }
+.app-page .main-navbar .account-link > span { max-width: 15em; }
+.app-page #sidebar .sidebar-section > a { height: auto; line-height: 1.5; }
+.app-page .footer #footer-info { padding: .8rem 1rem; font-size: .9rem; overflow-wrap: anywhere; }
+.app-page #footer-info a { display: inline-block; margin-inline: .4rem; }
+.app-page :is(.card-body, .modal-body, main) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-page :is(input, textarea, select, audio, video, .form-control) { max-width: 100%; }
+.app-page .table :is(th, td) { vertical-align: middle; overflow-wrap: anywhere; }
+.app-page .table th { line-height: 1.5; }
+.app-page :is(.modal-body, .card-body) img { max-width: 100%; }
+.app-page .modal-header .close { flex: none; }
+.app-page .pagination .page-link { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 991.98px) {
+    .app-page #content .main-navbar .navbar-nav { flex-wrap: nowrap; }
+    .app-page #content .main-navbar .nav-link { padding-inline: .75rem; }
+    .app-page #content .navbar-collapse { overscroll-behavior: contain; }
+}
+@media (max-width: 768px) {
+    .app-page .table-responsive-md > .table td[data-title]::before { float: none; display: block; color: #475b70; font-weight: 600; }
+    .app-page .table-responsive-md > .table td[data-title] { text-align: start !important; }
+    .app-page .table-responsive-md > .table tr { overflow-wrap: anywhere; }
+    .app-page .table-responsive-md > .table tbody tr { border-radius: .6rem; }
+}
+@media (max-width: 575.98px) {
+    .app-page .card-body { padding: 1rem; }
+    .app-page .card-header { padding: .85rem 1rem; }
+    .app-page .card-body .form-group { margin-bottom: 1rem; }
+    .app-page .card-body .col-form-label { text-align: start; padding-top: 0; }
+    .app-page .form-control:not(textarea) { min-height: 44px; }
+    .app-page .modal-footer .btn { flex: 1 1 7rem; margin: 0; }
+    .app-page .pagination .page-link { min-width: 2.5rem; min-height: 2.75rem; }
+    .app-page .home-news-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .8rem; }
+    .app-page .home-news-label { justify-self: start; }
+    .app-page .home-news-arrow { grid-column: 2; grid-row: 1 / span 2; }
+    .app-page .home-news-content { grid-column: 1; }
+    .app-page .home-news-content time { font-size: .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    body.app-page #sidebar, body.app-page #content, .app-page .modal, .app-page .modal-dialog { transition: none; }
+}

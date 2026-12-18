@@ -31,9 +31,9 @@
                             <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
 
                             <div class="form-group row">
-                                <label for="p_title" class="col-md-5 col-form-label text-md-center" style="font-size:20px;">{{trans("ReportCategory Name")}}</label>
+                                <label for="category-name" class="col-md-5 col-form-label text-md-center" style="font-size:20px;">{{trans("ReportCategory Name")}}</label>
                                 <div class="col-md-6">
-                                    <input class="form-control" type="text" name="category_name" onkeyup="unique_name(this)"  style="height: 40px;width: 300px;"placeholder="{{trans("ReportCategory Name")}}..." required />
+                                    <input class="form-control" type="text" id="category-name" name="category_name" onkeyup="unique_name(this)" placeholder="{{trans("ReportCategory Name")}}..." required />
 
                                     <label id="name_invalid" class="name_invalid"></label>
                                 </div>
@@ -91,7 +91,7 @@
                                 </div>
                             </div>                            
 
-                            <div class="col-md-6 offset-md-4">
+                            <div class="d-flex flex-wrap justify-content-center" style="gap:.6rem">
                                 <button type="submit" id="submit" class="btn btn-primary" onclick="return confirm('{{trans("Sure to create")}}？')" disabled>
                                     {{trans("Submit")}}
                                 </button>
@@ -151,7 +151,7 @@ body {
 /* 直接讓 container 透明、不加邊框、不加陰影 */
 .report-category-create-form .container {
     background: transparent !important;
-    padding: 0;       /* 去除內距 */
+    padding-inline: 15px;
     border: none !important;
     box-shadow: none !important;
     margin-top: 40px;

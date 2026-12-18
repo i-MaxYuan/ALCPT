@@ -2,33 +2,40 @@
 
 {% block title %}ALCPT - {{ trans("About System") }}{% endblock %}
 
+{% block before_content %}{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/About/overview.css') }}">
+{% endblock %}
 {% block content %}
-<main class="about" role="main">
+<main class="platform-overview" role="main">
     <div class="container py-4">
-        <header class="text-center mb-4">
-            <h1>{{ trans("Welcome to ALCPT Online Platform") }}</h1>
-            <p class="lead">{{ trans("This is a place where we try to build some interesting stuff about a web system for ALCPT. Hope you can improve your ability of English via this system") }}</p>
-            <a class="btn btn-primary" href="{{ url('Homepage') }}">{{ trans("Start") }}</a>
+        <header class="overview-intro">
+            <div>
+                <h1>{{ trans("Welcome to ALCPT Online Platform") }}</h1>
+                <p class="lead">{{ trans("This is a place where we try to build some interesting stuff about a web system for ALCPT. Hope you can improve your ability of English via this system") }}</p>
+                <a class="btn btn-primary px-4" href="{{ url('Homepage') }}">{{ trans("Start") }}</a>
+            </div>
+            <img src="{{ static('/images/about/alcpt_intro.png') }}" alt="">
         </header>
 
         <section class="mb-4" aria-labelledby="about-services-title">
             <h2 id="about-services-title" class="h3">{{ trans("System Features") }}</h2>
-            <div class="row">
-                <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><h3 class="h5">{{ trans("Commander") }}</h3><p>{{ trans("Commanders can check every students record to assure the effectiveness of learning of all the students.") }}</p></div></div></div>
-                <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><h3 class="h5">{{ trans("Student") }}</h3><p>{{ trans("Students can practice any kind of question as they wish.") }}</p></div></div></div>
-                <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><h3 class="h5">{{ trans("Favorite Question") }}</h3><p>{{ trans("All the question you have ever practiced or tested can be added to Favorite Question. You can review them anytime, anywhere you want!") }}</p></div></div></div>
+            <div class="overview-grid">
+                <div class="overview-feature"><i class="fas fa-chart-line" aria-hidden="true"></i><div><h3 class="h5">{{ trans("Commander") }}</h3><p>{{ trans("Commanders can check every students record to assure the effectiveness of learning of all the students.") }}</p></div></div>
+                <div class="overview-feature"><i class="fas fa-headphones" aria-hidden="true"></i><div><h3 class="h5">{{ trans("Student") }}</h3><p>{{ trans("Students can practice any kind of question as they wish.") }}</p></div></div>
+                <div class="overview-feature"><i class="fas fa-bookmark" aria-hidden="true"></i><div><h3 class="h5">{{ trans("Favorite Question") }}</h3><p>{{ trans("All the question you have ever practiced or tested can be added to Favorite Question. You can review them anytime, anywhere you want!") }}</p></div></div>
             </div>
         </section>
 
         <section aria-labelledby="about-permissions-title">
             <h2 id="about-permissions-title" class="h3">{{ trans("User Permission") }}</h2>
-            <div class="row">
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_SystemManager') }}"><div class="card-body"><h3 class="h5">{{ trans("System Manager") }}</h3><p>{{ trans("Mainly responsible for the control system category data") }}</p></div></a></div>
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_TestManager') }}"><div class="card-body"><h3 class="h5">{{ trans("Test Manager") }}</h3><p>{{ trans("Create, edit test papers and create groups of testees") }}</p></div></a></div>
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_TBManager') }}"><div class="card-body"><h3 class="h5">{{ trans("TB Manager") }}</h3><p>{{ trans("Review and maintain submitted questions") }}</p></div></a></div>
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_TBOperator') }}"><div class="card-body"><h3 class="h5">{{ trans("TB Operator") }}</h3><p>{{ trans("Add new questions and submit them for review") }}</p></div></a></div>
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_Viewer') }}"><div class="card-body"><h3 class="h5">{{ trans("Viewer") }}</h3><p>{{ trans("Review students' scores") }}</p></div></a></div>
-                <div class="col-md-6 mb-3"><a class="card h-100 text-decoration-none" href="{{ url('OM_Testee') }}"><div class="card-body"><h3 class="h5">{{ trans("Testee") }}</h3><p>{{ trans("View achievements and practice listening, reading, words and forum questions") }}</p></div></a></div>
+            <div class="overview-grid">
+                <a class="overview-role" href="{{ url('OM_SystemManager') }}"><div><h3 class="h5">{{ trans("System Manager") }}</h3><p>{{ trans("Mainly responsible for the control system category data") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="overview-role" href="{{ url('OM_TestManager') }}"><div><h3 class="h5">{{ trans("Test Manager") }}</h3><p>{{ trans("Create, edit test papers and create groups of testees") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="overview-role" href="{{ url('OM_TBManager') }}"><div><h3 class="h5">{{ trans("TB Manager") }}</h3><p>{{ trans("Review and maintain submitted questions") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="overview-role" href="{{ url('OM_TBOperator') }}"><div><h3 class="h5">{{ trans("TB Operator") }}</h3><p>{{ trans("Add new questions and submit them for review") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="overview-role" href="{{ url('OM_Viewer') }}"><div><h3 class="h5">{{ trans("Viewer") }}</h3><p>{{ trans("Review students' scores") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="overview-role" href="{{ url('OM_Testee') }}"><div><h3 class="h5">{{ trans("Testee") }}</h3><p>{{ trans("View achievements and practice listening, reading, words and forum questions") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
             </div>
         </section>
     </div>

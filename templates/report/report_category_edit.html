@@ -42,10 +42,9 @@
                                 <div class="col-md-6">
                                     <input class="form-control"
                                            type="text"
-                                           name="category_name"
+                                           id="category-name" name="category_name"
                                            value="{{ category }}"
                                            onkeyup="name_change('{{ category }}', this)"
-                                           style="height: 40px;width: 300px;"
                                            placeholder="{{trans('ReportCategory Name')}}..."
                                            required />
                                     <label id="name_invalid" class="name_invalid"></label>
@@ -101,7 +100,7 @@
                             </div>
 
                             <!-- Buttons -->
-                            <div class="col-md-6 offset-md-4">
+                            <div class="d-flex flex-wrap justify-content-center" style="gap:.6rem">
                                 <button type="submit" id="submit" class="btn btn-primary">
                                     {{trans("Update")}}
                                 </button>
@@ -163,7 +162,7 @@ body {
 /* 移除 container 外框與白底 */
 .report-category-edit-form .container {
     background: transparent !important;
-    padding: 0;
+    padding-inline: 15px;
     border: none !important;
     box-shadow: none !important;
     margin-top: 40px;

@@ -19,7 +19,7 @@ msgstr ""
 
 
 msgid "Welcome to ALCPT Online Platform"
-msgstr "歡迎來到ALCPT線上練習平台"
+msgstr "歡迎來到 ALCPT 線上練習平台"
 
 msgid  "SystemManager"
 msgstr "系統管理員"
@@ -888,7 +888,7 @@ msgid  "Learn more"
 msgstr "了解更多"
 
 msgid  "This is a place where we try to build some interesting stuff about a web system for ALCPT. Hope you can improve your ability of English via this system"
-msgstr "在這裡，我們嘗試為ALCPT構建有關Web系統的一些有趣的東西，希望您也可以通過該系統提高英語水平"
+msgstr "從聽力與閱讀練習開始，透過模擬測驗和成績紀錄掌握學習進度。"
 
 msgid  "If you have any suggestions, please leave us a message. Thank you for your using"
 msgstr "如果您有任何建議，請留言給我們，謝謝您的使用"
@@ -1084,13 +1084,13 @@ msgid  "Commander"
 msgstr "教師及隊職官"
 
 msgid  "Commanders can check every students record to assure the effectiveness of learning of all the students."
-msgstr "檢閱受測者的成績紀錄，了解所有受測者學習的有效性"
+msgstr "檢閱受測者的成績紀錄，了解學習成效。"
 
 msgid  "Students can practice any kind of question as they wish."
-msgstr "練習或測驗各式類型的試題及模擬考"
+msgstr "選擇題型進行練習，或參加模擬測驗。"
 
 msgid  "All the question you have ever practiced or tested can be added to Favorite Question. You can review them anytime, anywhere you want!"
-msgstr "練習或測驗過的所有試題，都可以添加到“問題收藏本”中，供受測者隨時點選複習"
+msgstr "收藏想再練習的題目，方便日後複習。"
 
 msgid  "User Permission"
 msgstr "使用者權限說明"

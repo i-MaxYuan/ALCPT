@@ -11,22 +11,21 @@
     <div class="row">
 
 
-        <div class="col-6">
+        <div class="col-12 col-md-6 mb-3">
 
             <div class="card text-center">
                 <div class="card-header">
                     {{trans("Exam Ranking")}}
                 </div>
 
-                <div class="card-body">
+                <div class="card-body table-responsive">
+                    {% if latest_exam %}
+                    <h4 class="text-center">{{ latest_exam }}</h4>
                     <table class="table table-hover table-striped">
-
-                        {% if latest_exam %}
-                        <h4 class="text-center">{{ latest_exam }}</h4>
-                        <tbody>
-                            <th>{{trans("Rank")}}</th>
+                        <thead><tr><th>{{trans("Rank")}}</th>
                             <th>{{trans("Name")}}</th>
-                            <th>{{trans("Score")}}</th>
+                            <th>{{trans("Score")}}</th></tr></thead>
+                        <tbody>
                             {% for answersheet in leaderboard %}
                             {% if loop.index < 11 %}
 
@@ -46,34 +45,28 @@
 
                             {% endfor %}
                         </tbody>
-
-                        {% else %}
-
-                        {{ trans("No Data") }}
-                        {% endif %}
-
-
-
-
                     </table>
+                    {% else %}
+                    <p>{{ trans("No Data") }}</p>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
 
-        <div class="col-6">
+        <div class="col-12 col-md-6 mb-3">
 
             <div class="card text-center">
                 <div class="card-header">
                     {{trans("Level Ranking")}}
                 </div>
 
-                <div class="card-body">
+                <div class="card-body table-responsive">
                     <table class="table table-hover table-striped">
-                        <tbody>
-                            <th>{{trans("Rank")}}</th>
+                        <thead><tr><th>{{trans("Rank")}}</th>
                             <th>{{trans("Name")}}</th>
-                            <th>{{trans("Level")}}</th>
+                            <th>{{trans("Level")}}</th></tr></thead>
+                        <tbody>
                             {% for user in user_level %}
                             {% if loop.index < 11 %}
 

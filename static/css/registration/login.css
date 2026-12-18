@@ -1,5 +1,5 @@
 body.app-page {
-  background: #6b8dd6;
+  background: #eef1f5;
   font-family: "BiauKai", "DFKai-SB", "Microsoft JhengHei", sans-serif;
 }
 
@@ -15,7 +15,7 @@ body.app-page {
   width: min(100%, 450px);
   padding: 40px 60px;
   border-radius: 15px;
-  background: #bde3f0;
+  background: #fff;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   text-align: center;
 }

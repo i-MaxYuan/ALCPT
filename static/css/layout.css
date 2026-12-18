@@ -81,9 +81,9 @@ input[type="submit"] { color: #fff; background: #016abc; border-radius: 5px; tex
 .footer #footer-info { padding: 5px; background: #071018; }
 .footer #footer-info a { color: #6fb2ff; text-decoration: none; }
 .footer #footer-info a:hover, .footer #footer-info a:focus-visible { text-decoration: underline; }
-.prompt { height: 27px; overflow: hidden; text-align: left; transition: height .1s ease; }
-.prompt.is-hidden { height: 0; }
-.prompt-message { color: #2c3232; }
+.prompt { text-align: left; overflow-wrap: anywhere; }
+.prompt.is-hidden { display: none; }
+.prompt-message { padding: .75rem 1rem; line-height: 1.6; color: #202c38; }
 .prompt-danger { background: rgba(220,53,69,.3); }
 .prompt-success { background: rgba(40,167,69,.3); }
 .prompt-warning { background: rgba(255,193,7,.3); }
