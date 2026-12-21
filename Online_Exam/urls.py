@@ -230,10 +230,10 @@ urlpatterns = [
             re_path(r'^multiCreate$',
                     system.UserMultiCreate.as_view(),
                     name='user_multiCreate'),
-            re_path(r'^edit/(?P<reg_id>[a-zA-Z0-9_.-]+)$',
+            re_path(r'^edit/(?P<reg_id>[\w.@+-]+)$',
                     system.UserEdit.as_view(),
                     name='user_edit'),
-            re_path(r'^delete/(?P<reg_id>[a-zA-Z0-9_.-]+)$',
+            re_path(r'^delete/(?P<reg_id>[\w.@+-]+)$',
                     system.user_del,
                     name='user_del'),
             re_path(r'^unit_list/$', system.Unit.as_view(), name='unit_list'),
@@ -279,7 +279,7 @@ urlpatterns = [
                             system.ReportCategoryEdit.as_view(),
                             name='report_category_edit'),
                 ])),
-            re_path(r'^view_profile/(?P<reg_id>[a-zA-Z0-9_.-]+)$',
+            re_path(r'^view_profile/(?P<reg_id>[\w.@+-]+)$',
                     system.ViewProfile.as_view(),
                     name='view_profile'),
             re_path(r'^achievement$', system.AchievementList.as_view(),
@@ -429,7 +429,7 @@ urlpatterns = [
 
         # 查看考生
             re_path(
-                r'^(?P<exam_id>[0-9]+)/detail/(?P<reg_id>[a-zA-Z0-9_.-]+)/info$',
+                r'^(?P<exam_id>[0-9]+)/detail/(?P<reg_id>[\w.@+-]+)/info$',
                 viewer.ViewTesteeInfo.as_view(),
                 name='view_testee_info'),
         ])),

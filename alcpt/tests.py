@@ -316,3 +316,23 @@ class FriendChatTests(TestCase):
         pair.save()
         self.assertEqual(self.client.get(path).status_code, 404)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
+
+
+class UserListTests(TestCase):
+    def test_email_account_links_render_for_manager(self):
+        from django.urls import resolve
+        manager = User.objects.create_user(reg_id='manager', privilege=32, mfa_enabled=True)
+        account = 'student+test@example.com'
+        User.objects.create_user(reg_id=account)
+        self.client.force_login(manager)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        manager.browser = session.session_key
+        manager.save(update_fields=['browser'])
+        response = self.client.get('/zh/user/list')
+        self.assertContains(response, account)
+        for route in ('view_profile', 'user_edit', 'user_del', 'view_testee_info'):
+            args = [1, account] if route == 'view_testee_info' else [account]
+            url = reverse(route, args=args)
+            self.assertEqual(resolve(url).kwargs['reg_id'], account)
