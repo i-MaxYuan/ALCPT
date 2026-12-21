@@ -77,6 +77,42 @@ class EmailTokenTests(TestCase):
         self.assertEqual(self.user.email, 'old@example.test')
         self.assertEqual(redeem_token(token, 'verify').pending_email, 'new@example.test')
 
+    @override_settings(GMAIL_API_ENABLED=True, GMAIL_CLIENT_ID='client', GMAIL_CLIENT_SECRET='secret',
+                       GMAIL_REFRESH_TOKEN='refresh', SITE_URL='https://alcpt.onrender.com')
+    @patch('alcpt.email.urllib3.request', autospec=True)
+    def test_gmail_verification(self, post):
+        from base64 import urlsafe_b64decode
+        from email import message_from_bytes, policy
+        self.user.mfa_enabled = True
+        self.user.save(update_fields=['mfa_enabled'])
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        post.return_value.status = 200
+        post.return_value.json.side_effect = [{'access_token': 'access'}, {'id': 'test'}]
+        self.client.post('/zh/email_verification', {'action': 'verify_current'})
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(post.call_args.kwargs['headers']['Authorization'], 'Bearer access')
+        raw = urlsafe_b64decode(post.call_args.kwargs['json']['raw'])
+        msg = message_from_bytes(raw, policy=policy.default)
+        self.assertEqual(msg['From'].addresses[0].addr_spec, 'mcndumisctf@gmail.com')
+        self.assertEqual(msg['To'], 'old@example.test')
+        text = msg.get_body(('plain',)).get_content()
+        link = next(line for line in text.splitlines() if line.startswith('https://'))
+        self.assertEqual(urlparse(link).hostname, 'alcpt.onrender.com')
+        self.client.get(urlparse(link).path)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.email_is_verified)
+
+    @patch('alcpt.email.urllib3.request', autospec=True)
+    def test_gmail_stops_on_auth_failure(self, post):
+        from alcpt.email import send_gmail_verification
+        post.return_value.status = 400
+        with self.assertRaisesRegex(RuntimeError, 'Gmail OAuth failed'):
+            send_gmail_verification('old@example.test', 'test', 'text', '<p>text</p>')
+        self.assertEqual(post.call_count, 1)
+
     def test_anonymous_email_setting_redirects_to_login(self):
         response = self.client.get('/email_setting')
         self.assertEqual(response.status_code, 302)

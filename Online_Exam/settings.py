@@ -175,7 +175,12 @@ DEFAULT_FROM_EMAIL = os.environ.get(
     'ALCPT <{}>'.format(EMAIL_HOST_USER) if EMAIL_HOST_USER else 'ALCPT <no-reply@example.com>',
 )
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+SITE_URL = (os.getenv('SITE_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'http://127.0.0.1:8000').rstrip('/')
+GMAIL_CLIENT_ID = os.getenv('GMAIL_CLIENT_ID', '').strip()
+GMAIL_CLIENT_SECRET = os.getenv('GMAIL_CLIENT_SECRET', '').strip()
+GMAIL_REFRESH_TOKEN = os.getenv('GMAIL_REFRESH_TOKEN', '').strip()
+GMAIL_API_ENABLED = env_flag('RENDER') or bool(GMAIL_CLIENT_ID or GMAIL_CLIENT_SECRET or GMAIL_REFRESH_TOKEN)
+GMAIL_SENDER = 'mcndumisctf@gmail.com'
 
 # Shared across uwsgi workers. Run `manage.py createcachetable` during deployment.
 CACHES = {
@@ -232,8 +237,10 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media/')
 
 # Object storage keeps uploaded media across restarts and deployments. Leave
 # unset for local development; static files remain served by WhiteNoise.
-if env_flag('MEDIA_S3_ENABLED'):
-    _media_s3_keys = ('MEDIA_S3_BUCKET', 'MEDIA_S3_ENDPOINT', 'MEDIA_S3_ACCESS_KEY', 'MEDIA_S3_SECRET_KEY')
+_media_s3_keys = ('MEDIA_S3_BUCKET', 'MEDIA_S3_ENDPOINT', 'MEDIA_S3_ACCESS_KEY', 'MEDIA_S3_SECRET_KEY')
+MEDIA_S3_ENABLED = env_flag('MEDIA_S3_ENABLED', all(os.getenv(k) for k in _media_s3_keys))
+RENDER_EPHEMERAL_MEDIA = env_flag('RENDER') and not MEDIA_S3_ENABLED
+if MEDIA_S3_ENABLED:
     _missing_media_s3 = [key for key in _media_s3_keys if not os.environ.get(key)]
     if _missing_media_s3:
         raise ImproperlyConfigured('Missing media storage settings: ' + ', '.join(_missing_media_s3))

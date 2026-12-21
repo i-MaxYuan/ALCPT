@@ -497,6 +497,10 @@ class EditProfile(View,OnlineUserStat):
         introduction = request.POST.get('introduction')
         photo = request.FILES.get('photo_file')
 
+        if photo and settings.RENDER_EPHEMERAL_MEDIA:
+            messages.error(request, '未啟用永久儲存，這次修改未儲存。請聯絡管理員設定 R2。')
+            return redirect('profile')
+
         user = systemmanager.update_user(
             user=user, name=name, gender=gender, introduction=introduction, photo=photo
         )
@@ -699,7 +703,12 @@ def verification(request):
     except ValidationError:
         messages.error(request, '請輸入有效的電子郵件地址。')
         return redirect('email_setting')
-    if settings.EMAIL_BACKEND in ('django.core.mail.backends.console.EmailBackend', 'django.core.mail.backends.dummy.EmailBackend', 'django.core.mail.backends.locmem.EmailBackend'):
+    if settings.GMAIL_API_ENABLED and not all((
+        settings.GMAIL_CLIENT_ID, settings.GMAIL_CLIENT_SECRET, settings.GMAIL_REFRESH_TOKEN,
+    )):
+        messages.error(request, '官方信箱尚未完成 Gmail 授權，請聯絡管理員。')
+        return redirect('email_setting')
+    if not settings.GMAIL_API_ENABLED and settings.EMAIL_BACKEND in ('django.core.mail.backends.console.EmailBackend', 'django.core.mail.backends.dummy.EmailBackend', 'django.core.mail.backends.locmem.EmailBackend'):
         messages.error(request, '目前尚未啟用實際寄信服務，請聯絡管理員。')
         return redirect('email_setting')
     try:

@@ -2,6 +2,8 @@ import hashlib
 import logging
 import secrets
 import time
+import urllib3
+from django.urls import reverse
 from datetime import timedelta
 
 from django.conf import settings
@@ -69,8 +71,48 @@ def redeem_token(token, kind):
 
 def email_verified(verified_user, verified_email, request_user=None):
     token = issue_token(verified_user, 'verify', verified_email)
-    context = {'reg_id': verified_user.reg_id, 'url': settings.SITE_URL + '/email_verification_done/' + token}
-    return send_alcpt_mail('ALCPT Email Verification', render_to_string('email/verify_email.txt', context), verified_email, render_to_string('email/verify_email.html', context))
+    context = {'reg_id': verified_user.reg_id, 'url': settings.SITE_URL + reverse('verify_done', args=[token])}
+    subject = 'ALCPT 信箱驗證'
+    text = render_to_string('email/verify_email.txt', context)
+    html = render_to_string('email/verify_email.html', context)
+    if not settings.GMAIL_API_ENABLED:
+        return send_alcpt_mail(subject, text, verified_email, html)
+    return send_gmail_verification(verified_email, subject, text, html)
+
+
+def send_gmail_verification(recipient, subject, text, html):
+    from base64 import urlsafe_b64encode
+    from email.message import EmailMessage
+    from email.policy import SMTP
+    from urllib.parse import urlencode
+
+    message = EmailMessage(policy=SMTP)
+    message['From'] = f'ALCPT <{settings.GMAIL_SENDER}>'
+    message['To'] = recipient
+    message['Subject'] = subject
+    message.set_content(text)
+    message.add_alternative(html, subtype='html')
+    options = dict(timeout=settings.EMAIL_TIMEOUT, retries=False, redirect=False)
+    auth = urllib3.request(
+        'POST', 'https://oauth2.googleapis.com/token',
+        headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        body=urlencode({'client_id': settings.GMAIL_CLIENT_ID,
+                'client_secret': settings.GMAIL_CLIENT_SECRET,
+                'refresh_token': settings.GMAIL_REFRESH_TOKEN,
+                'grant_type': 'refresh_token'}).encode('ascii'), **options,
+    )
+    access = auth.json().get('access_token') if auth.status == 200 else None
+    if not access:
+        raise RuntimeError(f'Gmail OAuth failed (HTTP {auth.status})')
+    response = urllib3.request(
+        'POST', f'https://gmail.googleapis.com/gmail/v1/users/{settings.GMAIL_SENDER}/messages/send',
+        headers={'Authorization': 'Bearer ' + access},
+        json={'raw': urlsafe_b64encode(message.as_bytes()).decode('ascii')},
+        **options,
+    )
+    if response.status != 200 or not response.json().get('id'):
+        raise RuntimeError(f'Gmail send failed (HTTP {response.status})')
+    return 1
 
 
 def reset_password_mail(reg_id, email):
