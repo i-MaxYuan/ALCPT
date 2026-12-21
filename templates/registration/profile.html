@@ -51,7 +51,7 @@
         <div class="profile-grid">
             <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset"), true) }}</dd></div>
             <div><dt>{{ trans("Gender") }}</dt><dd>{% if user.gender == 1 %}{{ trans("Male") }}{% elif user.gender == 2 %}{{ trans("Female") }}{% elif user.gender == 3 %}{{ trans("Privacy") }}{% else %}{{ trans("Unset") }}{% endif %}</dd></div>
-            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}{% if user.email_is_verified %} <i class="fas fa-check-circle text-success" aria-label="{{ trans('Verified') }}"></i>{% endif %}</dd></div>
+            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}{% if user.email_is_verified %} <span class="text-success">已驗證</span>{% else %} <span>未驗證</span>{% endif %} <a href="{{ url('email_setting') }}">{{ '更換信箱' if user.email_is_verified else '驗證信箱' }}</a></dd></div>
             <div class="profile-permissions"><dt>{{ trans("Privilege") }}</dt><dd>
                 {% if user|has_perms(privileges.SystemManager) %}<span class="permission-badge permission-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
                 {% if user|has_perms(privileges.TestManager) %}<span class="permission-badge permission-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}

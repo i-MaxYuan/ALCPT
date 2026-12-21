@@ -17,7 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 
 from django.utils import timezone
-from django.db.models.functions import Coalesce
+from .online_status import online_counts, users_with_online_status
 import datetime
 
 # Create your views here.
@@ -67,13 +67,7 @@ class OnlineUserStat:
  
     def get(self, request, *args, **kwargs):
     # 基本統計
-        online_num = OnlineStatus.objects.filter(online_status=True).count()
-        reg_num = User.objects.count()  # 用 count() 比 len(QuerySet) 更有效率
-
-        contents = {
-            'reg_num': reg_num,
-            'online_num': online_num
-        }
+        contents = online_counts(request).copy()
 
     # 取得額外內容
         contents_dict = self.do_content_works(request, *args, **kwargs)
@@ -98,9 +92,7 @@ class RegOnlineList(View,OnlineUserStat):
     template_name = 'user/reg_online_list.html'
     
     def do_content_works(self, request):
-        users = User.objects.values('reg_id', 'name').annotate(
-            is_online=Coalesce('onlinestatus__online_status', False)
-        ).order_by('-is_online', 'pk')
+        users = users_with_online_status().order_by('-is_online', 'pk').values('reg_id', 'name', 'is_online')
         paginator = Paginator(users, 10)
         return {'regList': paginator.get_page(request.GET.get('page')), 'paginator': paginator}
 
@@ -164,27 +156,12 @@ class EmailSettingView(View):
         })
 
     def post(self, request):
-        # 延遲 import 避免循環引用
-        from alcpt.email import email_verified
-
-        new_email = request.POST.get("new_email", "").strip()
-        user = request.user
-
-        if not new_email:
-            messages.error(request, _("Email cannot be empty."))
-            return redirect("email_setting")
-
-        if new_email == user.email:
-            messages.warning(request, _("You entered the same email as before."))
-            return redirect("email_setting")
-
-        try:
-            email_verified(user, new_email, request.user)
-            messages.success(request, _("Verification email sent to ") + new_email)
-        except Exception as e:
-            messages.error(request, _("Failed to send email: ") + str(e))
-
-        return redirect("email_setting")
+        # Keep older forms working through the same validated verification path.
+        from alcpt.registration import verification
+        data = request.POST.copy()
+        data['verified_email'] = data.get('new_email', '')
+        request.POST = data
+        return verification(request)
 
 def about1(request):
     users = list(User.objects.all())

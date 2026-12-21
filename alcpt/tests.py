@@ -33,6 +33,20 @@ class CommunityShareCodeTests(SimpleTestCase):
         self.assertIsNone(code_id('friend', friend + 'x'))
 
 
+class OnlineStatusTests(TestCase):
+    def test_online_status_tracks_live_session_and_logout(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        from alcpt.online_status import users_with_online_status
+        user = User.objects.create_user(reg_id='online-status-test', password='test-password')
+        session = SessionStore()
+        session.create()
+        user.browser = session.session_key
+        user.save(update_fields=['browser'])
+        self.assertTrue(users_with_online_status().get(pk=user.pk).is_online)
+        session.delete()
+        self.assertFalse(users_with_online_status().get(pk=user.pk).is_online)
+
+
 @override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'email-tests'}})
 class EmailTokenTests(TestCase):
     def setUp(self):
@@ -79,6 +93,21 @@ class EmailTokenTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, 'old@example.test')
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend')
+    def test_verify_current_email_sends_to_existing_address(self):
+        self.user.mfa_enabled = True
+        self.user.save(update_fields=['mfa_enabled'])
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        with patch('alcpt.registration.email_verified', return_value=1) as send:
+            response = self.client.post('/email_verification', {'action': 'verify_current'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(send.call_args.args[1], 'old@example.test')
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.email_is_verified)
 
     def test_forget_password_same_response_for_unknown_account_and_smtp_failure(self):
         with patch('alcpt.registration.reset_password_mail', side_effect=RuntimeError('smtp down')):

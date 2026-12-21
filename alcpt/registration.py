@@ -447,9 +447,7 @@ def logout(request, relogin=False):
     if session_id and request.user.browser == session_id:
         request.user.browser = None
         request.user.save()
-        logout_user = OnlineStatus.objects.get(user=request.user)
-        logout_user.online_status = False
-        logout_user.save()
+        OnlineStatus.objects.filter(user=request.user).update(online_status=False)
 
     auth.logout(request)
 
@@ -691,7 +689,7 @@ def reset_password(request, encode_reg_id):
 @require_POST
 def verification(request):
     user = request.user
-    new_email = (request.POST.get('verified_email') or '').strip()
+    new_email = (user.email or '').strip() if request.POST.get('action') == 'verify_current' else (request.POST.get('verified_email') or '').strip()
     if not new_email:
         messages.error(request, _("Email cannot be empty."))
         return redirect('email_setting')
@@ -705,8 +703,9 @@ def verification(request):
         messages.error(request, '目前尚未啟用實際寄信服務，請聯絡管理員。')
         return redirect('email_setting')
     try:
-        email_verified(user, new_email, request.user)
-        messages.success(request, _("Verification email has been sent, please check out."))
+        if not email_verified(user, new_email, request.user):
+            raise RuntimeError('Email backend did not accept the message')
+        messages.success(request, '驗證信已交給寄信服務，請到信箱收信並點擊連結。')
     except Exception:
         import logging
         logging.getLogger(__name__).exception('Failed to send verification email')
