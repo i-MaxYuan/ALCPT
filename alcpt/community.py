@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
 from .online_status import users_with_online_status
 from .models import FriendCode, FriendMessage
-from django.db.models import Q
+from django.db.models import F, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -227,7 +227,7 @@ def community(request):
         for room in rooms:
             room.join_code = share_code('room', room.pk)
         return render(request, 'community.html', dict(classes=True, admin=admin, rooms=rooms))
-    links = Friendship.objects.filter(Q(first=me) | Q(second=me)).select_related('first', 'second')
+    links = ordered_links(me).select_related('first', 'second')
     people, linked = [], []
     for link in links:
         person = link.second if link.first_id == me.pk else link.first
@@ -245,6 +245,13 @@ def community(request):
                   people=people, matches=matches, query=query, replay='guide' in request.GET))
 
 
+def ordered_links(me):
+    latest = FriendMessage.objects.filter(friendship_id=OuterRef('pk')).order_by('-pk')
+    return Friendship.objects.filter(Q(first=me) | Q(second=me)).annotate(
+        last_activity=Subquery(latest.values('created')[:1])
+    ).order_by('-accepted', F('last_activity').desc(nulls_last=True), '-pk')
+
+
 def online_friends(me):
     pairs = Friendship.objects.filter(accepted=True, blocked=False)
     return set(users_with_online_status().filter(is_online=True).filter(
@@ -257,7 +264,10 @@ def online_friends(me):
 @never_cache
 @require_http_methods(['GET'])
 def friend_presence(request):
-    return JsonResponse({'online': list(online_friends(request.user))})
+    me = request.user
+    pairs = ordered_links(me).filter(accepted=True, blocked=False)
+    order = [b if a == me.pk else a for a, b in pairs.values_list('first_id', 'second_id')]
+    return JsonResponse({'online': list(online_friends(me)), 'order': order})
 
 
 @login_required

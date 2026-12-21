@@ -12,12 +12,27 @@
     } catch { window.prompt('請複製好友代碼', code); }
   };
   const badges = document.querySelectorAll('[data-presence]');
+  const rowsByPerson = new Map(Array.from(document.querySelectorAll('[data-person]'),
+    btn => [Number(btn.dataset.person), btn.closest('.contact-row')]));
+  let revision = 0;
+  function reorder(order) {
+    let next = document.querySelector('.contact-row');
+    for (const id of order) {
+      const row = rowsByPerson.get(id);
+      if (!row || !next) continue;
+      if (row !== next) next.before(row);
+      next = row.nextElementSibling;
+    }
+  }
   async function presence() {
     if (document.hidden || !badges.length) return;
     try {
+      const request = ++revision;
       const response = await fetch(dialog.dataset.status);
       if (!response.ok || response.redirected) throw Error();
-      const {online} = await response.json();
+      const {online, order} = await response.json();
+      if (request !== revision) return;
+      if (order) reorder(order);
       badges.forEach(b => {
         const active = online.includes(Number(b.dataset.presence));
         b.className = active ? 'available' : 'away';
@@ -25,7 +40,9 @@
       });
     } catch { badges.forEach(b => { b.className = ''; b.textContent = '狀態未知'; }); }
   }
-  setInterval(presence, 30000);
+  setInterval(presence, 10000);
+  document.addEventListener('visibilitychange', presence);
+  dialog.addEventListener('close', presence);
 
   function bubble(m) {
     const row = document.createElement('div'), text = document.createElement('span');
@@ -121,6 +138,8 @@
       if (input.value === body) input.value = '';
       chat.error = '';
       chat.scroll = true;
+      revision++;
+      reorder([Number(chat.person)]);
       refresh(chat);
     } catch {
       if (current === chat) note.textContent = chat.error = '傳送未確認，請先查看對話再重試。';

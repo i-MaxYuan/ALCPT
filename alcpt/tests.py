@@ -278,6 +278,27 @@ class DispatchTests(SimpleTestCase):
 
 
 class FriendChatTests(TestCase):
+    def test_latest_conversation_first(self):
+        from alcpt.models import Friendship, FriendMessage
+        me, a, b, c = [User.objects.create_user(reg_id='order'+x, mfa_enabled=True) for x in 'mabc']
+        self.client.force_login(me)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        first, second, silent = [Friendship.objects.create(first=me, second=u, sender=me, accepted=True)
+                                 for u in (a, b, c)]
+        def check_order(x, y):
+            expected = [x.pk, y.pk, c.pk]
+            self.assertEqual(self.client.get(reverse('friend_presence')).json()['order'], expected)
+            html = self.client.get(reverse('community')).content.decode()
+            positions = [html.index(f'data-person="{pk}"') for pk in expected]
+            self.assertEqual(positions, sorted(positions))
+        FriendMessage.objects.create(friendship=second, sender=b, body='Hello')
+        FriendMessage.objects.create(friendship=first, sender=me, body='Hi')
+        check_order(a, b)
+        FriendMessage.objects.create(friendship=second, sender=b, body='Hello again')
+        check_order(b, a)
+
     def test_private_chat(self):
         from alcpt.models import Friendship
         a,b,c = [User.objects.create_user(reg_id='chat'+x, mfa_enabled=True) for x in 'abc']
@@ -311,7 +332,7 @@ class FriendChatTests(TestCase):
         latest = self.client.get(path, {'after':msg['id']}).json()['messages']
         self.assertEqual([m['body'] for m in latest], ['你好'])
         self.assertEqual(self.client.get(path, {'before':latest[0]['id']}).json()['messages'], [msg])
-        self.assertEqual(self.client.get(reverse('friend_presence')).json(), {'online': []})
+        self.assertEqual(self.client.get(reverse('friend_presence')).json(), {'online': [], 'order': [a.pk]})
         pair.blocked = True
         pair.save()
         self.assertEqual(self.client.get(path).status_code, 404)
@@ -336,3 +357,15 @@ class UserListTests(TestCase):
             args = [1, account] if route == 'view_testee_info' else [account]
             url = reverse(route, args=args)
             self.assertEqual(resolve(url).kwargs['reg_id'], account)
+
+
+class HeaderLanguageTests(TestCase):
+    def test_label_tracks_page_language(self):
+        user = User.objects.create_user(reg_id='language', mfa_enabled=True)
+        self.client.force_login(user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        for code, label in [('zh', '中文'), ('en-us', 'English'), ('zh', '中文')]:
+            response = self.client.get(f'/{code}/community/')
+            self.assertContains(response, f'fa-globe" aria-hidden="true"></i><span>{label}</span>')
