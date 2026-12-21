@@ -310,8 +310,12 @@ def compose_mail(request):
     context = {
         'data': data, 'receipts_ready': receipts_ready, 'smtp_enabled': smtp_enabled,
         'enabled': receipts_ready and smtp_enabled,
+        'account_choices': User.objects.order_by('reg_id').values('reg_id', 'name', 'email_is_verified'),
+        'selected_accounts': data.getlist('accounts'),
+        'send_token': data.get('send_token') or signing.dumps(
+            [request.user.pk, secrets.token_hex(16)], salt='compose-mail-direct'),
     }
-    if data.get('action') == 'send' and not receipts_ready:
+    if data.get('action') in ('send', 'send_direct') and not receipts_ready:
         return HttpResponse('尚未寄出。請先完成寄送紀錄資料庫更新（0024）。', status=503)
 
     def form(error=None):
@@ -325,9 +329,9 @@ def compose_mail(request):
     if not subject or len(subject) > 255 or '\n' in subject or '\r' in subject or not body:
         return form('請填寫單行主旨及信件內容。')
     if scope == 'selected':
-        ids = {v.strip() for v in data.get('accounts', '').splitlines() if v.strip()}
+        ids = {v.strip() for entry in data.getlist('accounts') for v in entry.splitlines() if v.strip()}
         if not ids:
-            return form('請輸入收件人的帳號。')
+            return form('請選擇收件人的帳號。')
         users = User.objects.filter(reg_id__in=ids)
         missing = ids - set(users.values_list('reg_id', flat=True))
         if missing:
@@ -344,10 +348,16 @@ def compose_mail(request):
         token = signing.dumps([secrets.token_hex(16), digest], salt='compose-mail')
         context.update(token=token, count=len(addresses), skipped=skipped, subject=subject, body=body)
         return form()
-    if data.get('action') != 'send' or not context['enabled'] or not addresses:
+    if data.get('action') not in ('send', 'send_direct') or not context['enabled'] or not addresses:
         return form('請確認郵件服務與有效收件人，再重新預覽。')
     try:
-        reference, expected = signing.loads(data.get('token', ''), salt='compose-mail', max_age=600)
+        if data.get('action') == 'send_direct':
+            owner, reference = signing.loads(data.get('send_token', ''), salt='compose-mail-direct', max_age=3600)
+            if owner != request.user.pk:
+                raise signing.BadSignature
+            expected = digest
+        else:
+            reference, expected = signing.loads(data.get('token', ''), salt='compose-mail', max_age=600)
     except signing.BadSignature:
         return form('預覽已失效，請重新確認。')
     if not secrets.compare_digest(digest, expected):
