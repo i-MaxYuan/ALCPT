@@ -9,7 +9,7 @@
     {% if user.is_authenticated %}
 
     <ul class="list-unstyled components">
-        <img src="{{ user.photo.url }}" width="70px" style="border-radius: 50%; padding-right: 5px; margin-bottom:20px;  margin-left:10px" alt="">
+        <img src="{{ user.avatar_url }}" width="70px" style="border-radius: 50%; padding-right: 5px; margin-bottom:20px;  margin-left:10px" alt="">
         {% if request.user.name != None %}
         {{ request.user.name }}
         {% else %}

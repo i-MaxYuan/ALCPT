@@ -39,7 +39,7 @@
                         </div>
                         <div class="card-body">
                             {% if edited_user.photo %}
-                            <img src="{{ edited_user.photo.url }}" class="img-fluid rounded shadow-sm border"
+                            <img src="{{ edited_user.avatar_url }}" class="img-fluid rounded shadow-sm border"
                              style="width:100%; object-fit:cover; height:260px;" alt="{{ edited_user.name }}">
                             {% else %}
                             <img src="https://via.placeholder.com/300x300?text=No+Photo" class="img-fluid rounded shadow-sm border"

@@ -63,13 +63,33 @@ def achievement_image(request, achievement_id):
         return redirect(fallback)
     if trophy.name.startswith('photos/default_badge_'):
         fallback = static('images/achievement/badge.png')
+    return _stored_image(trophy, fallback)
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD'])
+@cache_control(private=True, no_store=True)
+def user_avatar(request, user_id):
+    if request.user.pk == user_id:
+        owner = request.user
+    elif request.user.has_perm(UserType.SystemManager):
+        owner = get_object_or_404(User.objects.only('photo'), pk=user_id)
+    else:
+        raise PermissionDenied
+    fallback = static('images/default-avatar.png')
+    if not owner.photo:
+        return redirect(fallback)
+    return _stored_image(owner.photo, fallback)
+
+
+def _stored_image(field, fallback):
     # Never expose a client-supplied media path or serve arbitrary uploads as HTML.
     try:
-        with trophy.storage.open(trophy.name, 'rb') as source:
+        with field.storage.open(field.name, 'rb') as source:
             with Image.open(source, formats=['PNG', 'JPEG', 'GIF', 'WEBP']) as image:
                 mime = Image.MIME[image.format]
                 image.verify()
-        return FileResponse(trophy.storage.open(trophy.name, 'rb'), content_type=mime)
+        return FileResponse(field.storage.open(field.name, 'rb'), content_type=mime)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return redirect(fallback)
 

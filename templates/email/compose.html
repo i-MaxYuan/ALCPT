@@ -22,7 +22,8 @@
   <div class="form-page-card-header">{{ '確認寄送 Email' if token else '統一寄送 Email' }}</div>
   <div class="form-page-card-body">
     <p>直接寄到使用者的電子信箱。每人收到獨立信件，網站不會發布公告。</p>
-    {% if not enabled %}<p class="alert alert-warning form-page-alert">尚未啟用 SMTP，暫時只能預覽。</p>{% endif %}
+    {% if not receipts_ready %}<p role="alert" class="alert alert-warning form-page-alert">寄送紀錄表尚未就緒，請先完成資料庫更新 0024。目前可撰寫及預覽，不會寄出郵件。</p>{% endif %}
+    {% if not smtp_enabled %}<p role="alert" class="alert alert-warning form-page-alert">尚未啟用 SMTP，暫時只能預覽。</p>{% endif %}
     {% if error %}<p class="alert alert-danger form-page-alert" role="alert">{{ error }}</p>{% endif %}
     <form method="post">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">

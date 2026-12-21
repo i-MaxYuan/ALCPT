@@ -31,7 +31,7 @@
         </a>
         <div class="profile-summary">
             {% if user.photo %}
-            <img class="profile-avatar" src="{{ user.photo.url }}" alt="{{ user.name|default(user.reg_id, true) }}">
+            <img class="profile-avatar" src="{{ user.avatar_url }}" alt="{{ user.name|default(user.reg_id, true) }}">
             {% else %}
             <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
             {% endif %}

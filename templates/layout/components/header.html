@@ -186,7 +186,7 @@
                 <li class="nav-item dropdown account-menu header-account-item">
                     <a class="nav-link account-link" href="#" id="accountDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         {% if request.user.photo and request.user.photo.name != 'default_propic/default_propic.png' %}
-                        <img class="account-avatar" src="{{ request.user.photo.url }}" alt="{{ request.user.name|default(request.user.reg_id, true) }}">
+                        <img class="account-avatar" src="{{ request.user.avatar_url }}" alt="{{ request.user.name|default(request.user.reg_id, true) }}">
                         {% else %}
                         <i class="fas fa-user-circle" aria-hidden="true"></i>
                         {% endif %}

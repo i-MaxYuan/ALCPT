@@ -63,9 +63,12 @@ def query_users(*, department: Department, grade: int, squadron: Squadron, name:
 
 def update_user(user: User, name: str, gender: int, introduction: str, photo):
     if photo:
-        if user.photo:
-            user.photo.delete()
+        previous = user.photo
         system.user_photo_storage(user, photo)
+        if (previous and previous.name != user.photo.name
+                and previous.name != previous.field.get_default()
+                and not User.objects.filter(photo=previous.name).exists()):
+            previous.storage.delete(previous.name)
 
     user = user
     user.name = name

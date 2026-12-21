@@ -125,6 +125,12 @@ class User(AbstractBaseUser):
     def has_module_perms(self, app_label):
         return self.is_staff and app_label == 'alcpt'
 
+    @property
+    def avatar_url(self):
+        if not self.photo or self.photo.name == self._meta.get_field('photo').get_default():
+            return static('images/default-avatar.png')
+        return reverse('user_avatar', args=[self.pk])
+
     def has_perm(self, require_privilege, obj=None):
         if isinstance(require_privilege, UserType):
             return bool(self.privilege & require_privilege.value[0])

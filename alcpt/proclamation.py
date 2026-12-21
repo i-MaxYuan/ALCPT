@@ -51,8 +51,17 @@ def manager(view):
     return checked
 
 
-mail_manager = requires_schema(
-    lambda: MailDispatch._meta.db_table in connection.introspection.table_names(), '0024')
+def mail_receipts_ready():
+    table = MailDispatch._meta.db_table
+    if table not in connection.introspection.table_names():
+        return False
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT * FROM {connection.ops.quote_name(table)} WHERE 1=0")
+        columns = {field[0] for field in cursor.description}
+    return all(field.column in columns for field in MailDispatch._meta.concrete_fields)
+
+
+mail_manager = requires_schema(mail_receipts_ready, '0024')
 
 
 @permission_check(UserType.SystemManager)
@@ -291,12 +300,19 @@ def notification_delete(request, proclamation_id):
     return redirect('notification_center')
 
 
-@mail_manager
+@permission_check(UserType.SystemManager)
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def compose_mail(request):
     data = request.POST
-    context = {'data': data, 'enabled': settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'}
+    receipts_ready = mail_receipts_ready()
+    smtp_enabled = settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+    context = {
+        'data': data, 'receipts_ready': receipts_ready, 'smtp_enabled': smtp_enabled,
+        'enabled': receipts_ready and smtp_enabled,
+    }
+    if data.get('action') == 'send' and not receipts_ready:
+        return HttpResponse('尚未寄出。請先完成寄送紀錄資料庫更新（0024）。', status=503)
 
     def form(error=None):
         return render(request, 'email/compose.html', dict(context, error=error), status=400 if error else 200)

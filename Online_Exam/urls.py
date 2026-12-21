@@ -30,6 +30,7 @@ from alcpt.views import EmailSettingView
 from alcpt.community import community
 
 urlpatterns = [
+    path('account/<int:user_id>/avatar/', system.user_avatar, name='user_avatar'),
     path('achievement/<int:achievement_id>/image/', system.achievement_image, name='achievement_image'),
     path('community/', community, name='community'),
     path('v1/models', views.unavailable_models, name='unavailable_models'),
