@@ -421,3 +421,37 @@ class ComposeMailTests(TestCase):
         post.return_value.json.return_value = {'error': 'invalid_grant'}
         result = self.client.post(self.path, dict(self.data, action='send_direct', send_token=token), follow=True)
         self.assertContains(result, 'GMAIL_REFRESH_TOKEN')
+
+
+class OnlineListAccessTests(TestCase):
+    paths = ('/zh/reg_online_list', '/en-us/reg_online_list/', '/reg_online_list')
+
+    def sign_in(self, privilege):
+        user = User.objects.create_user(reg_id='list-access', privilege=privilege, mfa_enabled=True)
+        self.client.force_login(user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        user.browser = session.session_key
+        user.save(update_fields=['browser'])
+
+    def test_guest_redirect(self):
+        for path in self.paths:
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 302)
+            self.assertIn('login', response.url)
+        self.assertNotContains(self.client.get(reverse('login')), 'href="/zh/reg_online_list')
+
+    def test_member_denied(self):
+        self.sign_in(1)
+        for path in self.paths:
+            self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertNotContains(self.client.get('/zh/community/'), 'header-online-item')
+
+    def test_manager_access(self):
+        self.sign_in(32)
+        for path in self.paths:
+            response = self.client.get(path)
+            self.assertContains(response, 'header-online-item')
+            self.assertContains(response, 'list-access')
+            self.assertIn('no-store', response['Cache-Control'])

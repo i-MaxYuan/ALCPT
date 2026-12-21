@@ -215,11 +215,13 @@
                         <button type="button" class="dropdown-item" data-language-switch="en-us">English</button>
                     </div>
                 </li>
+                {% if request.user.is_authenticated and request.user|has_perm('SystemManager') %}
                 <li class="nav-item online-count header-online-item">
                     <a class="nav-link" href="{{ url('reg_online_list') }}" aria-label="{{ trans('Online users') }}">
                         <i class="fas fa-user" aria-hidden="true"></i><span>{{ online_num|default(0) }}/{{ reg_num|default(0) }}</span>
                     </a>
                 </li>
+                {% endif %}
 
             </ul>
         </div>

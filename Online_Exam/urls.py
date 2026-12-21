@@ -22,6 +22,9 @@ from django.conf.urls.i18n import i18n_patterns
 
 from alcpt import registration, system, views, exam, question, viewer, testee, group, proclamation
 
+from django.views.decorators.cache import never_cache
+from alcpt.decorators import permission_check
+from alcpt.definitions import UserType
 from alcpt.views import EmailSettingView
 
 
@@ -66,7 +69,8 @@ urlpatterns = [
     re_path(r'^download_OM_pdf$',
             views.downloadOperationManual,
             name='Download_OM_pdf'),
-    re_path(r'^reg_online_list', views.RegOnlineList.as_view(), name='reg_online_list'),
+    re_path(r'^reg_online_list/?$', never_cache(permission_check(UserType.SystemManager)(
+        views.RegOnlineList.as_view())), name='reg_online_list'),
     re_path(
         r'^about/',
         include([

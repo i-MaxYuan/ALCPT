@@ -42,15 +42,7 @@ html {
                     </ol>
                 </nav>
             </div>
-        
-            {% if request.resolver_match.url_name == 'login' %}
-            <div class="nav-item">
-                <a href="{{ url('reg_online_list') }}" class="nav-link page-scroll" style="font-size: 16px; text-align: right;">
-                    <i class="fas fa-user" style="color: black;"></i>
-                      {{ online_num }}/{{ reg_num }}
-                </a>
-            </div>
-            {% endif %}
+
 
             {% if user.is_authenticated and ((request.resolver_match.url_name == 'Homepage' and user.guide_enabled and not user.guide_done) or (request.resolver_match.url_name == 'community' and replay)) %}
                 {% include 'components/guide.html' %}
