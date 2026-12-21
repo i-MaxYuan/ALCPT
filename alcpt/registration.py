@@ -695,11 +695,22 @@ def verification(request):
     if not new_email:
         messages.error(request, _("Email cannot be empty."))
         return redirect('email_setting')
+    from django.core.validators import validate_email
+    try:
+        validate_email(new_email)
+    except ValidationError:
+        messages.error(request, '請輸入有效的電子郵件地址。')
+        return redirect('email_setting')
+    if settings.EMAIL_BACKEND in ('django.core.mail.backends.console.EmailBackend', 'django.core.mail.backends.dummy.EmailBackend', 'django.core.mail.backends.locmem.EmailBackend'):
+        messages.error(request, '目前尚未啟用實際寄信服務，請聯絡管理員。')
+        return redirect('email_setting')
     try:
         email_verified(user, new_email, request.user)
         messages.success(request, _("Verification email has been sent, please check out."))
-    except Exception as e:
-        messages.error(request, _("Failed to send verification email: {}").format(e))
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Failed to send verification email')
+        messages.error(request, '驗證信寄送失敗，請稍後再試或聯絡管理員。')
     return redirect('email_setting')
 
 

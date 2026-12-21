@@ -1,5 +1,5 @@
 from django.contrib.auth.hashers import make_password
-from django.test import TestCase, override_settings
+from django.test import TestCase, SimpleTestCase, override_settings
 from unittest.mock import patch
 from urllib.parse import urlparse
 from django.core import mail
@@ -20,6 +20,17 @@ from alcpt.mfa import (
 from alcpt.models import MfaRememberedDevice, User
 from alcpt.models import EmailToken
 from alcpt.email import issue_token, inspect_token, redeem_token
+
+
+class CommunityShareCodeTests(SimpleTestCase):
+    def test_codes_are_bound_to_type_and_cannot_be_modified(self):
+        from alcpt.community import code_id, share_code
+        friend = share_code('friend', 42)
+        room = share_code('room', 42)
+        self.assertEqual(code_id('friend', friend), 42)
+        self.assertEqual(code_id('room', room), 42)
+        self.assertIsNone(code_id('room', friend))
+        self.assertIsNone(code_id('friend', friend + 'x'))
 
 
 @override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'email-tests'}})

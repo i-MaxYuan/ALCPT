@@ -28,6 +28,9 @@
 <button class="btn btn-primary btn-sm" name="action" value="preferences">儲存設定</button>
 <a href="?guide=1">重新查看引導</a></form></section>
 <section class="card card-body mb-3"><h2 class="h5">好友與邀請</h2>
+<p>我的好友代碼：<input class="form-control" readonly value="{{ friend_code }}" aria-label="我的好友代碼">請將代碼分享給想加入的好友。</p>
+<form method="post" class="mb-3">{{ token() }}<label for="friend-code">輸入好友代碼</label>
+<input id="friend-code" class="form-control" name="friend_code" required><button class="btn btn-primary mt-2" name="action" value="invite_code">送出好友邀請</button></form>
 <form method="get"><label>姓名或帳號 <input name="q" value="{{ query }}" required></label> <button>搜尋</button></form>
 {% for p in matches %}{{ person_form(p,[('invite','邀請')]) }}{% else %}{% if query %}找不到可邀請的對象。{% endif %}{% endfor %}
 {% for p,state in people %}
@@ -37,11 +40,14 @@
 {% else %}{{ person_form(p,[('withdraw','撤回')]) }}{% endif %}</div>
 {% else %}<p>目前沒有好友或邀請。</p>{% endfor %}</section>
 <h2 class="h4">我的班級</h2>
+<form method="post" class="mb-3">{{ token() }}<label for="room-code">輸入班群代碼</label>
+<input id="room-code" class="form-control" name="room_code" required><button class="btn btn-primary mt-2" name="action" value="join_code">加入班群</button></form>
 {% if admin %}<form method="post" class="mb-3">{{ token() }}
 <label>班級名稱 <input name="name" maxlength="80" required></label> <button name="action" value="create">建立班級</button></form>{% endif %}
 {% for r in rooms %}
 <section class="card card-body mb-3">
 <h3 class="h5">{{ r.name }}</h3><p>{{ r.description }}</p>
+<label>班群代碼 <input class="form-control" readonly value="{{ r.join_code }}"></label><small>取得代碼的人可直接加入，請只分享給受邀的人。</small>
 <p>班級公告　{{ r.notice or '尚無公告' }}</p>
 {% if admin or r.manager_id == user.pk %}
 <details><summary>管理班級</summary>
