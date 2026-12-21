@@ -20,7 +20,7 @@
 <h2 class="h5">{{ preview.title }}</h2>
 <p style="white-space:pre-wrap">{{ preview.text }}</p>
 <form method="post">{{ token() }}
-{% if not enabled %}<p role="alert">尚未啟用 SMTP 寄信服務，公告仍可在站內使用。</p>
+{% if not enabled %}<p role="alert">寄信設定未完成，公告仍可在站內使用。</p>
 {% elif not count %}<p>沒有已驗證的有效信箱。</p>
 {% else %}<button class="btn btn-primary" name="confirm" value="{{ fingerprint }}">確認寄送至 {{ count }} 個信箱</button>{% endif %}
 <a class="btn btn-link" href="{{ url('proclamation_manage') }}">返回公告管理</a>

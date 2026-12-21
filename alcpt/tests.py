@@ -242,3 +242,32 @@ class MfaSecurityTests(TestCase):
         })
         self.assertRedirects(changed, reverse('login'))
         self.assertEqual(MfaRememberedDevice.objects.filter(user=self.user).count(), 0)
+
+
+@override_settings(GMAIL_API_ENABLED=True, GMAIL_CLIENT_ID='test', GMAIL_CLIENT_SECRET='test',
+                   GMAIL_REFRESH_TOKEN='test', EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend')
+class DispatchTests(SimpleTestCase):
+    @patch('alcpt.email.urllib3.request', autospec=True)
+    def test_private_messages_and_announcement(self, post):
+        from alcpt.proclamation import dispatch_sender, mail_enabled
+        from base64 import urlsafe_b64decode
+        from email import message_from_bytes, policy
+        self.assertTrue(mail_enabled())
+        post.return_value.status = 200
+        post.return_value.json.side_effect = [{'access_token': 'test'}, {'id': '1'}, {'id': '2'}, {'id': '3'}]
+        people = ['a@example.test', 'b@example.test']
+        with dispatch_sender() as send:
+            for address in people:
+                self.assertEqual(send('主旨', '內容', recipient=address), 1)
+            self.assertEqual(send('公告', '內容', bcc=people), 1)
+        self.assertEqual(post.call_count, 4)
+        sent = [message_from_bytes(urlsafe_b64decode(c.kwargs['json']['raw']), policy=policy.default)
+                for c in post.call_args_list[1:]]
+        self.assertEqual([str(m['To']) for m in sent[:2]], people)
+        self.assertIsNone(sent[2]['To'])
+        self.assertEqual(str(sent[2]['Bcc']), ', '.join(people))
+
+    @override_settings(GMAIL_REFRESH_TOKEN='604799')
+    def test_expiry_is_not_a_refresh_token(self):
+        from alcpt.proclamation import mail_enabled
+        self.assertFalse(mail_enabled())

@@ -10,6 +10,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.mail import EmailMessage
+from alcpt.email import GmailError, gmail_access, send_gmail
+from contextlib import contextmanager
+from urllib3.exceptions import HTTPError
+import logging
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import connection, transaction
@@ -49,6 +53,28 @@ def manager(view):
         request.announcement_state = state
         return view(request, *args, **kwargs)
     return checked
+
+
+def mail_enabled():
+    if settings.GMAIL_API_ENABLED:
+        token = settings.GMAIL_REFRESH_TOKEN
+        return bool(settings.GMAIL_CLIENT_ID and settings.GMAIL_CLIENT_SECRET
+                    and token and not token.isdigit())
+    return settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+
+
+@contextmanager
+def dispatch_sender():
+    if settings.GMAIL_API_ENABLED:
+        access = gmail_access()
+        yield lambda subject, body, **kwargs: send_gmail(subject, body, access, **kwargs)
+    else:
+        with mail.get_connection(fail_silently=False) as connection:
+            def send(subject, body, recipient=None, bcc=None):
+                return EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL,
+                                    to=[recipient] if recipient else None, bcc=bcc,
+                                    connection=connection).send(fail_silently=False)
+            yield send
 
 
 def mail_receipts_ready():
@@ -199,7 +225,7 @@ def broadcast(request, proclamation_id):
             messages.warning(request, '此公告已有寄送紀錄，未重複寄送。')
             return redirect('proclamation_manage')
         addresses, fingerprint = mail_preview(item)
-        enabled = settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+        enabled = mail_enabled()
         if request.method == 'GET':
             return render(request, 'proclamation/manage.html', dict(
                 preview=item, count=len(addresses), fingerprint=fingerprint, enabled=enabled))
@@ -211,12 +237,11 @@ def broadcast(request, proclamation_id):
     # Never hold a database lock while waiting for the mail server.
     sent = 0
     try:
-        for offset in range(0, len(addresses), 50):
-            batch = addresses[offset:offset+50]
-            message = EmailMessage(item.title, item.text, settings.DEFAULT_FROM_EMAIL, bcc=batch)
-            if not message.send(fail_silently=False):
-                break
-            sent += 1
+        with dispatch_sender() as send:
+            for offset in range(0, len(addresses), 50):
+                if not send(item.title, item.text, bcc=addresses[offset:offset+50]):
+                    break
+                sent += 1
     except Exception:
         messages.error(request, '郵件服務發生錯誤，請核對服務端紀錄，避免重複寄送。')
     total = (len(addresses) + 49) // 50
@@ -306,10 +331,10 @@ def notification_delete(request, proclamation_id):
 def compose_mail(request):
     data = request.POST
     receipts_ready = mail_receipts_ready()
-    smtp_enabled = settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+    service_enabled = mail_enabled()
     context = {
-        'data': data, 'receipts_ready': receipts_ready, 'smtp_enabled': smtp_enabled,
-        'enabled': receipts_ready and smtp_enabled,
+        'data': data, 'receipts_ready': receipts_ready, 'service_enabled': service_enabled,
+        'enabled': receipts_ready and service_enabled,
         'account_choices': User.objects.order_by('reg_id').values('reg_id', 'name', 'email_is_verified'),
         'selected_accounts': data.getlist('accounts'),
         'send_token': data.get('send_token') or signing.dumps(
@@ -368,12 +393,10 @@ def compose_mail(request):
         reference=reference, defaults=dict(sender=request.user, total=len(addresses), skipped=skipped))
     if created:
         try:
-            with mail.get_connection(fail_silently=False) as connection:
+            with dispatch_sender() as send:
                 for address in addresses:
-                    message = EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL,
-                                           to=[address], connection=connection)
                     try:
-                        accepted = message.send(fail_silently=False)
+                        accepted = send(subject, body, recipient=address)
                     except SMTPRecipientsRefused:
                         accepted = 0
                     if accepted:
@@ -381,8 +404,11 @@ def compose_mail(request):
                     else:
                         receipt.refused += 1
                     receipt.save(update_fields=['accepted', 'refused'])
-        except (OSError, ValueError):
-            messages.error(request, '郵件服務連線或寄送失敗，請核對 SMTP 設定及伺服器紀錄。')
+        except GmailError as exc:
+            logging.getLogger(__name__).warning('Mail dispatch %s: %s', reference, exc)
+            messages.error(request, f'寄送中止，請檢查 Gmail 授權及寄信設定。{exc}')
+        except (OSError, ValueError, HTTPError):
+            messages.error(request, '郵件服務連線或寄送失敗，請核對伺服器紀錄。')
         receipt.finished = True
         receipt.save(update_fields=['finished'])
     return redirect('mail_receipt', reference=reference)
