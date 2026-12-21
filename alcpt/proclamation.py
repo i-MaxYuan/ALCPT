@@ -40,37 +40,64 @@ def requires_schema(check, migration):
     return decorator
 
 
-manager = requires_schema(lambda: Proclamation.schema_state() == 'ready', '0023')
+def manager(view):
+    @permission_check(UserType.SystemManager)
+    def checked(request, *args, **kwargs):
+        state = Proclamation.schema_state()
+        if state not in ('ready', 'without_pin'):
+            return HttpResponse('公告資料庫結構不完整，請核對 0023 至 0025 遷移。', status=503)
+        request.announcement_state = state
+        return view(request, *args, **kwargs)
+    return checked
+
+
 mail_manager = requires_schema(
     lambda: MailDispatch._meta.db_table in connection.introspection.table_names(), '0024')
 
 
-@manager
+@permission_check(UserType.SystemManager)
 @require_GET
 def manage(request):
-    page = Paginator(Proclamation.announcements().order_by('-is_pinned', '-created_time', '-pk'), 20)
-    return render(request, 'proclamation/manage.html', {'page': page.get_page(request.GET.get('page'))})
+    state = Proclamation.schema_state()
+    if state == 'partial':
+        return HttpResponse('公告資料庫結構不完整，請核對 0023 至 0025 遷移。', status=503)
+    if state == 'legacy':
+        rows = Proclamation.basic_fields().filter(is_public=True, recipient__isnull=True)
+    else:
+        rows = Proclamation.announcements(state)
+    ordering = ['-created_time', '-pk']
+    if state == 'ready':
+        ordering.insert(0, '-is_pinned')
+    page = Paginator(rows.order_by(*ordering), 20)
+    return render(request, 'proclamation/manage.html', {
+        'page': page.get_page(request.GET.get('page')), 'schema': state,
+    })
 
 
 @method_decorator(manager, name='dispatch')
 class ProclamationCreateView(View):
     def form(self, request, data, error='', proclamation_id=None):
         return render(request, 'proclamation/proclamation_create.html',
-                      dict(data=data, error=error, is_edit=bool(proclamation_id)), status=400 if error else 200)
+                      dict(data=data, error=error, is_edit=bool(proclamation_id),
+                         supports_pin=request.announcement_state == 'ready'), status=400 if error else 200)
 
     def get(self, request, proclamation_id=None):
+        if not proclamation_id and request.announcement_state != 'ready':
+            return HttpResponse('新增公告需先完成 0025 遷移。', status=503)
         data = {'audience': 'members', 'is_pinned': False}
         if proclamation_id:
-            item = get_object_or_404(Proclamation.announcements(), pk=proclamation_id)
+            item = get_object_or_404(Proclamation.announcements(request.announcement_state), pk=proclamation_id)
             data = dict(p_title=item.title, p_text=item.text, audience=item.audience or 'public',
-                        is_pinned=item.is_pinned,
+                        is_pinned=request.announcement_state == 'ready' and item.is_pinned,
                         accounts='\n'.join(item.targets.values_list('reg_id', flat=True)))
         return self.form(request, data, proclamation_id=proclamation_id)
 
     @transaction.atomic
     def post(self, request, proclamation_id=None):
+        if not proclamation_id and request.announcement_state != 'ready':
+            return HttpResponse('新增公告需先完成 0025 遷移。', status=503)
         data = request.POST
-        item = (get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+        item = (get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
                 if proclamation_id else Proclamation(created_by=request.user))
         title = data.get('p_title', '').strip()
         body = data.get('p_text', '').strip()
@@ -92,7 +119,10 @@ class ProclamationCreateView(View):
         if item.mail_status == 'sending':
             return self.form(request, data, '寄送中，暫時無法編輯。', proclamation_id)
         item.title, item.text, item.audience = title, body, audience
-        item.is_pinned = is_pinned
+        if request.announcement_state == 'ready':
+            item.is_pinned = is_pinned
+        elif is_pinned:
+            return HttpResponseBadRequest('公告置頂需先完成 0025 遷移。')
         item.is_public = audience == 'public'
         item.published = data['action'] == 'publish'
         item.save()
@@ -105,7 +135,7 @@ class ProclamationCreateView(View):
 @require_POST
 @transaction.atomic
 def publish(request, proclamation_id):
-    item = get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+    item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
     action = request.POST.get('action')
     if action not in ('publish', 'hide') or item.mail_status == 'sending':
         return HttpResponseBadRequest('無法變更發布狀態。')
@@ -118,7 +148,7 @@ def publish(request, proclamation_id):
 @require_POST
 @transaction.atomic
 def delete(request, proclamation_id):
-    item = get_object_or_404(Proclamation.announcements().select_for_update(), pk=proclamation_id)
+    item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
     if item.mail_status == 'sending':
         return HttpResponseBadRequest('寄送中，暫時無法刪除。')
     item.delete()
@@ -154,7 +184,7 @@ def mail_preview(item):
 @require_http_methods(['GET', 'POST'])
 def broadcast(request, proclamation_id):
     with transaction.atomic():
-        item = get_object_or_404(Proclamation.announcements().select_for_update(),
+        item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(),
                                  pk=proclamation_id, published=True)
         if item.mail_status:
             messages.warning(request, '此公告已有寄送紀錄，未重複寄送。')

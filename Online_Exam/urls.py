@@ -30,6 +30,7 @@ from alcpt.views import EmailSettingView
 from alcpt.community import community
 
 urlpatterns = [
+    path('achievement/<int:achievement_id>/image/', system.achievement_image, name='achievement_image'),
     path('community/', community, name='community'),
     path('v1/models', views.unavailable_models, name='unavailable_models'),
     re_path(r'^favicon.ico$', RedirectView.as_view(url=r'static/favicon.ico')), 

@@ -97,31 +97,22 @@ class RegOnlineList(View,OnlineUserStat):
     
     template_name = 'user/reg_online_list.html'
     
-    def do_content_works(self,request):
-        reg = User.objects.all().order_by('id')
-        status = OnlineStatus.objects.all().order_by('user_id')
-        reg_list = list(zip(reg,status)) 
-        
-        page = request.GET.get('page', 1)
-        paginator = Paginator(reg_list, 10)
-        try:
-            regList = paginator.page(page)
-        except PageNotAnInteger:
-            regList = paginator.page(1)
-        except EmptyPage:
-            regList = paginator.page(paginator.num_pages)
-            
-        return {'reg_list':reg_list, 'regList':regList, 'paginator':paginator}
+    def do_content_works(self, request):
+        users = User.objects.values('reg_id', 'name').annotate(
+            is_online=Coalesce('onlinestatus__online_status', False)
+        ).order_by('-is_online', 'pk')
+        paginator = Paginator(users, 10)
+        return {'regList': paginator.get_page(request.GET.get('page')), 'paginator': paginator}
 
-      
 
 class ProclamationCenter(View,OnlineUserStat):
     
     template_name='proclamation/proclamation.html'
     
     def do_content_works(self,request):
-        proclamations = Proclamation.visible_to(request.user)
-        if Proclamation.schema_state() == 'ready':
+        state = Proclamation.schema_state()
+        proclamations = Proclamation.visible_to(request.user, state)
+        if state == 'ready':
             proclamations = proclamations.order_by('-is_pinned', '-created_time', '-pk')
         else:
             proclamations = proclamations.order_by('-created_time', '-pk')
@@ -134,7 +125,7 @@ class ProclamationCenter(View,OnlineUserStat):
             pros = paginator.page(1)
         except EmptyPage:
             pros = paginator.page(paginator.num_pages)
-        return dict(pros=pros,paginator=paginator)
+        return dict(pros=pros, paginator=paginator, supports_pin=state == "ready")
 
 
 def about(request):

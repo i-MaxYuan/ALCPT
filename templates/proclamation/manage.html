@@ -31,20 +31,25 @@
 <section class="list-page-card announcement-management-card">
 <header class="announcement-management-header">
 <div><p class="announcement-eyebrow">系統管理員</p><h1 id="announcement-management-title">公告管理</h1></div>
-<a class="announcement-primary-action" href="{{ url('proclamation_create') }}"><i class="fas fa-plus" aria-hidden="true"></i>創建公告</a>
+{% if schema == 'ready' %}<a class="announcement-primary-action"  href="{{ url('proclamation_create') }}"><i class="fas fa-plus" aria-hidden="true"></i>新增公告</a>{% endif %}
 </header>
 <div class="list-page-body">
+{% if schema == 'legacy' %}
+<p class="alert alert-warning">目前只能檢視舊版公開公告。請先備份資料庫並完成 0023 至 0025 遷移。</p>
+{% elif schema == 'without_pin' %}
+<p class="alert alert-warning">可管理既有公告。新增及置頂公告需先完成資料庫更新 0025。</p>
+{% endif %}
 <div class="announcement-table-wrap">
 <table class="announcement-table">
 <thead><tr><th>主題</th><th>內容</th><th>發布時間</th><th>操作</th></tr></thead>
 <tbody>
 {% for item in page %}
 <tr>
-  <td data-label="主題"><strong class="announcement-title">{% if item.is_pinned %}<span class="announcement-important"><i class="fas fa-thumbtack" aria-hidden="true"></i>重要</span>{% endif %}{{ item.title }}</strong></td>
+  <td data-label="主題"><strong class="announcement-title">{% if schema == 'ready' and item.is_pinned %}<span class="announcement-important"><i class="fas fa-thumbtack" aria-hidden="true"></i>重要</span>{% endif %}{{ item.title }}</strong></td>
   <td data-label="內容">{{ item.text|truncate(180) }}</td>
   <td data-label="發布時間"><time datetime="{{ item.created_time.isoformat() }}">{{ item.created_time.strftime('%Y/%m/%d %H:%M') }}</time></td>
   <td data-label="操作" class="announcement-actions">
-    {% if item.mail_status != 'sending' %}
+    {% if schema == 'legacy' %}僅供檢視{% elif item.mail_status != 'sending' %}
     <a class="announcement-edit-action" href="{{ url('proclamation_edit',args=[item.pk]) }}" aria-label="編輯公告"><i class="fas fa-pen" aria-hidden="true"></i><span>編輯</span></a>
     <form method="post" action="{{ url('proclamation_publish',args=[item.pk]) }}">{{ token() }}<button class="announcement-state-action" name="action" value="{{ 'hide' if item.published else 'publish' }}" aria-label="{{ '下架' if item.published else '上架' }}"><i class="fas fa-eye-slash" aria-hidden="true"></i><span>{{ '下架' if item.published else '上架' }}</span></button></form>
     {% if item.published and not item.mail_status %}<a class="announcement-state-action" href="{{ url('proclamation_mail',args=[item.pk]) }}" aria-label="預覽寄信"><i class="fas fa-envelope" aria-hidden="true"></i><span>寄信</span></a>{% endif %}

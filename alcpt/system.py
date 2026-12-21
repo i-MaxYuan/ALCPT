@@ -6,7 +6,10 @@ import secrets
 from zipfile import ZipFile
 from django.conf import settings
 from django.db import transaction
-from django.http import HttpResponseBadRequest
+from django.http import FileResponse, HttpResponseBadRequest
+from django.templatetags.static import static
+from django.views.decorators.cache import cache_control
+from PIL import Image
 from django.urls import reverse
 from .email import issue_token
 import re
@@ -48,6 +51,29 @@ from django.db.models import Count
 
 from alcpt.forms import AchievementForm
 
+
+@permission_check(UserType.SystemManager, UserType.Testee)
+@require_http_methods(['GET', 'HEAD'])
+@cache_control(private=True, max_age=300)
+def achievement_image(request, achievement_id):
+    achievement = get_object_or_404(Achievement, pk=achievement_id)
+    trophy = achievement.trophy
+    fallback = static('images/achievement/trophy.png')
+    if not trophy:
+        return redirect(fallback)
+    if trophy.name.startswith('photos/default_badge_'):
+        fallback = static('images/achievement/badge.png')
+    # Never expose a client-supplied media path or serve arbitrary uploads as HTML.
+    try:
+        with trophy.storage.open(trophy.name, 'rb') as source:
+            with Image.open(source, formats=['PNG', 'JPEG', 'GIF', 'WEBP']) as image:
+                mime = Image.MIME[image.format]
+                image.verify()
+        return FileResponse(trophy.storage.open(trophy.name, 'rb'), content_type=mime)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return redirect(fallback)
+
+
 @method_decorator(permission_check(UserType.SystemManager),name='dispatch')
 class AchievementList(View,OnlineUserStat):
 
@@ -70,7 +96,7 @@ class AchievementCreate(View,OnlineUserStat):
         return {'achievement_categories':AchievementCategory.__members__.values()}
    
     def post(self, request):
-        trophy = request.FILES.get('trophy')
+        trophy = request.FILES.get('trophy') or Achievement._meta.get_field('trophy').get_default()
         name = request.POST.get('name')
         key = request.POST.get('key')
         description = request.POST.get('description')

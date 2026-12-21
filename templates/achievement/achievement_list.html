@@ -42,11 +42,7 @@
                     {% for achievement in achievements %}
                     <tr>
                         <td data-label="{{ trans('Badge') }}">
-                            {% if achievement.trophy %}
-                            <img class="achievement-badge" src="{{ achievement.trophy.url }}" alt="{{ achievement.name }}">
-                            {% else %}
-                            <span class="achievement-badge-placeholder" aria-hidden="true">—</span>
-                            {% endif %}
+                            <img loading="lazy" decoding="async" class="achievement-badge" src="{{ achievement.trophy_url }}" alt="{{ achievement.name }}">
                         </td>
                         <td data-label="{{ trans('Achievement Name') }}">{{ achievement.name }}</td>
                         <td data-label="{{ trans('Key') }}">{{ achievement.key }}</td>

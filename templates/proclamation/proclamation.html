@@ -50,8 +50,8 @@
                 {% if pros %}
                     {% for pro in pros %}
                     <button type="button" class="home-news-row" data-toggle="modal" data-target="#pro_{{ pro.id }}">
-                        <span class="home-news-label {% if pro.is_pinned %}is-important{% endif %}">
-                            {% if pro.is_pinned %}{{ trans("重要") }}{% else %}{{ trans("通知") }}{{ loop.index }}{% endif %}
+                        <span class="home-news-label {% if supports_pin and pro.is_pinned %}is-important{% endif %}">
+                            {% if supports_pin and pro.is_pinned %}{{ trans("重要") }}{% else %}{{ trans("通知") }}{{ loop.index }}{% endif %}
                         </span>
                         <span class="home-news-content">
                             <strong>{{ pro.title }}</strong>

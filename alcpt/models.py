@@ -1,6 +1,8 @@
 import time, datetime, json, ast
 
 from django.db import connection, models
+from django.templatetags.static import static
+from django.urls import reverse
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager,User
 
 from alcpt.definitions import UserType, Level,ExamType
@@ -164,6 +166,15 @@ class Achievement(models.Model):
     point = models.IntegerField(default=0)
     level = models.IntegerField(default=0)
     completion = models.IntegerField(default=0) #每個任務都有完成值
+
+    @property
+    def trophy_url(self):
+        name = self.trophy.name
+        if not name or name in ('default_trophy/default_trophy.png', 'photos/default_trophy.png'):
+            return static('images/achievement/trophy.png')
+        if name == 'photos/default_badge.png':
+            return static('images/achievement/badge.png')
+        return reverse('achievement_image', args=[self.pk])
 
     def __str__(self):
         return self.name
@@ -431,11 +442,11 @@ class Proclamation(models.Model):
         with connection.cursor() as cursor:
             cursor.execute(f"SELECT * FROM {table} WHERE 1=0")
             columns = {field[0] for field in cursor.description}
-        new_columns = {'audience', 'published', 'mail_status', 'is_pinned'}
-        if not new_columns.intersection(columns):
+        audience_columns = {'audience', 'published', 'mail_status'}
+        if not (audience_columns | {'is_pinned'}).intersection(columns):
             return 'legacy'
-        if new_columns <= columns and cls.targets.through._meta.db_table in connection.introspection.table_names():
-            return 'ready'
+        if audience_columns <= columns and cls.targets.through._meta.db_table in connection.introspection.table_names():
+            return 'ready' if 'is_pinned' in columns else 'without_pin'
         return 'partial'
 
     @classmethod
@@ -443,19 +454,21 @@ class Proclamation(models.Model):
         return cls.objects.defer('audience', 'published', 'mail_status', 'is_pinned')
 
     @classmethod
-    def announcements(cls):
-        return cls.objects.filter(recipient__isnull=True).filter(
+    def announcements(cls, state):
+        rows = cls.objects.filter(recipient__isnull=True)
+        if state == 'without_pin':
+            rows = rows.defer('is_pinned')
+        elif state != 'ready':
+            return rows.none()
+        return rows.filter(
             models.Q(is_public=True) | models.Q(audience__in=['members', 'selected']))
 
     @classmethod
-    def visible_to(cls, user):
-        state = cls.schema_state()
+    def visible_to(cls, user, state=None):
+        state = state or cls.schema_state()
         if state == 'legacy':
             return cls.basic_fields().filter(is_public=True, recipient__isnull=True)
-        if state != 'ready':
-            # Do not expose unpublished or targeted records during partial DDL.
-            return cls.objects.none()
-        rows = cls.announcements().filter(published=True)
+        rows = cls.announcements(state).filter(published=True)
         if not user.is_authenticated:
             return rows.filter(is_public=True)
         return rows.filter(models.Q(is_public=True) | models.Q(audience='members') |

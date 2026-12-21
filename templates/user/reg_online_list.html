@@ -1,5 +1,5 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}reg list & online status{% endblock %}
+{% block title %}{{ trans("Registration List & Online Status") }}{% endblock %}
  {% block path %}
 <li class="breadcrumb-item active" aria-current="page">{{trans("註冊名單 & 上線狀態")}}</li>
 {% endblock %} {% block content %}
@@ -19,23 +19,21 @@
                         </thead>
 
                         <tbody>
-                            {% if reg_list %}
-                            {% for user,status in regList %}
-                            <tr style="cursor: pointer">
-                                    
-                                <td class="text-center" data-title="User RegID">
-                                    {{ user.reg_id }}
-                                </td>
-                                <td class="text-center" data-title="User Name">
-                                    {{ user.name }}
-                                </td>
-                                    
-                                <td class="text-center" data-title="Status">
-                                    {% if status.online_status %}  ✅ {% endif %}
-                                    {% if not status.online_status %}  ❌ {% endif %}
+                            {% for member in regList %}
+                            <tr>
+                                <td class="text-center" data-title="{{ trans('Account') }}">{{ member.reg_id }}</td>
+                                <td class="text-center" data-title="{{ trans('Name') }}">{{ member.name or '—' }}</td>
+                                <td class="text-center" data-title="{{ trans('Online Status') }}">
+                                    {% if member.is_online %}
+                                    <span class="badge badge-success">{{ trans('Online') }}</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">{{ trans('Offline') }}</span>
+                                    {% endif %}
                                 </td>
                             </tr>
-                            {% endfor %}{% endif %}            
+                            {% else %}
+                            <tr><td colspan="3" class="text-center">{{ trans("No Data") }}</td></tr>
+                            {% endfor %}
                         </tbody>
                     </table>
                 </div>

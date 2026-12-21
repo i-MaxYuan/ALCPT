@@ -12,7 +12,7 @@
       <a class="announcement-manage-link" href="{{ url('proclamation_manage') }}"><i class="fas fa-list" aria-hidden="true"></i>公告管理</a>
     </header>
     <div class="announcement-form-body">
-      <p>發布後會顯示在首頁最新消息；可選擇將公告標示為重要並置頂。</p>
+      <p>發布後會顯示在首頁最新消息{% if supports_pin %}，可選擇將公告標示為重要並置頂{% endif %}。</p>
       {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
       <div class="announcement-field">
         <label for="title">標題</label>
@@ -22,12 +22,14 @@
         <label for="body">內容</label>
         <textarea id="body" name="p_text" rows="8" placeholder="公告內容..." required>{{ data.get('p_text','') }}</textarea>
       </div>
+      {% if supports_pin %}
       <div class="announcement-field">
         <label class="announcement-pin-control" for="is_pinned">
           <input type="checkbox" id="is_pinned" name="is_pinned" value="1" {% if data.get('is_pinned') %}checked{% endif %}>
           <i class="fas fa-thumbtack" aria-hidden="true"></i><span>重要（置頂）</span>
         </label>
       </div>
+      {% endif %}
       <div class="announcement-field">
         <label for="audience">誰可以在首頁看到這則公告？</label>
         <select id="audience" name="audience" class="form-control">
