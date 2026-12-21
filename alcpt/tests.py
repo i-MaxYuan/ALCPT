@@ -22,12 +22,16 @@ from alcpt.models import EmailToken
 from alcpt.email import issue_token, inspect_token, redeem_token
 
 
-class CommunityShareCodeTests(SimpleTestCase):
+class CommunityShareCodeTests(TestCase):
     def test_codes_are_bound_to_type_and_cannot_be_modified(self):
         from alcpt.community import code_id, share_code
-        friend = share_code('friend', 42)
+        pk = User.objects.create_user(reg_id='code-test', password='test-password').pk
+        friend = share_code('friend', pk)
+        self.assertEqual(len(friend), 8)
+        self.assertEqual(share_code('friend', pk), friend)
+        self.assertEqual(code_id('friend', friend.lower()), pk)
         room = share_code('room', 42)
-        self.assertEqual(code_id('friend', friend), 42)
+        self.assertEqual(code_id('friend', friend), pk)
         self.assertEqual(code_id('room', room), 42)
         self.assertIsNone(code_id('room', friend))
         self.assertIsNone(code_id('friend', friend + 'x'))
@@ -271,3 +275,39 @@ class DispatchTests(SimpleTestCase):
     def test_expiry_is_not_a_refresh_token(self):
         from alcpt.proclamation import mail_enabled
         self.assertFalse(mail_enabled())
+
+
+class FriendChatTests(TestCase):
+    def test_private_chat(self):
+        from alcpt.models import Friendship
+        a,b,c = [User.objects.create_user(reg_id='chat'+x, mfa_enabled=True) for x in 'abc']
+        def login(user):
+            self.client.force_login(user)
+            session = self.client.session
+            session[MFA_SESSION_VERIFIED] = True
+            session.save()
+        pair = Friendship.objects.create(first=a, second=b, sender=a)
+        path = reverse('friend_chat', args=[pair.pk])
+        login(a)
+        self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
+        pair.accepted = True
+        pair.save()
+        self.assertContains(self.client.get(reverse('community')), 'friend-chat.js')
+        self.assertEqual(self.client.post(path, {'body':'  '}).status_code, 400)
+        self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 201)
+        login(c)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
+        login(b)
+        msg = self.client.get(path).json()['messages'][0]
+        self.assertEqual(msg['body'], 'Hi')
+        self.assertFalse(msg['mine'])
+        self.assertEqual(self.client.post(path, {'body':'你好'}).status_code, 201)
+        latest = self.client.get(path, {'after':msg['id']}).json()['messages']
+        self.assertEqual([m['body'] for m in latest], ['你好'])
+        self.assertEqual(self.client.get(path, {'before':latest[0]['id']}).json()['messages'], [msg])
+        self.assertEqual(self.client.get(reverse('friend_presence')).json(), {'online': []})
+        pair.blocked = True
+        pair.save()
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)

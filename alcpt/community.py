@@ -1,10 +1,15 @@
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
 from django.core import signing
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.views.decorators.cache import never_cache
+from .online_status import users_with_online_status
+from .models import FriendCode, FriendMessage
 from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -29,10 +34,25 @@ def identifier(value):
 
 
 def share_code(kind, pk):
+    if kind == 'friend':
+        for _ in range(5):
+            try:
+                record, _created = FriendCode.objects.get_or_create(
+                    user_id=pk, defaults={'code': lambda: ''.join(
+                        secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(8))})
+                return record.code
+            except IntegrityError:
+                continue
+        raise RuntimeError('Unable to allocate friend code')
     return signing.dumps(pk, salt='community-' + kind)
 
 
 def code_id(kind, value):
+    if kind == 'friend' and ':' not in value:
+        code = value.strip().replace('-', '').upper()
+        if len(code) != 8 or not code.isascii() or not code.isalnum():
+            return None
+        return FriendCode.objects.filter(code=code).values_list('user_id', flat=True).first()
     try:
         result = signing.loads(value.strip(), salt='community-' + kind)
         return result if isinstance(result, int) and not isinstance(result, bool) and result > 0 else None
@@ -174,6 +194,7 @@ def room_action(request, action):
 
 
 @login_required
+@never_cache
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
 def community(request):
@@ -204,7 +225,11 @@ def community(request):
         linked.append(person.pk)
         if not link.blocked:
             state = '好友' if link.accepted else '已送出' if link.sender_id == me.pk else '待回覆'
+            person.chat_id = link.pk if link.accepted else None
             people.append((person, state))
+    online = online_friends(me)
+    for person, _ in people:
+        person.online = person.pk in online
     query = request.GET.get('q', '').strip()
     matches = peers(me).exclude(pk__in=linked).filter(Q(name=query) | Q(reg_id=query))[:20] if query else []
     rooms = list(rooms.select_related('manager').prefetch_related('members'))
@@ -212,3 +237,47 @@ def community(request):
         room.join_code = share_code('room', room.pk)
     return render(request, 'community.html', dict(admin=admin, rooms=rooms, friend_code=share_code('friend', me.pk),
                   people=people, matches=matches, query=query, replay='guide' in request.GET))
+
+
+def online_friends(me):
+    pairs = Friendship.objects.filter(accepted=True, blocked=False)
+    return set(users_with_online_status().filter(is_online=True).filter(
+        Q(pk__in=pairs.filter(first=me).values('second_id')) |
+        Q(pk__in=pairs.filter(second=me).values('first_id'))
+    ).values_list('pk', flat=True))
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET'])
+def friend_presence(request):
+    return JsonResponse({'online': list(online_friends(request.user))})
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def friend_chat(request, pair_id):
+    me = request.user
+    pairs = Friendship.objects.filter(Q(first=me) | Q(second=me), accepted=True, blocked=False)
+    if request.method == 'POST':
+        pairs = pairs.select_for_update()
+    pair = get_object_or_404(pairs, pk=pair_id)
+    if request.method == 'POST':
+        body = request.POST.get('body', '').strip()
+        if not body or len(body) > 1000:
+            return JsonResponse({'error': '請輸入 1 至 1000 字。'}, status=400)
+        FriendMessage.objects.create(friendship=pair, sender=me, body=body)
+        return JsonResponse({'sent': True}, status=201)
+    history = FriendMessage.objects.filter(friendship=pair)
+    if request.GET.get('before'):
+        history = history.filter(pk__lt=identifier(request.GET['before']))
+    after = request.GET.get('after')
+    if after:
+        history = history.filter(pk__gt=identifier(after))
+    rows = list(history.order_by('pk' if after else '-pk')[:51])
+    page = rows[:50] if after else reversed(rows[:50])
+    return JsonResponse({'more': len(rows) > 50, 'messages': [
+        {'id': m.pk, 'mine': m.sender_id == me.pk, 'body': m.body, 'time': m.created.isoformat()}
+        for m in page]})

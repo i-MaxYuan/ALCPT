@@ -5,7 +5,7 @@
   <input type="hidden" name="person" value="{{ person.pk }}">
   <input type="hidden" name="room" value="{{ room_id }}">
   {{ person.name or '使用者' }} #{{ person.pk }}
-  {% for key,label in actions %}<button class="btn btn-sm btn-outline-primary" name="action" value="{{ key }}">{{ label }}</button>{% endfor %}
+  {% for key,label in actions %}<button {% if key == 'remove' %}onclick="return confirm('移除好友會一併刪除雙方的聊天紀錄，確定移除？')"{% endif %} class="btn btn-sm btn-outline-primary" name="action" value="{{ key }}">{{ label }}</button>{% endfor %}
 </form>
 {% endmacro %}
 {% block content %}
@@ -28,17 +28,33 @@
 <button class="btn btn-primary btn-sm" name="action" value="preferences">儲存設定</button>
 <a href="?guide=1">重新查看引導</a></form></section>
 <section class="card card-body mb-3"><h2 class="h5">好友與邀請</h2>
-<p>我的好友代碼：<input class="form-control" readonly value="{{ friend_code }}" aria-label="我的好友代碼">請將代碼分享給想加入的好友。</p>
+<div class="mb-3">我的好友代碼
+<strong id="my-code" class="mx-2 text-primary h4" style="letter-spacing:.12em">{{ friend_code }}</strong>
+<button id="copy-code" type="button" class="btn btn-sm btn-outline-primary">複製代碼</button></div>
 <form method="post" class="mb-3">{{ token() }}<label for="friend-code">輸入好友代碼</label>
 <input id="friend-code" class="form-control" name="friend_code" required><button class="btn btn-primary mt-2" name="action" value="invite_code">送出好友邀請</button></form>
 <form method="get"><label>姓名或帳號 <input name="q" value="{{ query }}" required></label> <button>搜尋</button></form>
 {% for p in matches %}{{ person_form(p,[('invite','邀請')]) }}{% else %}{% if query %}找不到可邀請的對象。{% endif %}{% endfor %}
 {% for p,state in people %}
 <div class="border-top pt-2">{{ state }}
-{% if state == '好友' %}{{ person_form(p,[('remove','移除好友'),('block','封鎖')]) }}
+{% if state == '好友' %}
+<span data-presence="{{ p.pk }}" class="{{ 'text-success' if p.online else 'text-muted' }}">{{ '● 線上' if p.online else '○ 離線' }}</span>
+<button class="btn btn-sm btn-primary ms-2" type="button" data-chat="{{ url('friend_chat', args=[p.chat_id]) }}" data-name="{{ (p.name or '使用者')|e }} #{{ p.pk }}">聊天</button>
+{{ person_form(p,[('remove','移除好友'),('block','封鎖')]) }}
 {% elif state == '待回覆' %}{{ person_form(p,[('accept','接受'),('decline','婉拒'),('block','封鎖')]) }}
 {% else %}{{ person_form(p,[('withdraw','撤回')]) }}{% endif %}</div>
 {% else %}<p>目前沒有好友或邀請。</p>{% endfor %}</section>
+<dialog id="friend-dialog" aria-labelledby="chat-name" data-status="{{ url('friend_presence') }}" style="width:min(94vw,480px);border:none;border-radius:16px;box-shadow:0 10px 60px #0003">
+<div class="d-flex justify-content-between align-items-center"><strong id="chat-name"></strong><button type="button" class="btn btn-light" id="close-chat">關閉</button></div>
+<div id="chat-feed" class="my-2 p-2 bg-light rounded" style="height:45vh;overflow:auto">
+<button id="older" class="btn btn-sm btn-link" hidden>載入較早訊息</button>
+<div id="chat-log" role="log"></div></div>
+<div id="chat-note" role="status" class="small text-muted"></div>
+<form id="chat-form" class="d-flex mt-2">{{ token() }}
+<input class="form-control" name="body" placeholder="輸入訊息…" aria-label="訊息" maxlength="1000" required autocomplete="off">
+<button class="btn btn-primary text-nowrap">傳送</button></form>
+</dialog>
+<script defer src="{{ static('javascript/friend-chat.js') }}"></script>
 <h2 class="h4">我的班級</h2>
 <form method="post" class="mb-3">{{ token() }}<label for="room-code">輸入班群代碼</label>
 <input id="room-code" class="form-control" name="room_code" required><button class="btn btn-primary mt-2" name="action" value="join_code">加入班群</button></form>

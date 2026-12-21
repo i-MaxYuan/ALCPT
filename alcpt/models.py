@@ -646,3 +646,18 @@ class MailDispatch(models.Model):
     accepted = models.PositiveIntegerField(default=0)
     refused = models.PositiveIntegerField(default=0)
     finished = models.BooleanField(default=False)
+
+
+class FriendCode(models.Model):
+    user = models.OneToOneField(User, primary_key=True, on_delete=models.CASCADE)
+    code = models.CharField(max_length=8, unique=True)
+
+
+class FriendMessage(models.Model):
+    friendship = models.ForeignKey(Friendship, on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE)
+    body = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['friendship', 'id'], name='friend_message_order')]
