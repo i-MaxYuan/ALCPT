@@ -369,3 +369,55 @@ class HeaderLanguageTests(TestCase):
         for code, label in [('zh', '中文'), ('en-us', 'English'), ('zh', '中文')]:
             response = self.client.get(f'/{code}/community/')
             self.assertContains(response, f'fa-globe" aria-hidden="true"></i><span>{label}</span>')
+
+
+@override_settings(GMAIL_API_ENABLED=True, GMAIL_CLIENT_ID='test', GMAIL_CLIENT_SECRET='test',
+                   GMAIL_REFRESH_TOKEN='test')
+@patch('alcpt.email.urllib3.request')
+class ComposeMailTests(TestCase):
+    def setUp(self):
+        manager = User.objects.create_user(reg_id='manager', privilege=32, mfa_enabled=True)
+        self.client.force_login(manager)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        manager.browser = session.session_key
+        manager.save(update_fields=["browser"])
+        for name in ('alice', 'bob', 'pending-user', 'invalid-user'):
+            User.objects.create_user(reg_id=name, email='bad' if name == 'invalid-user' else name+'@example.org',
+                                     email_is_verified=name != 'pending-user')
+        self.path = '/zh/mail/compose/'
+        self.data = dict(subject='測試', body='第一行\r\n第二行', scope='selected', accounts=['alice', 'bob'])
+
+    def field(self, response, name):
+        import re
+        return re.search(f'name="{name}" value="([^"]+)"', response.content.decode()).group(1)
+
+    def test_preview_multiple(self, post):
+        page = self.client.get(self.path)
+        self.assertContains(page, 'value="alice"')
+        self.assertNotContains(page, 'pending-user')
+        self.assertNotContains(page, 'invalid-user')
+        preview = self.client.post(self.path, dict(self.data, action='preview'))
+        self.assertContains(preview, 'name="accounts"', count=2)
+        post.return_value.status = 200
+        post.return_value.json.side_effect = [{'access_token': 'test'}, {'id': '1'}, {'id': '2'}]
+        data = dict(self.data, action='send', token=self.field(preview, 'token'))
+        result = self.client.post(self.path, data, follow=True)
+        self.assertContains(result, '郵件寄送結果')
+        self.client.post(self.path, data)
+        self.assertEqual(post.call_count, 3)
+
+    def test_direct_rechecks_verification(self, post):
+        token = self.field(self.client.get(self.path), 'send_token')
+        User.objects.filter(reg_id__in=self.data['accounts']).update(email_is_verified=False)
+        result = self.client.post(self.path, dict(self.data, action='send_direct', send_token=token))
+        self.assertContains(result, '沒有可寄送', status_code=400)
+        post.assert_not_called()
+
+    def test_expired_grant(self, post):
+        token = self.field(self.client.get(self.path), 'send_token')
+        post.return_value.status = 400
+        post.return_value.json.return_value = {'error': 'invalid_grant'}
+        result = self.client.post(self.path, dict(self.data, action='send_direct', send_token=token), follow=True)
+        self.assertContains(result, 'GMAIL_REFRESH_TOKEN')

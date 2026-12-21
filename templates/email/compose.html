@@ -30,14 +30,14 @@
       {% if token %}
         <input type="hidden" name="token" value="{{ token }}">
         <input type="hidden" name="scope" value="{{ data.get('scope') }}">
-        <textarea hidden name="accounts">{{ data.get('accounts','') }}</textarea>
+        {% for account in selected_accounts %}<input type="hidden" name="accounts" value="{{ account }}">{% endfor %}
         <input type="hidden" name="subject" value="{{ subject }}">
         <textarea hidden name="body">{{ body }}</textarea>
         <div class="alert alert-info">
           {{ '全部使用者' if data.get('scope')=='all' else '指定帳號' }}，將寄到 <strong>{{ count }}</strong> 個已驗證信箱。
           共略過 {{ skipped }} 個帳號（未驗證、空白、格式無效或信箱重複）。
         </div>
-        {% if data.get('scope')=='selected' %}<p style="white-space:pre-line">指定帳號　{{ data.get('accounts') }}</p>{% endif %}
+        {% if data.get('scope')=='selected' %}<p style="white-space:pre-line">指定帳號　{{ selected_accounts|join('、') }}</p>{% endif %}
         <h2 class="form-page-preview-title text-break">{{ subject }}</h2>
         <p class="form-page-preview text-break">{{ body }}</p>
         <p>請在 10 分鐘內確認。寄出後無法收回。</p>
@@ -55,14 +55,15 @@
         </div>
         <div id="recipients" class="form-page-field"><label for="account-search">搜尋並選擇收件人</label>
           <input class="form-control" id="account-search" type="search" placeholder="搜尋姓名或帳號" autocomplete="off">
-          <p class="small mt-2">可選擇多人；未驗證信箱的帳號會在寄送時略過。</p>
+          <p class="small mt-2">只列出已驗證信箱的帳戶，可複選。相同信箱只寄一次。</p>
           <div id="account-list" style="max-height: 18rem; overflow-y: auto; border: 1px solid #ced4da; border-radius: .25rem; padding: .75rem">
             {% for account in account_choices %}
             <label class="account-option" style="display:block" data-search="{{ (account.name or '')|lower }} {{ account.reg_id|lower }}">
               <input type="checkbox" name="accounts" value="{{ account.reg_id }}" {% if account.reg_id in selected_accounts %}checked{% endif %}>
-              {{ account.name or '未設定姓名' }}（{{ account.reg_id }}）{% if not account.email_is_verified %}— 信箱未驗證{% endif %}
+              {{ account.name or '未設定姓名' }}（{{ account.reg_id }}）
             </label>
-            {% endfor %}
+            {% else %}目前沒有已驗證的收件人。{% endfor %}
+            <span id="no-match" hidden>找不到符合條件的收件人。</span>
           </div>
           <p id="selected-count" class="small mt-2" aria-live="polite"></p>
         </div>
@@ -72,7 +73,9 @@
         <div class="form-page-field"><label for="body">信件內容</label>
           <textarea class="form-control" name="body" id="body" rows="9" required>{{ data.get('body','') }}</textarea>
         </div>
-        <div class="form-page-actions"><button class="btn btn-primary" name="action" value="send_direct" {% if not enabled %}disabled{% endif %}><i class="fas fa-paper-plane" aria-hidden="true"></i>直接寄出信件</button></div>
+        <div class="form-page-actions">
+          <button class="btn btn-outline-primary" name="action" value="preview">預覽信件</button>
+          <button id="send-direct" class="btn btn-primary" name="action" value="send_direct" {% if not enabled %}disabled{% endif %}><i class="fas fa-paper-plane" aria-hidden="true"></i>直接寄出信件</button></div>
         <script>
         const scopeSelect = document.getElementById('scope');
         function updateRecipients() {
@@ -82,12 +85,27 @@
         const search = document.getElementById('account-search');
         const options = document.querySelectorAll('.account-option');
         const count = document.getElementById('selected-count');
-        function updateCount() { count.textContent = '已選擇 ' + document.querySelectorAll('input[name="accounts"]:checked').length + ' 個帳號'; }
-        search.addEventListener('input', () => { const query = search.value.trim().toLowerCase(); options.forEach(option => { option.style.display = option.dataset.search.includes(query) ? 'block' : 'none'; }); });
+        const sendButton = document.getElementById('send-direct');
+        const enabled = !sendButton.disabled;
+        function updateCount() {
+          const total = document.querySelectorAll('#account-list input:checked').length;
+          count.textContent = '已選擇 ' + total + ' 個帳號';
+          sendButton.disabled = !enabled || !(scopeSelect.value === 'selected' ? total : options.length);
+        }
+        search.addEventListener('input', () => {
+          const query = search.value.trim().toLowerCase();
+          let matches = 0;
+          options.forEach(option => {
+            const match = option.dataset.search.includes(query);
+            option.style.display = match ? 'block' : 'none';
+            if (match) matches++;
+          });
+          document.getElementById('no-match').hidden = matches > 0 || !options.length;
+        });
         document.getElementById('account-list').addEventListener('change', updateCount);
-        updateCount();
-        scopeSelect.addEventListener('change', updateRecipients);
+        scopeSelect.addEventListener('change', () => { updateRecipients(); updateCount(); });
         updateRecipients();
+        updateCount();
         </script>
       {% endif %}
     </form>

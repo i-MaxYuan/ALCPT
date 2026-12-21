@@ -191,17 +191,26 @@ def delete(request, proclamation_id):
     return redirect('proclamation_manage')
 
 
+def verified_address(email):
+    address = (email or '').strip().lower()
+    try:
+        validate_email(address)
+    except ValidationError:
+        return None
+    return address
+
+
+def recipient_choices():
+    rows = User.objects.filter(email_is_verified=True).order_by('reg_id').values('reg_id', 'name', 'email')
+    return [row for row in rows if verified_address(row['email'])]
+
+
 def verified_addresses(users):
     addresses = set()
     skipped = 0
     for email, verified in users.values_list('email', 'email_is_verified'):
-        address = (email or '').strip().lower()
-        if not verified or not address or address in addresses:
-            skipped += 1
-            continue
-        try:
-            validate_email(address)
-        except ValidationError:
+        address = verified_address(email) if verified else None
+        if not address or address in addresses:
             skipped += 1
         else:
             addresses.add(address)
@@ -335,7 +344,6 @@ def compose_mail(request):
     context = {
         'data': data, 'receipts_ready': receipts_ready, 'service_enabled': service_enabled,
         'enabled': receipts_ready and service_enabled,
-        'account_choices': User.objects.order_by('reg_id').values('reg_id', 'name', 'email_is_verified'),
         'selected_accounts': data.getlist('accounts'),
         'send_token': data.get('send_token') or signing.dumps(
             [request.user.pk, secrets.token_hex(16)], salt='compose-mail-direct'),
@@ -344,6 +352,8 @@ def compose_mail(request):
         return HttpResponse('尚未寄出。請先完成寄送紀錄資料庫更新（0024）。', status=503)
 
     def form(error=None):
+        if 'token' not in context:
+            context['account_choices'] = recipient_choices()
         return render(request, 'email/compose.html', dict(context, error=error), status=400 if error else 200)
 
     if request.method == 'GET' or data.get('action') == 'edit':
@@ -367,6 +377,9 @@ def compose_mail(request):
         return form('請選擇收件範圍。')
 
     addresses, skipped = verified_addresses(users)
+    if not addresses:
+        return form('沒有可寄送的已驗證信箱，請重新選擇收件人。')
+    body = body.replace('\r\n', '\n').replace('\r', '\n')
     payload = json.dumps([request.user.pk, scope, subject, body, addresses, skipped])
     digest = hashlib.sha256(payload.encode()).hexdigest()
     if data.get('action') == 'preview':
@@ -384,7 +397,9 @@ def compose_mail(request):
         else:
             reference, expected = signing.loads(data.get('token', ''), salt='compose-mail', max_age=600)
     except signing.BadSignature:
-        return form('預覽已失效，請重新確認。')
+        context['send_token'] = signing.dumps(
+            [request.user.pk, secrets.token_hex(16)], salt='compose-mail-direct')
+        return form('寄送授權已過期，請重新確認收件人後再寄出。')
     if not secrets.compare_digest(digest, expected):
         return form('收件名單或信件內容已變更，請重新預覽。')
 

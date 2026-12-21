@@ -112,7 +112,12 @@ def send_gmail(subject, text, access, *, recipient=None, bcc=None, html=None):
         **options,
     )
     if response.status != 200 or not response.json().get('id'):
-        raise GmailError(f'Gmail send failed (HTTP {response.status})')
+        hint = {
+            401: '請重新授權官方 Gmail 帳戶。',
+            403: '請檢查 Gmail API、gmail.send 權限及寄信配額。',
+            429: '已達寄信限制，請稍後再試。',
+        }.get(response.status, '請核對寄件帳戶與郵件服務狀態。')
+        raise GmailError(f'Gmail HTTP {response.status}。{hint}')
     return 1
 
 
@@ -129,6 +134,14 @@ def gmail_access():
     )
     access = auth.json().get('access_token') if auth.status == 200 else None
     if not access:
+        try:
+            reason = auth.json().get('error')
+        except (ValueError, AttributeError):
+            reason = None
+        if reason == 'invalid_grant':
+            raise GmailError('授權已失效或不符，請重新授權並更新 Render 的 GMAIL_REFRESH_TOKEN。')
+        if reason == 'invalid_client':
+            raise GmailError('請核對 Render 的 GMAIL_CLIENT_ID 和 GMAIL_CLIENT_SECRET。')
         raise GmailError(f'Gmail OAuth failed (HTTP {auth.status})')
     return access
 
