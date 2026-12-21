@@ -9,6 +9,7 @@ dash-html-components==2.0.0
 dash-table==5.0.0
 Django==5.2.20
 whitenoise>=6.9,<7
+django-storages[s3]>=1.14.4,<2
 django-crontab==0.7.1
 django-dbbackup==5.4.5
 django-extensions==4.1

@@ -228,6 +228,30 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media/')
 
+# Object storage keeps uploaded media across restarts and deployments. Leave
+# unset for local development; static files remain served by WhiteNoise.
+if env_flag('MEDIA_S3_ENABLED'):
+    _media_s3_keys = ('MEDIA_S3_BUCKET', 'MEDIA_S3_ENDPOINT', 'MEDIA_S3_ACCESS_KEY', 'MEDIA_S3_SECRET_KEY')
+    _missing_media_s3 = [key for key in _media_s3_keys if not os.environ.get(key)]
+    if _missing_media_s3:
+        raise ImproperlyConfigured('Missing media storage settings: ' + ', '.join(_missing_media_s3))
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'bucket_name': os.environ['MEDIA_S3_BUCKET'],
+                'endpoint_url': os.environ['MEDIA_S3_ENDPOINT'],
+                'access_key': os.environ['MEDIA_S3_ACCESS_KEY'],
+                'secret_key': os.environ['MEDIA_S3_SECRET_KEY'],
+                'region_name': os.environ.get('MEDIA_S3_REGION', 'auto'),
+                'default_acl': None,
+                'querystring_auth': True,
+                'file_overwrite': False,
+            },
+        },
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
+
 
 LOGIN_REDIRECT_URL = '/zh/proclamation'   #夜面跳轉至公告(主葉面)完全中文化   zh改為en-us會變成完全英文化
 LOGOUT_REDIRECT_URL = '/'
