@@ -76,6 +76,10 @@
     {% include 'layout/components/footer.html' %}
     {% include 'layout/components/common_scripts.html' %}
     {% block navbarFocused %}{% endblock %}
+    {% if user.is_authenticated and user.mfa_enabled and user.friend_alerts %}
+    <a hidden id="chat-toast" role="status" data-feed="{{ url('chat_alerts') }}" href="{{ url('community') }}" style="position:fixed;right:16px;bottom:24px;z-index:1080;max-width:86vw;overflow-wrap:anywhere;padding:14px 20px;border-radius:14px;background:#16385a;color:white;box-shadow:0 6px 24px #0003"></a>
+    <script defer src="{{ static('javascript/chat-alerts.js') }}"></script>
+    {% endif %}
     {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -299,7 +299,12 @@ class FriendChatTests(TestCase):
         self.assertEqual(self.client.get(path).status_code, 404)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
         login(b)
+        self.assertContains(self.client.get(reverse('classrooms')), '我的班級')
+        alerts = reverse('chat_alerts')
+        self.assertEqual(self.client.get(alerts).json()['alerts'][0]['sender'], a.pk)
         msg = self.client.get(path).json()['messages'][0]
+        self.assertTrue(self.client.post(path, {'seen':msg['id']}).json()['seen'])
+        self.assertEqual(self.client.get(alerts).json()['alerts'], [])
         self.assertEqual(msg['body'], 'Hi')
         self.assertFalse(msg['mine'])
         self.assertEqual(self.client.post(path, {'body':'你好'}).status_code, 201)

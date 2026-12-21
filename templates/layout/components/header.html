@@ -125,15 +125,15 @@
                         {% endif %}
                     </a>
                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                        {% for proclamation in request.user.proclamation_set.only('id', 'title', 'text', 'is_read')[:4] %}
+                        {% for proclamation in request.user.proclamation_set.only('id', 'title', 'text', 'is_read', 'audience','created_by_id')[:4] %}
                         {% if proclamation.is_read %}
-                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}">
+                        <a class="dropdown-item" href="{{ (url('community') ~ '?chat=' ~ proclamation.created_by_id) if proclamation.audience == 'friend_chat' else url('proclamation_detail', args=[proclamation.id]) }}">
                             {{ proclamation.title }}<br>
                             {{ proclamation.text|truncate(30, True)  }}<br>
 
                         </a>
                         {% else %}
-                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}" style="background: #efefef; ">
+                        <a class="dropdown-item" href="{{ (url('community') ~ '?chat=' ~ proclamation.created_by_id) if proclamation.audience == 'friend_chat' else url('proclamation_detail', args=[proclamation.id]) }}" style="background: #efefef; ">
                             <i class="fas fa-circle" style="color: red; font-size: 10px;"></i>
                             {{ proclamation.title }}<br>
                             {{ proclamation.text|truncate(30, True) }}
@@ -197,7 +197,7 @@
                         <div class="account-summary">LV.{{ request.user.level }} (EXP {{ request.user.experience }})</div>
                         <a class="dropdown-item" href="{{ url('profile') }}"><i class="fas fa-id-card" aria-hidden="true"></i>{{ trans("Profile") }}</a>
                         <a class="dropdown-item" href="{{ url('account_security') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i>帳號安全</a>
-                        <a class="dropdown-item" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i>班級與好友 · 引導設定</a>
+                        <a class="dropdown-item" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i>好友聊天 · 引導設定</a>
                         {% if user|has_perm('Testee') %}
                         <a class="dropdown-item" href="{{ url('leaderboard') }}"><i class="fas fa-trophy" aria-hidden="true"></i>{{ trans("Leaderboard") }}</a>
                         {% endif %}

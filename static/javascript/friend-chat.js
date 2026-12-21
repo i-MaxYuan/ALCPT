@@ -20,10 +20,10 @@
       const {online} = await response.json();
       badges.forEach(b => {
         const active = online.includes(Number(b.dataset.presence));
-        b.className = active ? 'text-success' : 'text-muted';
-        b.textContent = active ? '● 線上' : '○ 離線';
+        b.className = active ? 'available' : 'away';
+        b.textContent = active ? '線上' : '離線';
       });
-    } catch { badges.forEach(b => { b.textContent = '狀態未知'; }); }
+    } catch { badges.forEach(b => { b.className = ''; b.textContent = '狀態未知'; }); }
   }
   setInterval(presence, 30000);
 
@@ -72,12 +72,28 @@
           chat.scroll = false;
         }
       }
+      if (!previous) {
+        const incoming = rows.filter(m => !m.mine).pop();
+        if (incoming) chat.unseen = incoming.id;
+        if (chat.unseen && !document.hidden && current === chat &&
+            feed.scrollHeight - feed.scrollTop - feed.clientHeight < 50) {
+          const data = new FormData(form);
+          data.delete('body');
+          data.set('seen', chat.unseen);
+          const ack = await fetch(chat.url, {method:'POST', body:data});
+          if (ack.ok && !ack.redirected && (await ack.json()).seen) {
+            chat.unseen = null;
+            document.dispatchEvent(new CustomEvent('chat-read', {detail:chat.person}));
+          }
+          if (current !== chat) return;
+        }
+      }
       note.textContent = chat.error || (chat.first ? '' : '還沒有訊息，打聲招呼吧！');
     } catch { if (current === chat) note.textContent = '讀取失敗，稍後自動重試。'; }
     finally { chat.loading = false; }
   }
   document.querySelectorAll('[data-chat]').forEach(btn => btn.onclick = () => {
-    current = {url:btn.dataset.chat, ids:new Set(), scroll:true};
+    current = {person:btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
     el('chat-name').textContent = btn.dataset.name;
     note.textContent = '載入中…';
     older.hidden = true;
@@ -86,6 +102,9 @@
     input.focus();
     refresh(current);
   });
+  const requested = new URLSearchParams(location.search).get('chat');
+  if (requested) Array.from(document.querySelectorAll('[data-person]'))
+    .find(btn => btn.dataset.person === requested)?.click();
   el('close-chat').onclick = () => dialog.close();
   dialog.onclose = () => { current = null; log.replaceChildren(); form.reset(); };
   older.onclick = () => refresh(current, true);

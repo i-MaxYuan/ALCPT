@@ -94,14 +94,17 @@ def friend_action(request, action):
         notice = '收到好友邀請'
     elif not pair or pair.blocked:
         raise Http404
-    elif action == 'block':
+    elif action in ('remove', 'block') and (action == 'block' or pair.accepted):
+        Proclamation.objects.filter(audience='friend_chat', is_read=False).filter(
+            Q(recipient=me, created_by=target) | Q(recipient=target, created_by=me)
+        ).update(is_read=True)
+        if action == 'remove':
+            pair.delete()
+            return redirect('community')
         pair.blocked = True
         pair.accepted = False
         pair.sender = me
         pair.save()
-        notice = None
-    elif action == 'remove' and pair.accepted:
-        pair.delete()
         notice = None
     elif not pair.accepted and action == 'withdraw' and pair.sender_id == uid:
         pair.delete()
@@ -132,14 +135,14 @@ def room_action(request, action):
         room = Classroom.objects.select_for_update().filter(pk=room_id, archived=False).first() if room_id else None
         if not room:
             messages.error(request, '班群代碼無效，或班群已封存。')
-            return redirect('community')
+            return redirect('classrooms')
         if room.members.filter(pk=me.pk).exists() or room.manager_id == me.pk:
             messages.info(request, '你已在這個班群中。')
-            return redirect('community')
+            return redirect('classrooms')
         room.members.add(me)
         ClassroomEvent.objects.create(room=room, actor=me, action='join_code', targets=[me.pk])
         messages.success(request, '已加入班群。')
-        return redirect('community')
+        return redirect('classrooms')
     if action == 'create':
         if not admin:
             raise Http404
@@ -190,7 +193,7 @@ def room_action(request, action):
         raise Http404
     ClassroomEvent.objects.create(room=room, actor=me, action=action, targets=targets)
     messages.success(request, '班級資料已更新。')
-    return redirect('community')
+    return redirect('classrooms')
 
 
 @login_required
@@ -214,10 +217,16 @@ def community(request):
             return friend_action(request, action)
         return room_action(request, action)
 
+    classes = request.resolver_match.url_name == 'classrooms'
     admin = me.has_perm(UserType.SystemManager)
     rooms = Classroom.objects.filter(archived=False)
     if not admin:
         rooms = rooms.filter(Q(manager=me) | Q(members=me)).distinct()
+    if classes:
+        rooms = list(rooms.select_related('manager').prefetch_related('members'))
+        for room in rooms:
+            room.join_code = share_code('room', room.pk)
+        return render(request, 'community.html', dict(classes=True, admin=admin, rooms=rooms))
     links = Friendship.objects.filter(Q(first=me) | Q(second=me)).select_related('first', 'second')
     people, linked = [], []
     for link in links:
@@ -232,10 +241,7 @@ def community(request):
         person.online = person.pk in online
     query = request.GET.get('q', '').strip()
     matches = peers(me).exclude(pk__in=linked).filter(Q(name=query) | Q(reg_id=query))[:20] if query else []
-    rooms = list(rooms.select_related('manager').prefetch_related('members'))
-    for room in rooms:
-        room.join_code = share_code('room', room.pk)
-    return render(request, 'community.html', dict(admin=admin, rooms=rooms, friend_code=share_code('friend', me.pk),
+    return render(request, 'community.html', dict(friend_code=share_code('friend', me.pk),
                   people=people, matches=matches, query=query, replay='guide' in request.GET))
 
 
@@ -265,10 +271,23 @@ def friend_chat(request, pair_id):
         pairs = pairs.select_for_update()
     pair = get_object_or_404(pairs, pk=pair_id)
     if request.method == 'POST':
+        other = pair.second_id if pair.first_id == me.pk else pair.first_id
+        if 'seen' in request.POST:
+            seen = identifier(request.POST['seen'])
+            latest = FriendMessage.objects.filter(friendship=pair, sender_id=other).order_by('-pk').first()
+            if latest and latest.pk == seen:
+                Proclamation.objects.filter(recipient=me, created_by_id=other, audience='friend_chat',
+                                            is_read=False).update(is_read=True)
+                return JsonResponse({'seen': True})
+            return JsonResponse({'seen': False})
         body = request.POST.get('body', '').strip()
         if not body or len(body) > 1000:
             return JsonResponse({'error': '請輸入 1 至 1000 字。'}, status=400)
         FriendMessage.objects.create(friendship=pair, sender=me, body=body)
+        if User.objects.filter(pk=other, friend_alerts=True).exists():
+            Proclamation.objects.get_or_create(
+                recipient_id=other, created_by=me, audience='friend_chat', is_read=False,
+                defaults={'title': '好友新訊息', 'text': f'{me.name or "好友"} 傳來新訊息，點選查看對話。'})
         return JsonResponse({'sent': True}, status=201)
     history = FriendMessage.objects.filter(friendship=pair)
     if request.GET.get('before'):
@@ -281,3 +300,23 @@ def friend_chat(request, pair_id):
     return JsonResponse({'more': len(rows) > 50, 'messages': [
         {'id': m.pk, 'mine': m.sender_id == me.pk, 'body': m.body, 'time': m.created.isoformat()}
         for m in page]})
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET'])
+def chat_alerts(request):
+    me = request.user
+    if not me.friend_alerts:
+        return JsonResponse({'alerts': []})
+    unread = Proclamation.objects.filter(
+        recipient=me, audience='friend_chat', is_read=False).order_by()
+    notices = dict(unread.values_list('created_by_id', 'pk'))
+    pairs = Friendship.objects.filter(accepted=True, blocked=False).filter(
+        Q(first=me, second_id__in=list(notices)) | Q(second=me, first_id__in=list(notices))
+    ).select_related('first', 'second')
+    alerts = []
+    for pair in pairs:
+        sender = pair.second if pair.first_id == me.pk else pair.first
+        alerts.append({'id': notices[sender.pk], 'sender': sender.pk, 'name': sender.name or '好友'})
+    return JsonResponse({'alerts': alerts})
