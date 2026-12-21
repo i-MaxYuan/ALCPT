@@ -1,9 +1,11 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Favorite Question") }}{% endblock %}
+{% block body_class %}list-page testee-favorite-page{% endblock %}
 
 
 {% block stylesheets %}
 <!-- <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/favorite_question_list.css') }}" /> -->
+<link rel="stylesheet" type="text/css" href="{{ static('/css/list-pages.css') }}" />
 {% endblock %}
 
 {% block scripts %}
@@ -15,12 +17,17 @@
 {% endblock %}
 
 {% block content %}
-<main class="testee-score-list">
+<main class="list-page-content testee-score-list" aria-labelledby="favorite-question-title">
+    <section class="list-page-card">
+        <header class="list-page-header">
+            <h1 id="favorite-question-title">{{ trans("Favorite Question") }}</h1>
+        </header>
+        <div class="list-page-body">
     <div class="container">
         <div class="row">
             <div class="col-lg-12">
                 <!-- 搜尋 -->
-                <form class="form-inline md-form form-group-sm mt-0" method="get">
+                <form class="form-inline md-form form-group-sm mt-0 list-page-toolbar" method="get">
                     <input class="form-control" type="text" name="question_content" {% if keywords.question_content %}value="{{ keywords.question_content }}" {% else %}value="" {% endif %} placeholder="{{trans("Search")}}" aria-label="{{ trans('Search') }}">
 
                     <label class="mr-sm-2" for="inlineFormCustomSelect">{{trans("Type")}}</label>
@@ -50,17 +57,16 @@
         </div>
         <div class="row justify-content-center">
             <div class="col-md-12">
-                <h2>{{trans("Favorite Question")}}</h2>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-hover table-mc-light-blue">
+                <div class="table-responsive list-page-table-wrap">
+                    <table class="table table-bordered table-striped table-hover table-mc-light-blue list-page-table">
                         <thead class="thead-light">
                             <tr>
                                 <th></th>
                                 <th scope="col">{{trans("Serial")}}</th>
                                 <th scope="col">{{trans("Content")}}</th>
                                 <th scope="col" class="text-right">
-                                    <button type="button" class="btn" data-toggle="modal" data-target="#promptContent">
-                                        <i class="fa fa-question-circle"></i>
+                                    <button type="button" class="btn list-page-icon-button list-page-help-button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}">
+                                        <i class="fa fa-question-circle" aria-hidden="true"></i>
                                     </button>
                                     <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered" role="document">
@@ -102,9 +108,9 @@
                         <tbody>
                             {% for favorite_question in favorite_questions_search %}
                             <tr id="mainData{{ loop.index }}">
-                                <td id="angle_right_btn_{{ loop.index }}" onclick="toggle('{{ loop.index }}')" style="cursor: pointer;"><i class="fa fa-angle-right"></i></td>
-                                <td>{{ loop.index }}</td>
-                                <td class="text-left">
+                                <td id="angle_right_btn_{{ loop.index }}" data-label="" onclick="toggle('{{ loop.index }}')" style="cursor: pointer;"><i class="fa fa-angle-right" aria-hidden="true"></i></td>
+                                <td data-label="{{ trans('Serial') }}">{{ loop.index }}</td>
+                                <td class="text-left" data-label="{{ trans('Content') }}">
                                     {% if favorite_question.q_file %}
                                     <audio controls preload="none">
                                         <source src="{{ favorite_question.q_file.url }}" type="audio/mpeg">
@@ -119,9 +125,9 @@
                                     </div>
                                     {% endif %}
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" data-label="{{ trans('Other') }}">
 
-                                    <a href="{{ url('favorite_question_delete', args=[favorite_question.id]) }}"><i class="fas fa-heart" style="color: red; font-size: 25px"></i></a>
+                                    <a class="list-page-icon-button is-danger" href="{{ url('favorite_question_delete', args=[favorite_question.id]) }}" aria-label="{{ trans('Remove favorite') }}"><i class="fas fa-heart" aria-hidden="true"></i></a>
                                 </td>
                             </tr>
 
@@ -148,7 +154,7 @@
                             </tr>
                             {% else %}
                             <tr>
-                                <td class="text-center" colspan="5">{{trans("You have no favorite questions now")}}...</td>
+                                <td class="text-center list-page-empty" colspan="5">{{trans("You have no favorite questions now")}}...</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -157,6 +163,8 @@
             </div>
         </div>
     </div>
+        </div>
+    </section>
 </main>
 {% endblock %}
 

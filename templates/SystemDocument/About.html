@@ -30,12 +30,24 @@
         <section aria-labelledby="about-permissions-title">
             <h2 id="about-permissions-title" class="h3">{{ trans("User Permission") }}</h2>
             <div class="overview-grid">
+                {% if request.user|has_perm('SystemManager') %}
                 <a class="overview-role" href="{{ url('OM_SystemManager') }}"><div><h3 class="h5">{{ trans("System Manager") }}</h3><p>{{ trans("Mainly responsible for the control system category data") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if request.user|has_perm('TestManager') %}
                 <a class="overview-role" href="{{ url('OM_TestManager') }}"><div><h3 class="h5">{{ trans("Test Manager") }}</h3><p>{{ trans("Create, edit test papers and create groups of testees") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if request.user|has_perm('TBManager') %}
                 <a class="overview-role" href="{{ url('OM_TBManager') }}"><div><h3 class="h5">{{ trans("TB Manager") }}</h3><p>{{ trans("Review and maintain submitted questions") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if request.user|has_perm('TBOperator') %}
                 <a class="overview-role" href="{{ url('OM_TBOperator') }}"><div><h3 class="h5">{{ trans("TB Operator") }}</h3><p>{{ trans("Add new questions and submit them for review") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if request.user|has_perm('Viewer') %}
                 <a class="overview-role" href="{{ url('OM_Viewer') }}"><div><h3 class="h5">{{ trans("Viewer") }}</h3><p>{{ trans("Review students' scores") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if request.user|has_perm('Testee') %}
                 <a class="overview-role" href="{{ url('OM_Testee') }}"><div><h3 class="h5">{{ trans("Testee") }}</h3><p>{{ trans("View achievements and practice listening, reading, words and forum questions") }}</p></div><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
             </div>
         </section>
     </div>

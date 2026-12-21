@@ -13,6 +13,7 @@ from django.http.response import HttpResponse
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.cache import never_cache
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
@@ -1079,12 +1080,18 @@ def _start(request, exam):
 
 
 @method_decorator(permission_check(UserType.Testee), name='dispatch')
+@method_decorator(never_cache, name='dispatch')
 class AnsweringView(View, OnlineUserStat):
     template_name = 'testee/answering.html'
 
     def do_content_works(self, request, exam_id, answer_id):
         exam = _eligible_exam(request.user, exam_id)
-        sheet = get_object_or_404(AnswerSheet, exam=exam, user=request.user, is_tested=True, is_finished=False)
+        sheet = get_object_or_404(AnswerSheet, exam=exam, user=request.user)
+        if sheet.is_finished:
+            messages.warning(request, '已交卷，不可返回。')
+            return redirect('testee_score_list', exam_type=exam.exam_type)
+        if not sheet.is_tested:
+            raise Http404
         if not _open(exam):
             return redirect('testee_exam_list', exam_type=exam.exam_type)
         answer = get_object_or_404(sheet.answer_set, pk=answer_id)
@@ -1095,8 +1102,12 @@ class AnsweringView(View, OnlineUserStat):
     @transaction.atomic
     def post(self, request, exam_id, answer_id):
         exam = _eligible_exam(request.user, exam_id)
-        sheet = get_object_or_404(AnswerSheet.objects.select_for_update(), exam=exam,
-                                  user=request.user, is_tested=True, is_finished=False)
+        sheet = get_object_or_404(AnswerSheet.objects.select_for_update(), exam=exam, user=request.user)
+        if sheet.is_finished:
+            messages.warning(request, '已交卷，不可返回。')
+            return redirect('testee_score_list', exam_type=exam.exam_type)
+        if not sheet.is_tested:
+            return HttpResponseBadRequest('尚未開始作答。')
         if not exam.is_public:
             exam.refresh_from_db(fields=['is_started', 'finish_time'])
         answer = get_object_or_404(sheet.answer_set, pk=answer_id)

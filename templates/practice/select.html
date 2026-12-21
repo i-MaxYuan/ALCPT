@@ -1,5 +1,6 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Practice Select") }}{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}">{% endblock %}
 
 
 {% block scripts %}
@@ -12,16 +13,16 @@
 </li>
 {% endblock %}
 {% block content %}
-<main class="practice-select-form">
+<main class="practice-select-form form-page">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-10">
                 <form method="post" onsubmit="return checkDuration()">
                     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
 
-                    <div class="card">
+                    <div class="form-page-card">
 
-                        <div class="card-header" style="font-size:30px;">{{trans("Practice Select")}} <button type="button" class="btn" data-toggle="modal" data-target="#promptContent" style="margin-left:600px;"><i class="fa fa-question-circle"></i></button></div>
+                        <div class="form-page-card-header">{{trans("Practice Select")}} <button type="button" class="btn btn-sm btn-light float-right" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button></div>
                         <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered" role="document">
                                 <div class="modal-content">
@@ -49,29 +50,29 @@
                             </div>
                         </div>
 
-                        <div class="card-body">
+                        <div class="form-page-card-body">
                             {% if kind == 'listening' %}
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;"><b> 
+                            <h5 class="form-page-field-heading"><b>
                                 {{trans("Listening Type")}}({{trans("Multiple Select")}}) 
                             </b></h5>
-                            <p class="card-text" style="font-size:20px;">
-                                <input type="checkbox" name="question_type" onclick="ChangeButton()" value="1" style="height: 24px;width: 24px;" />{{trans("      QA")}} <br>
-                                <input type="checkbox" name="question_type" onclick="ChangeButton()" value="2" style="height: 24px;width: 24px;" />{{trans("  ShortConversation")}}
-                            </p>
+                            <div class="practice-type-list">
+                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="1" />{{trans("QA")}}</label>
+                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="2" />{{trans("ShortConversation")}}</label>
+                            </div>
                             {% else %}
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;"><b>
+                            <h5 class="form-page-field-heading"><b>
                                 {{trans("Reading Type")}}({{trans("Multiple Select")}})
                             </b></h5>
                             
-                            <p class="card-text" style="font-size:20px;">
-                                <input type="checkbox" name="question_type" onclick="ChangeButton()" value="3"  style="height: 24px;width: 24px;"/>{{trans("  Grammar")}} <br>
-                                <input type="checkbox" name="question_type" onclick="ChangeButton()" value="4" style="height: 24px;width: 24px;"/>{{trans(" Phrase")}} <br>
-                                <input type="checkbox" name="question_type" onclick="ChangeButton()" value="5" style="height: 24px;width: 24px;"/>{{trans(" Understanding")}}
-                            </p>
+                            <div class="practice-type-list">
+                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="3" />{{trans("Grammar")}}</label>
+                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="4" />{{trans("Phrase")}}</label>
+                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="5" />{{trans("Understanding")}}</label>
+                            </div>
                             {% endif %}
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;"><b> {{trans("Question Number")}}</b></h5>
-                            <p class="card-text">
+                            <h5 class="form-page-field-heading"><b> {{trans("Question Number")}}</b></h5>
+                            <div class="form-page-field">
                                 <select class="custom-select custom-select-sm" name="question_num" id="question_num"  style="font-size:18px;" onchange="ChangeButton()" required>
                                     <option value="" disabled selected hidden >
 
@@ -84,10 +85,10 @@
                                     <option value="50">50</option>
                                     <option value="100">100</option>
                                 </select>
-                            </p>
+                            </div>
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;"><b> {{trans("Difficulty")}}</b></h5>
-                            <p class="card-text">
+                            <h5 class="form-page-field-heading"><b> {{trans("Difficulty")}}</b></h5>
+                            <div class="form-page-field">
                                 <select class="custom-select custom-select-sm" name="question_level" id="question_level"  style="font-size:18px;"  onchange="ChangeButton()" required>
 
                                     <option value="" disabled selected hidden>
@@ -97,17 +98,17 @@
                                     <option value="20">{{trans("Medium")}}</option>
                                     <option value="30">{{trans("Hard")}}</option>
                                 </select>
-                            </p>
+                            </div>
 
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;"><b>練習時間（分鐘，最多 999 分鐘，不限時請留白）</b></h5>
+                            <h5 class="form-page-field-heading"><b>練習時間（分鐘，最多 999 分鐘，不限時請留白）</b></h5>
 
-                            <p class="card-text">
-                                <input type="text" id="duration" name="duration">
-                                <div id="hint" style="color:red;"></div>
-                            </p>
+                            <div class="form-page-field">
+                                <input class="form-control" type="text" id="duration" name="duration" inputmode="numeric">
+                                <div id="hint" class="form-page-help"></div>
+                            </div>
                             
-                            <div class="text-center">
+                            <div class="form-page-actions">
                                 <button type="submit" id="submit" class="btn btn-primary" disabled>
                                     {{trans("Submit")}}
                                 </button>

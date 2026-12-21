@@ -1,5 +1,10 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Leaderboard") }}{% endblock %}
+{% block body_class %}list-page leaderboard-page{% endblock %}
+
+{% block stylesheets %}
+<link rel="stylesheet" type="text/css" href="{{ static('/css/list-pages.css') }}" />
+{% endblock %}
 
 
 {% block path %}
@@ -7,21 +12,16 @@
 {% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="row">
-
-
-        <div class="col-12 col-md-6 mb-3">
-
-            <div class="card text-center">
-                <div class="card-header">
-                    {{trans("Exam Ranking")}}
-                </div>
-
-                <div class="card-body table-responsive">
+<main class="list-page-content leaderboard-content" aria-labelledby="leaderboard-title">
+    <section class="list-page-card">
+        <header class="list-page-header"><h1 id="leaderboard-title">{{ trans("Leaderboard") }}</h1></header>
+        <div class="list-page-body">
+            <div class="row">
+                <div class="col-12 col-lg-6 mb-3">
+                    <h2 class="list-page-section-title">{{ trans("Exam Ranking") }}</h2>
                     {% if latest_exam %}
-                    <h4 class="text-center">{{ latest_exam }}</h4>
-                    <table class="table table-hover table-striped">
+                    <p class="text-center text-muted mb-2">{{ latest_exam }}</p>
+                    <div class="table-responsive list-page-table-wrap"><table class="table table-hover table-striped list-page-table">
                         <thead><tr><th>{{trans("Rank")}}</th>
                             <th>{{trans("Name")}}</th>
                             <th>{{trans("Score")}}</th></tr></thead>
@@ -34,9 +34,9 @@
                             {% else %}
 
                             <tr>
-                                <td class="text-center" data-title="{{ trans('Rank') }}">{{ loop.index }}</td>
-                                <td class="text-center" data-title="{{ trans('Name') }}">{{ answersheet.user.name or "—" }}</td>
-                                <td class="text-center" data-title="{{ trans('Score') }}">{{ answersheet.score }}</td>
+                                <td class="text-center" data-label="{{ trans('Rank') }}">{{ loop.index }}</td>
+                                <td class="text-center" data-label="{{ trans('Name') }}">{{ answersheet.user.name or "—" }}</td>
+                                <td class="text-center" data-label="{{ trans('Score') }}">{{ answersheet.score }}</td>
 
                             </tr>
                             {% endif %}
@@ -45,24 +45,14 @@
 
                             {% endfor %}
                         </tbody>
-                    </table>
+                    </table></div>
                     {% else %}
                     <p>{{ trans("No Data") }}</p>
                     {% endif %}
                 </div>
-            </div>
-        </div>
-
-
-        <div class="col-12 col-md-6 mb-3">
-
-            <div class="card text-center">
-                <div class="card-header">
-                    {{trans("Level Ranking")}}
-                </div>
-
-                <div class="card-body table-responsive">
-                    <table class="table table-hover table-striped">
+                <div class="col-12 col-lg-6 mb-3">
+                    <h2 class="list-page-section-title">{{ trans("Level Ranking") }}</h2>
+                    <div class="table-responsive list-page-table-wrap"><table class="table table-hover table-striped list-page-table">
                         <thead><tr><th>{{trans("Rank")}}</th>
                             <th>{{trans("Name")}}</th>
                             <th>{{trans("Level")}}</th></tr></thead>
@@ -71,9 +61,9 @@
                             {% if loop.index < 11 %}
 
                             <tr>
-                                <td class="text-center" data-title="{{ trans('Rank') }}">{{ loop.index }}</td>
-                                <td class="text-center" data-title="{{ trans('Name') }}">{{ user.name or "—" }}</td>
-                                <td class="text-center" data-title="{{ trans('Level') }}">{{ user.level }}</td>
+                                <td class="text-center" data-label="{{ trans('Rank') }}">{{ loop.index }}</td>
+                                <td class="text-center" data-label="{{ trans('Name') }}">{{ user.name or "—" }}</td>
+                                <td class="text-center" data-label="{{ trans('Level') }}">{{ user.level }}</td>
 
                             </tr>
                             {% endif %}
@@ -83,13 +73,10 @@
 
 
                         </tbody>
-                    </table>
+                    </table></div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
-
-
-
+    </section>
+</main>
 {% endblock %}

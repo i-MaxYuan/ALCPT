@@ -21,18 +21,9 @@
                     {% if not user.is_authenticated %}
                     <a class="home-primary-action" href="{{ url('login') }}">{{ trans('Login') }}</a>
                     {% elif user|has_perm('Testee') %}
-                    <a class="home-primary-action" href="{{ url('testee_exam_list', args=[1]) }}">
+                    <button type="button" class="home-primary-action" data-toggle="modal" data-target="#practice-options-modal">
                         {{ trans("開始測驗") }}
-                    </a>
-
-                    <div class="home-secondary-actions" aria-label="{{ trans('Practice options') }}">
-                        <a href="{{ url('testee_practice_create', args=['listening']) }}">
-                            <i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("聽力練習") }}
-                        </a>
-                        <a href="{{ url('testee_practice_create', args=['reading']) }}">
-                            <i class="fas fa-book" aria-hidden="true"></i>{{ trans("閱讀練習") }}
-                        </a>
-                    </div>
+                    </button>
                     {% else %}
                     {% set menus = role_menu(request) %}
                     {% if menus %}
@@ -59,8 +50,8 @@
                 {% if pros %}
                     {% for pro in pros %}
                     <button type="button" class="home-news-row" data-toggle="modal" data-target="#pro_{{ pro.id }}">
-                        <span class="home-news-label {% if loop.first %}is-important{% endif %}">
-                            {% if loop.first %}{{ trans("重要") }}{% else %}{{ trans("通知") }}{{ loop.index }}{% endif %}
+                        <span class="home-news-label {% if pro.is_pinned %}is-important{% endif %}">
+                            {% if pro.is_pinned %}{{ trans("重要") }}{% else %}{{ trans("通知") }}{{ loop.index }}{% endif %}
                         </span>
                         <span class="home-news-content">
                             <strong>{{ pro.title }}</strong>
@@ -74,6 +65,27 @@
                 {% endif %}
             </div>
         </section>
+
+        {% if user.is_authenticated and user|has_perm('Testee') %}
+        <div class="modal fade practice-options-modal" id="practice-options-modal" tabindex="-1" role="dialog" aria-labelledby="practice-options-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title" id="practice-options-title">{{ trans("開始測驗") }}</h2>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('Close') }}"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <a class="practice-option-button" href="{{ url('testee_practice_create', args=['reading']) }}">
+                            <span><i class="fas fa-book" aria-hidden="true"></i>{{ trans("閱讀測驗") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </a>
+                        <a class="practice-option-button" href="{{ url('testee_practice_create', args=['listening']) }}">
+                            <span><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("聽力測驗") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </main>
 

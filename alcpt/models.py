@@ -420,6 +420,7 @@ class Group(models.Model):
 class Proclamation(models.Model):
     audience = models.CharField(max_length=12, default='', blank=True)
     published = models.BooleanField(default=True)
+    is_pinned = models.BooleanField(default=False)
     targets = models.ManyToManyField(User, related_name='targeted_announcements', blank=True, db_constraint=False)
     mail_status = models.CharField(max_length=80, blank=True, default='')
 
@@ -430,7 +431,7 @@ class Proclamation(models.Model):
         with connection.cursor() as cursor:
             cursor.execute(f"SELECT * FROM {table} WHERE 1=0")
             columns = {field[0] for field in cursor.description}
-        new_columns = {'audience', 'published', 'mail_status'}
+        new_columns = {'audience', 'published', 'mail_status', 'is_pinned'}
         if not new_columns.intersection(columns):
             return 'legacy'
         if new_columns <= columns and cls.targets.through._meta.db_table in connection.introspection.table_names():
@@ -439,7 +440,7 @@ class Proclamation(models.Model):
 
     @classmethod
     def basic_fields(cls):
-        return cls.objects.defer('audience', 'published', 'mail_status')
+        return cls.objects.defer('audience', 'published', 'mail_status', 'is_pinned')
 
     @classmethod
     def announcements(cls):

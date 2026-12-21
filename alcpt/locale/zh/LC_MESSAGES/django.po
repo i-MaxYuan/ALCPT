@@ -2430,3 +2430,9 @@ msgstr "備用碼"
 
 msgid "Email Setting"
 msgstr "電子郵件設定"
+
+msgid "Remove favorite"
+msgstr "取消收藏"
+
+msgid "Understanding"
+msgstr "閱讀理解"

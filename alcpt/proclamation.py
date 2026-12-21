@@ -48,23 +48,24 @@ mail_manager = requires_schema(
 @manager
 @require_GET
 def manage(request):
-    page = Paginator(Proclamation.announcements().order_by('-created_time', '-pk'), 20)
+    page = Paginator(Proclamation.announcements().order_by('-is_pinned', '-created_time', '-pk'), 20)
     return render(request, 'proclamation/manage.html', {'page': page.get_page(request.GET.get('page'))})
 
 
 @method_decorator(manager, name='dispatch')
 class ProclamationCreateView(View):
-    def form(self, request, data, error=''):
+    def form(self, request, data, error='', proclamation_id=None):
         return render(request, 'proclamation/proclamation_create.html',
-                      dict(data=data, error=error), status=400 if error else 200)
+                      dict(data=data, error=error, is_edit=bool(proclamation_id)), status=400 if error else 200)
 
     def get(self, request, proclamation_id=None):
-        data = {'audience': 'members'}
+        data = {'audience': 'members', 'is_pinned': False}
         if proclamation_id:
             item = get_object_or_404(Proclamation.announcements(), pk=proclamation_id)
             data = dict(p_title=item.title, p_text=item.text, audience=item.audience or 'public',
+                        is_pinned=item.is_pinned,
                         accounts='\n'.join(item.targets.values_list('reg_id', flat=True)))
-        return self.form(request, data)
+        return self.form(request, data, proclamation_id=proclamation_id)
 
     @transaction.atomic
     def post(self, request, proclamation_id=None):
@@ -74,22 +75,24 @@ class ProclamationCreateView(View):
         title = data.get('p_title', '').strip()
         body = data.get('p_text', '').strip()
         audience = data.get('audience', '')
+        is_pinned = data.get('is_pinned') == '1'
         if not title or len(title) > 255 or '\n' in title or '\r' in title or not body:
-            return self.form(request, data, '請填寫單行標題與公告內容。')
+            return self.form(request, data, '請填寫單行標題與公告內容。', proclamation_id)
         if audience not in ('public', 'members', 'selected') or data.get('action') not in ('draft', 'publish'):
-            return self.form(request, data, '請確認發布方式與對象。')
+            return self.form(request, data, '請確認發布方式與對象。', proclamation_id)
         targets = []
         if audience == 'selected':
             keys = {line.strip() for line in data.get('accounts', '').splitlines() if line.strip()}
             if not 1 <= len(keys) <= 500:
-                return self.form(request, data, '請輸入 1 到 500 個帳號。')
+                return self.form(request, data, '請輸入 1 到 500 個帳號。', proclamation_id)
             targets = list(User.objects.filter(reg_id__in=keys))
             missing = keys - {u.reg_id for u in targets}
             if missing:
-                return self.form(request, data, '請確認帳號及大小寫：' + '、'.join(sorted(missing)))
+                return self.form(request, data, '請確認帳號及大小寫：' + '、'.join(sorted(missing)), proclamation_id)
         if item.mail_status == 'sending':
-            return self.form(request, data, '寄送中，暫時無法編輯。')
+            return self.form(request, data, '寄送中，暫時無法編輯。', proclamation_id)
         item.title, item.text, item.audience = title, body, audience
+        item.is_pinned = is_pinned
         item.is_public = audience == 'public'
         item.published = data['action'] == 'publish'
         item.save()

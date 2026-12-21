@@ -1,5 +1,6 @@
 {% extends 'layout/new_base.html'%}
 {% block title %}ALCPT - {{ trans("Create Question") }}{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}">{% endblock %}
 
 
 {% block scripts %}
@@ -12,24 +13,25 @@
 </li>
 {% endblock %}
 {% block content %}
-<main class="question-create-form">
+<main class="question-create-form form-page">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-10">
                 <form enctype="multipart/form-data" method="post">
                     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
 
-                    <div class="card">
+                    <div class="form-page-card">
 
-                        <div class="card-header" style="font-size:30px;">
+                        <div class="form-page-card-header">
 
+                            <i class="fas {% if kind == 'listening' %}fa-headphones{% else %}fa-book{% endif %}" aria-hidden="true"></i>
                             {{trans("Create ")}}{% if kind == 'listening' %}{{trans("Listening ")}}{% else %}{{trans("Reading ")}}{% endif %}{{trans("Question")}}
                         </div>
 
-                        <div class="card-body">
+                        <div class="form-page-card-body">
                             {% if kind == 'listening' %}
 
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("File")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("File")}}</h5>
 
                             <div class="input-group">
                                 <div class="custom-file">
@@ -50,7 +52,7 @@
                             <p class="card-text"></p>
 
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("Type")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("Type")}}</h5>
 
                             <p class="card-text">
                                 <select class="custom-select custom-select-sm" name="question_type" id="question_type_listening" onkeyup="OpenButton('listening')" required>
@@ -65,12 +67,12 @@
                             {% elif kind == 'reading' %}
 
                             
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("Question Content")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("Question Content")}}</h5>
                             <p class="card-text">
                                 <textarea class="form-control" cols="100" rows="5" name="question_content" id="question_content" onkeyup="OpenButton('reading')" placeholder="{{trans("Enter the question content")}}..." required></textarea>
                             </p>
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("Type")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("Type")}}</h5>
                             <p class="card-text">
                                 <select class="custom-select custom-select-sm" name="question_type" id="question_type_listening" onkeyup="OpenButton('listening')" required>
                                     <option value="" disabled selected>
@@ -84,7 +86,7 @@
                             {% endif %}
 
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("Difficulty")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("Difficulty")}}</h5>
 
                             <p class="card-text">
                                 <select class="custom-select custom-select-sm" name="question_difficulty">
@@ -94,19 +96,19 @@
                                 </select>
                             </p>
                             <br>
-                            <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">{{trans("Question Option")}}</h5>
+                            <h5 class="form-page-field-heading">{{trans("Question Option")}}</h5>
 
                             <p>
-                                Ａ.<input class="form-control" type="text" name="choice1" id="choice1" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required />
+                                <label class="question-choice"><span class="question-choice-prefix">Ａ.</span><input class="form-control" type="text" name="choice1" id="choice1" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required /></label>
                             </p>
                             <p>
-                                Ｂ.<input class="form-control" type="text" name="choice2" id="choice2" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required />
+                                <label class="question-choice"><span class="question-choice-prefix">Ｂ.</span><input class="form-control" type="text" name="choice2" id="choice2" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required /></label>
                             </p>
                             <p>
-                                Ｃ.<input class="form-control" type="text" name="choice3" id="choice3" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required />
+                                <label class="question-choice"><span class="question-choice-prefix">Ｃ.</span><input class="form-control" type="text" name="choice3" id="choice3" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required /></label>
                             </p>
                             <p>
-                                Ｄ.<input class="form-control" type="text" name="choice4" id="choice4" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required />
+                                <label class="question-choice"><span class="question-choice-prefix">Ｄ.</span><input class="form-control" type="text" name="choice4" id="choice4" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("Enter Choice content")}}..." required /></label>
                             </p>
 
                             {% if kind == 'reading' %}
@@ -116,12 +118,13 @@
                             {% endif %}
                         </div>
 
-                        <footer class="card-footer text-right">
-                            <div class="text-center">
-                                <button type="submit" class="btn btn-primary">{{trans("Submit")}}</button>
-                                <button type="reset" class="btn btn-light">{{trans("Reset")}}</button>
+                        <footer class="form-page-card-body pt-0">
+                            <div class="form-page-actions">
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane" aria-hidden="true"></i>{{trans("Submit")}}</button>
+                                <button type="reset" class="btn btn-light"><i class="fas fa-rotate-left" aria-hidden="true"></i>{{trans("Reset")}}</button>
                                 <!--<button type="button" class="btn btn-secondary" onclick="history.go(-1);">-->
-                                <button type="button" class="btn btn-secondary" onclick="window.location.href='{{url('tboperator_question_list')}}'">
+                                <button type="button" class="btn btn-danger" onclick="window.location.href='{{url('tboperator_question_list')}}'">
+                                    <i class="fas fa-times" aria-hidden="true"></i>
                                     {{trans("Cancel")}}
                                 </button>
                             </div>

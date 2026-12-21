@@ -1,45 +1,64 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}公告編輯｜ALCPT{% endblock %}
- {% block body_class %}announcement-create{% endblock %}
-{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/proclamation/create.css') }}">{% endblock %}
-{% block path %}<li class="breadcrumb-item"><a href="{{ url('proclamation_manage') }}">公告管理</a></li>{% endblock %}
+{% block title %}{{ '編輯公告' if is_edit else '新增公告' }}｜ALCPT{% endblock %}
+{% block body_class %}announcement-create{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/proclamation/create.css') }}?v=20261219-4">{% endblock %}
+{% block path %}<li class="breadcrumb-item"><a href="{{ url('proclamation_manage') }}">公告管理</a></li><li class="breadcrumb-item active" aria-current="page">{{ '編輯公告' if is_edit else '新增公告' }}</li>{% endblock %}
 {% block content %}
 <main class="announcement-create-page">
-<form method="post" class="announcement-card announcement-form">
-  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-  <h1 class="h4">編輯站內公告</h1>
-  <p>發布後可在管理頁另外預覽並寄送電子郵件。</p>
-  {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-  <label for="title">標題</label>
-  <input id="title" class="form-control mb-3" name="p_title" maxlength="255" value="{{ data.get('p_title','') }}" required>
-  <label for="body">內文</label>
-  <textarea id="body" class="form-control mb-3" name="p_text" rows="7" required>{{ data.get('p_text','') }}</textarea>
-  <label for="audience">誰可以在首頁看到這則公告？</label>
-  <select class="form-control mb-3" id="audience" name="audience">
-    {% for value,label in [('members','所有登入者'),('selected','指定帳號'),('public','公開，含未登入訪客')] %}
-    <option value="{{ value }}" {% if value==data.get('audience') %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <div id="targets"><label for="accounts">每行輸入一個帳號，最多 500 個</label>
-    <textarea id="accounts" name="accounts" rows="4" class="form-control mb-3">{{ data.get('accounts','') }}</textarea>
-  </div>
-  <div>
-    <button class="btn btn-primary" name="action" value="publish">儲存並上架</button>
-    <button class="btn btn-outline-secondary" name="action" value="draft">儲存並下架</button>
-    <a class="btn btn-link" href="{{ url('proclamation_manage') }}">取消</a>
-  </div>
-</form>
+  <form method="post" class="announcement-card announcement-form">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <header class="announcement-card-header">
+      <h1>{{ '編輯公告' if is_edit else '新增公告' }}</h1>
+      <a class="announcement-manage-link" href="{{ url('proclamation_manage') }}"><i class="fas fa-list" aria-hidden="true"></i>公告管理</a>
+    </header>
+    <div class="announcement-form-body">
+      <p>發布後會顯示在首頁最新消息；可選擇將公告標示為重要並置頂。</p>
+      {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+      <div class="announcement-field">
+        <label for="title">標題</label>
+        <input id="title" name="p_title" maxlength="255" value="{{ data.get('p_title','') }}" placeholder="公告標題..." required autofocus>
+      </div>
+      <div class="announcement-field">
+        <label for="body">內容</label>
+        <textarea id="body" name="p_text" rows="8" placeholder="公告內容..." required>{{ data.get('p_text','') }}</textarea>
+      </div>
+      <div class="announcement-field">
+        <label class="announcement-pin-control" for="is_pinned">
+          <input type="checkbox" id="is_pinned" name="is_pinned" value="1" {% if data.get('is_pinned') %}checked{% endif %}>
+          <i class="fas fa-thumbtack" aria-hidden="true"></i><span>重要（置頂）</span>
+        </label>
+      </div>
+      <div class="announcement-field">
+        <label for="audience">誰可以在首頁看到這則公告？</label>
+        <select id="audience" name="audience" class="form-control">
+          {% for value,label in [('members','所有登入者'),('selected','指定帳號'),('public','公開，含未登入訪客')] %}
+          <option value="{{ value }}" {% if value==data.get('audience') %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="targets" class="announcement-field"><label for="accounts">每行輸入一個帳號，最多 500 個</label>
+        <textarea id="accounts" name="accounts" rows="4">{{ data.get('accounts','') }}</textarea>
+      </div>
+      <button class="announcement-submit" type="submit" name="action" value="publish"><i class="fas fa-paper-plane" aria-hidden="true"></i> {{ '儲存並上架' if is_edit else '提交' }}</button>
+      <div class="announcement-footer-actions">
+        <button class="announcement-pin-control" type="reset"><i class="fas fa-rotate-left" aria-hidden="true"></i>重置</button>
+        <a class="announcement-cancel" href="{{ url('proclamation_manage') }}"><i class="fas fa-times" aria-hidden="true"></i>取消</a>
+      </div>
+    </div>
+  </form>
 </main>
 <script>
 (() => {
- const audience = document.getElementById('audience');
- function update() {
-   const selected = audience.value === 'selected';
-   document.getElementById('targets').hidden = !selected;
-   document.getElementById('accounts').required = selected;
- }
- audience.addEventListener('change', update);
- update();
+  const audience = document.getElementById('audience');
+  const targets = document.getElementById('targets');
+  const accounts = document.getElementById('accounts');
+  function update() {
+    const selected = audience.value === 'selected';
+    targets.hidden = !selected;
+    accounts.required = selected;
+  }
+  audience.addEventListener('change', update);
+  update();
 })();
 </script>
 {% endblock %}

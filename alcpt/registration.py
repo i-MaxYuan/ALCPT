@@ -43,7 +43,6 @@ from alcpt.mfa import (
     get_totp,
     get_provisioning_uri,
     get_qr_data_uri,
-    is_remembered_device,
     remember_device_cookie_value,
     set_remembered_device_cookie,
     verify_mfa_code,
@@ -213,7 +212,10 @@ class Login(View,OnlineUserStat):
                     return redirect('login')
                     #return render(request,self.template_name,dict(captcha=captcha))
 
-                if user.mfa_enabled and not is_remembered_device(user, request):
+                # Every successful password login must pass the MFA challenge.
+                # The remember-device option is still available after verification
+                # for session/device management, but it must not skip this screen.
+                if user.mfa_enabled:
                     return start_mfa_challenge(request, user, next_page)
 
                 if not user.mfa_enabled:

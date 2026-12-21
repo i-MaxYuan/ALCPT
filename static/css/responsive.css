@@ -1,9 +1,29 @@
 /* Loaded after page styles so controls keep their labels at narrow widths. */
 body.app-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
     line-height: 1.55;
     line-break: strict;
 }
+body.app-page,
+body.app-page > .wrapper,
+body.app-page #content,
+body.app-page .site-header,
+body.app-page .footer {
+    box-sizing: border-box;
+}
+body.app-page > .wrapper,
+body.app-page #content,
+body.app-page .site-header,
+body.app-page .footer,
+body.app-page .footer #footer-info {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+body.app-page .footer #footer-info { box-sizing: border-box; }
 .app-page :is(h1, h2, h3, h4, .card-title) {
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -62,6 +82,10 @@ body.app-page {
     .app-page .home-news-arrow { grid-column: 2; grid-row: 1 / span 2; }
     .app-page .home-news-content { grid-column: 1; }
     .app-page .home-news-content time { font-size: .85rem; }
+}
+@media (max-width: 360px) {
+    .app-page .footer #footer-info { padding-inline: .6rem; font-size: .8rem; }
+    .app-page .footer #footer-info a { margin-inline: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }

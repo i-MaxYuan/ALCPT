@@ -1,20 +1,26 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Login") }}{% endblock %}
+{% block path %}<li class="breadcrumb-item active" aria-current="page">登入</li>{% endblock %}
 
 {% block stylesheets %}
 <link rel="stylesheet" href="{{ static('/css/registration/login.css') }}?v=20261218-4">
+<link rel="stylesheet" href="{{ static('/css/registration/auth.css') }}">
 {% endblock %}
 
 {% block content %}
 <main class="login-page">
   <div class="login-container">
-    <h1 class="login-title">{{ trans("ALCPT account login") }}</h1>
+    <h1 class="login-title">{{ trans("Login") }}</h1>
+    <nav class="auth-tabs" aria-label="登入與註冊">
+      <a class="auth-tab is-active" href="{{ url('login') }}">登入</a>
+      <a class="auth-tab" href="{{ url('register') }}">註冊</a>
+    </nav>
 
     <form action="{{ url('login') }}" method="post" class="login-form">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
       <input type="hidden" name="next" value="{{ request.GET.get('next') or url('Homepage') }}">
 
-      <div class="input-group">
+      <div class="input-group auth-field">
         <label for="reg_id" class="input-label">
           <i class="bi bi-person-fill" aria-hidden="true"></i>
           {{ trans("Account number") }}
@@ -23,7 +29,7 @@
           placeholder="{{ trans('Please enter account number') }}" autocomplete="username" required autofocus>
       </div>
 
-      <div class="input-group">
+      <div class="input-group auth-field">
         <label for="password" class="input-label">
           <i class="bi bi-key-fill" aria-hidden="true"></i>
           {{ trans("Password") }}
@@ -39,7 +45,7 @@
         </div>
       </div>
 
-      <div class="captcha-group">
+      <div class="captcha-group auth-field auth-captcha-field">
         <label for="id_captcha_1" class="input-label">{{ trans("Verification code") }}</label>
         <div class="captcha-control">
           <div class="captcha-wrapper" data-refresh-url="{{ url('captcha-refresh') }}"
@@ -49,7 +55,7 @@
           </div>
           <button type="button" class="captcha-refresh" data-captcha-refresh
             aria-controls="id_captcha_1" aria-label="{{ trans('Refresh verification code') }}">
-            {{ trans('Refresh verification code') }}
+            驗證碼
           </button>
         </div>
         <small class="hint-text">{{ trans("Ignore case") }}</small>
@@ -60,11 +66,14 @@
         <label for="remember">{{ trans("Remember account") }}</label>
       </div>
 
-      <button type="submit" class="btn-login">{{ trans("Account login") }}</button>
+      <div class="auth-actions">
+        <a class="auth-secondary-action" href="{{ url('register') }}">註冊</a>
+        <button type="submit" class="btn-login">{{ trans("Login") }}</button>
+      </div>
 
       <div class="link-row">
         <a href="{{ url('password_forget') }}">{{ trans("Forget the password") }}</a>
-        <a href="{{ url('register') }}">{{ trans("Register an account") }}</a>
+        <span></span>
       </div>
     </form>
   </div>

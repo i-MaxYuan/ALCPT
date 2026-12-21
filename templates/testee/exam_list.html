@@ -1,9 +1,11 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - {{ trans("Practice Record List") }}{% endblock %}
+{% block title %}ALCPT - {% if exam_type == '1' %}{{ trans("Exam Record List") }}{% else %}{{ trans("Practice Record List") }}{% endif %}{% endblock %}
+{% block body_class %}list-page testee-exam-list-page{% endblock %}
 
 
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/exam_list.css') }}" />
+<link rel="stylesheet" type="text/css" href="{{ static('/css/list-pages.css') }}" />
 {% endblock %}
 
 {% block path %}
@@ -11,9 +13,14 @@
 {% endblock %}
 
 {% block content %}
-<main class="exam-record">
-    <div class="container">
-        <ul class="nav nav-tabs" id="newTab" role="tablist">
+<main class="list-page-content exam-record" aria-labelledby="testee-exam-list-title">
+    <section class="list-page-card">
+        <header class="list-page-header">
+            <h1 id="testee-exam-list-title">{% if exam_type == '1' %}{{ trans("Exam Record List") }}{% else %}{{ trans("Practice Record List") }}{% endif %}</h1>
+        </header>
+        <div class="list-page-body">
+        <div class="container">
+        <ul class="nav nav-tabs list-page-tabs" id="newTab" role="tablist">
             <li class="nav-item">
                 <a class="nav-link activate" id="exam-list-tab" href="{{url ('testee_exam_list', args=[3])}}">{{trans("Practice")}}</a>
                
@@ -30,10 +37,8 @@
                     <div class="row justify-content-center">
                         <div class="col-md-12">
                             {% if exam_type == '1'%}
-                            <h2>{{trans("Exam Record List")}}</h2>
-
                             <div class="table-responsive-md">
-                                <table class="table table-hover table-striped table-bordered table-mc-light-blue">
+                                <table class="table list-page-table table-hover table-striped table-bordered table-mc-light-blue">
                                     <thead class="thead-light">
                                         <tr>
                                             <th class="text-center">{{trans("Name")}}</th>
@@ -47,19 +52,20 @@
                                     <tbody>
                                         {% for exam in examList %}
                                         <tr>
-                                            <td class="text-center">{{ exam }}</td>
-                                            <td class="text-center">
+                                            <td class="text-center" data-label="{{ trans('Name') }}">{{ exam }}</td>
+                                            <td class="text-center" data-label="{{ trans('Type') }}">
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
-                                            <td class="text-center">
+                                            <td class="text-center" data-label="{{ trans('Start Time') }}">
                                                 {{ exam.local_start.strftime('%Y/%m/%d %H:%M') if exam.start_time else '尚未排定' }}
                                             </td>
-                                            <td class="text-center">{{ exam.duration }} min.</td>
-                                            <td class="text-center">
-                                                {% if exam.finished_by_me %}已交卷
-                                                {% elif not exam.start_time or not exam.finish_time or now < exam.start_time %}尚未開始
+                                            <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }} min.</td>
+                                            <td class="text-center" data-label="{{ trans('Other') }}">
+                                                {% if exam.finished_by_me %}<span class="list-page-status is-success">已交卷</span>
+                                                {% elif not exam.start_time or not exam.finish_time or now < exam.start_time %}<span class="list-page-status is-muted">尚未開始</span>
                                                 {% elif exam.finish_time > now %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary list-page-action-button" onclick="event.stopPropagation();">
+                                                    <i class="fas fa-play" aria-hidden="true"></i>
                                                     {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
@@ -67,9 +73,10 @@
                                                     {% endif %}
                                                 </button>
                                                 {% elif exam.started_by_me %}
-                                                <button type="submit" form="post-action" class="btn btn-primary" formaction="{{ url('submit_answersheet', args=[exam.id]) }}">結算已儲存答案</button>
+                                                <button type="submit" form="post-action" class="btn btn-primary list-page-action-button" formaction="{{ url('submit_answersheet', args=[exam.id]) }}"><i class="fas fa-check" aria-hidden="true"></i>結算已儲存答案</button>
                                                 {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
+                                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
                                                     {{trans("Finished")}}
                                                 </button>
                                                 {% endif %}
@@ -85,16 +92,14 @@
                             </div>
 
                             {% else %}
-                            <h2>{{trans("Practice Record List")}}</h2>
-
                             <div class="table-responsive-md">
-                                <table class="table table-hover table-bordered table-striped table-mc-light-blue">
+                                <table class="table list-page-table table-hover table-bordered table-striped table-mc-light-blue">
                                     <thead class="thead-light">
                                         <tr>
                                             <th scope="col" class="text-center">{{trans("Name")}}</th>
                                             <th scope="col" class="text-center">{{trans("Type")}}</th>
                                             <th scope="col" class="text-center">{{trans("Other")}}
-                                                <button type="button" class="btn" data-toggle="modal" data-target="#promptContent"><i class="fa fa-question-circle"></i></button>
+                                                <button type="button" class="btn list-page-icon-button list-page-help-button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
                                                 <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
                                                     <div class="modal-dialog modal-dialog-centered" role="document">
                                                         <div class="modal-content">
@@ -132,13 +137,14 @@
                                     <tbody>
                                         {% for exam in examList %}
                                         <tr>
-                                            <td class="text-center" data-title="Name">{{ exam }}</td>
-                                            <td class="text-center" data-title="Type">
+                                            <td class="text-center" data-title="{{ trans('Name') }}">{{ exam }}</td>
+                                            <td class="text-center" data-title="{{ trans('Type') }}">
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
-                                            <td class="text-center" data-title="Other">
+                                            <td class="text-center" data-title="{{ trans('Other') }}">
                                                 {% if not exam.finished_by_me %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_practice', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_practice', args=[exam.id]) }}" class="btn btn-primary list-page-action-button" onclick="event.stopPropagation();">
+                                                    <i class="fas fa-play" aria-hidden="true"></i>
                                                     {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
@@ -147,10 +153,11 @@
                                                 </button>
                                                 <form method="post" action="{{ url('testee_settle_exam', args=[exam.id]) }}">
                                                     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-                                                    <button class="btn btn-danger" type="submit">結算成績</button>
+                                                <button class="btn btn-danger list-page-action-button" type="submit"><i class="fas fa-check" aria-hidden="true"></i>結算成績</button>
                                                 </form>
                                                 {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
+                                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
                                                     {{trans("Finished")}}
                                                 </button>
                                                 {% endif %}
@@ -175,10 +182,8 @@
                 <div class="container">
                     <div class="row justify-content-center">
                         <div class="col-md-12">
-                            <h2>{{trans("Exam Record List")}}</h2>
-
                             <div class="table-responsive-md">
-                                <table class="table table-hover table-striped table-bordered table-mc-light-blue">
+                                <table class="table list-page-table table-hover table-striped table-bordered table-mc-light-blue">
                                     <thead class="thead-light">
                                         <tr>
                                             <th scope="col" class="text-center">{{trans("Name")}}</th>
@@ -192,17 +197,18 @@
                                     <tbody>
                                         {% for exam in examList %}
                                         <tr>
-                                            <td class="text-center">{{ exam }}</td>
-                                            <td class="text-center">
+                                            <td class="text-center" data-label="{{ trans('Name') }}">{{ exam }}</td>
+                                            <td class="text-center" data-label="{{ trans('Type') }}">
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
-                                            <td class="text-center">
+                                            <td class="text-center" data-label="{{ trans('Start Time') }}">
                                                 
                                             </td>
-                                            <td class="text-center">{{ exam.duration }} min.</td>
-                                            <td class="text-center">
+                                            <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }} min.</td>
+                                            <td class="text-center" data-label="{{ trans('Other') }}">
                                                 {% if not exam.finished_by_me %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary" onclick="event.stopPropagation();">
+                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary list-page-action-button" onclick="event.stopPropagation();">
+                                                    <i class="fas fa-play" aria-hidden="true"></i>
                                                     {% if exam.started_by_me %}
                                                     {{trans("Continue")}}
                                                     {% else %}
@@ -211,6 +217,7 @@
                                                 </button>
                                                 {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
+                                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
                                                     {{trans("Finished")}}
                                                 </button>
                                                 {% endif %}
@@ -230,6 +237,8 @@
             </div>
         </div>
     </div>
+    </div>
+    </section>
 </main>
 {% endblock %}
 

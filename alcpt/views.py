@@ -120,7 +120,11 @@ class ProclamationCenter(View,OnlineUserStat):
     template_name='proclamation/proclamation.html'
     
     def do_content_works(self,request):
-        proclamations = Proclamation.visible_to(request.user).order_by('-created_time', '-pk')
+        proclamations = Proclamation.visible_to(request.user)
+        if Proclamation.schema_state() == 'ready':
+            proclamations = proclamations.order_by('-is_pinned', '-created_time', '-pk')
+        else:
+            proclamations = proclamations.order_by('-created_time', '-pk')
         page = request.GET.get('page', 1)
         paginator = Paginator(proclamations, 10)  # the second parameter is used to display how many items. Now is display 5
 

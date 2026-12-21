@@ -12,7 +12,7 @@
 }
 
 .announcement-card {
-    width: min(100%, 46rem);
+    width: min(100%, 58rem);
     overflow: hidden;
     border-radius: 1.4rem;
     background: #fff;
@@ -25,16 +25,19 @@
     align-items: center;
     position: relative;
     gap: 1rem;
-    min-height: 4.5rem;
-    padding: .75rem 1rem;
+    min-height: 5.2rem;
+    padding: .85rem 1.25rem;
     background: #98aabb;
     color: #fff;
 }
 
 .announcement-card-header h1 {
+    max-width: calc(100% - 9rem);
     margin: 0;
     font-size: clamp(1.5rem, 3vw, 2rem);
     font-weight: 400;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .announcement-manage-link {
@@ -58,7 +61,11 @@
 }
 
 .announcement-form {
-    padding: 1rem 1.1rem 1.05rem;
+    padding: 0;
+}
+
+.announcement-form-body {
+    padding: 1.5rem 1.7rem 1.35rem;
 }
 
 .announcement-field {
@@ -69,34 +76,44 @@
     display: block;
     margin-bottom: .55rem;
     color: #111;
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     font-weight: 400;
 }
 
 .announcement-field input,
-.announcement-field textarea {
+.announcement-field textarea,
+.announcement-field select {
     display: block;
     width: 100%;
+    box-sizing: border-box;
     border: 2px solid #aaa;
     border-radius: .7rem;
     background: #fff;
     color: #111;
     font: inherit;
-    padding: .7rem .8rem;
+    padding: .8rem .9rem;
+    font-size: 1.05rem;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
 
+.announcement-field select {
+    min-height: 3.35rem;
+    padding: .65rem 2.5rem .65rem .9rem;
+    line-height: 1.45;
+}
+
 .announcement-field input {
-    min-height: 3rem;
+    min-height: 3.35rem;
 }
 
 .announcement-field textarea {
-    min-height: 12rem;
+    min-height: 15rem;
     resize: vertical;
 }
 
 .announcement-field input:focus,
-.announcement-field textarea:focus {
+.announcement-field textarea:focus,
+.announcement-field select:focus {
     border-color: #7650ff;
     box-shadow: 0 0 0 .18rem rgba(118, 80, 255, .18);
     outline: 0;
@@ -134,6 +151,7 @@
 
 .announcement-pin-control {
     display: inline-flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: .5rem;
     min-width: 6.5rem;
@@ -144,6 +162,30 @@
     color: #555;
     cursor: pointer;
     user-select: none;
+    white-space: nowrap;
+}
+
+/* The field defaults above style every label/input as a full-width form row.
+   Override those rules for the compact importance toggle so its checkbox,
+   pin icon and label stay on one line. */
+.announcement-field > label.announcement-pin-control {
+    display: inline-flex;
+    width: max-content;
+    max-width: 100%;
+    margin-bottom: 0;
+}
+
+.announcement-field > label.announcement-pin-control input[type="checkbox"] {
+    display: inline-block;
+    width: 1.05rem;
+    min-width: 1.05rem;
+    min-height: 0;
+    height: 1.05rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    flex: 0 0 1.05rem;
 }
 
 .announcement-pin-control input {
@@ -164,6 +206,9 @@
 }
 
 .announcement-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 6.5rem;
     min-height: 2.5rem;
     border: 1px solid #ff3636;
@@ -172,11 +217,14 @@
     color: #ff3636;
     font: inherit;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .announcement-cancel:hover,
 .announcement-cancel:focus {
     background: #fff1f1;
+    color: #ff3636;
+    text-decoration: none;
 }
 
 @media (max-width: 575.98px) {
@@ -194,12 +242,16 @@
         flex-direction: column;
     }
 
+    .announcement-card-header h1 {
+        max-width: none;
+    }
+
     .announcement-manage-link {
         position: static;
         justify-content: center;
     }
 
-    .announcement-form {
+    .announcement-form-body {
         padding: .9rem .8rem .85rem;
     }
 

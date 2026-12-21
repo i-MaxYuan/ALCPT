@@ -41,6 +41,34 @@
     if (!body || !sidebar || !toggle) return;
     body.classList.add("layout-ready");
 
+    // Keep only one top-level sidebar group open at a time.  Bootstrap's
+    // data-parent handling is not reliable when the drawer contains nested
+    // collapses, so close sibling groups before the clicked group opens.
+    var groupToggles = Array.prototype.slice.call(
+      sidebar.querySelectorAll('.sidebar-menu > .sidebar-section > .sidebar-section-toggle[data-toggle="collapse"]')
+    );
+    function collapseOtherGroups(currentToggle) {
+      groupToggles.forEach(function (groupToggle) {
+        if (groupToggle === currentToggle) return;
+        var targetSelector = groupToggle.getAttribute("href");
+        if (!targetSelector || targetSelector.charAt(0) !== "#") return;
+        var target = document.querySelector(targetSelector);
+        if (!target || !target.classList.contains("show")) return;
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.collapse) {
+          window.jQuery(target).collapse("hide");
+        } else {
+          target.classList.remove("show");
+          groupToggle.classList.add("collapsed");
+          groupToggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    groupToggles.forEach(function (groupToggle) {
+      groupToggle.addEventListener("click", function () {
+        collapseOtherGroups(groupToggle);
+      }, true);
+    });
+
     if (body.classList.contains("dashboard-home")) {
       body.classList.add("sidebar-collapsed");
       body.classList.remove("sidebar-open");

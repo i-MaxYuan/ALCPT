@@ -1,5 +1,10 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Exam Score List") }}{% endblock %}
+{% block body_class %}list-page viewer-score-page{% endblock %}
+
+{% block stylesheets %}
+<link rel="stylesheet" type="text/css" href="{{ static('/css/list-pages.css') }}" />
+{% endblock %}
 
 
 {% block path %}
@@ -7,26 +12,30 @@
 {% endblock %}
 
 {% block content %}
-<main class="exam-score-list">
+<main class="list-page-content exam-score-list" aria-labelledby="exam-score-list-title">
+    <section class="list-page-card">
+        <header class="list-page-header">
+            <h1 id="exam-score-list-title">{{ trans("Exam Score List") }}</h1>
+        </header>
+        <div class="list-page-body">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-12 table-responsive-md">
 
                 <!-- Title + Export buttons -->
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2>{{ trans("Exam Score List") }}</h2>
+                <div class="d-flex justify-content-end align-items-center mb-3 list-page-action-group">
                     <div>
-                        <a href="{{ url('export_exam_list_excel') }}" class="btn btn-success btn-sm">
-                            <i class="fa fa-file-excel-o"></i> {{ trans("Export Excel") }}
+                        <a href="{{ url('export_exam_list_excel') }}" class="btn list-page-icon-button is-primary" aria-label="{{ trans('Export Excel') }}">
+                            <i class="fa fa-file-excel-o" aria-hidden="true"></i><span class="sr-only">{{ trans("Export Excel") }}</span>
                         </a>
-                        <a href="{{ url('export_exam_list_pdf') }}" class="btn btn-danger btn-sm">
-                            <i class="fa fa-file-pdf-o"></i> {{ trans("Export PDF") }}
+                        <a href="{{ url('export_exam_list_pdf') }}" class="btn list-page-icon-button is-danger" aria-label="{{ trans('Export PDF') }}">
+                            <i class="fa fa-file-pdf-o" aria-hidden="true"></i><span class="sr-only">{{ trans("Export PDF") }}</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- Search / Filter form -->
-                <form method="get" class="form-inline mb-3">
+                <form method="get" class="form-inline mb-3 list-page-toolbar">
                     <input type="text" name="q" value="{{ request.GET.q|default('') }}"
                            class="form-control mr-2" placeholder="{{ trans('Search by Name') }}">
                     <input type="date" name="date" value="{{ request.GET.date|default('') }}"
@@ -40,7 +49,8 @@
                 </form>
 
                 <!-- Main Table -->
-                <table class="table table-hover table-striped table-bordered table-mc-light-blue">
+                <div class="table-responsive list-page-table-wrap">
+                <table class="table table-hover table-striped table-bordered table-mc-light-blue list-page-table">
                     <thead class="thead-light">
                         <tr>
                             <th class="text-center">{{ trans("Name") }}</th>
@@ -56,13 +66,13 @@
                         {% for exam in exams %}
                         <tr style="cursor: pointer"
                             onclick="window.location.href='{{ url('exam_score_detail', args=[exam.id]) }}'">
-                            <td class="text-center">{{ exam.name }}</td>
-                            <td class="text-center">{{ exam.average_score }}</td>
-                            <td class="text-center">{{ exam.testeeList.count() }}</td>
-                            <td class="text-center">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                            <td class="text-center">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                            <td class="text-center">{{ exam.duration }}</td>
-                            <td class="text-center">
+                            <td class="text-center" data-label="{{ trans('Name') }}">{{ exam.name }}</td>
+                            <td class="text-center" data-label="{{ trans('Average') }}">{{ exam.average_score }}</td>
+                            <td class="text-center" data-label="{{ trans('Testee') }}">{{ exam.testeeList.count() }}</td>
+                            <td class="text-center" data-label="{{ trans('Start Time') }}">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                            <td class="text-center" data-label="{{ trans('Finish Time') }}">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                            <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }}</td>
+                            <td class="text-center" data-label="{{ trans('Status') }}">
                                 {% if exam.testee_not_tested == 0 %}
                                     <span style="color: green">✔</span>
                                 {% else %}
@@ -72,11 +82,12 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7" class="text-center">{{ trans("No Data") }}</td>
+                            <td colspan="7" class="text-center list-page-empty">{{ trans("No Data") }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
 
                 <!-- Pagination -->
                 <nav aria-label="{{ trans('Pagination') }}">
@@ -106,6 +117,8 @@
             </div>
         </div>
     </div>
+        </div>
+    </section>
 </main>
 {% endblock %}
 

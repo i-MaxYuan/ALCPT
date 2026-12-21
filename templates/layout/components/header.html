@@ -27,7 +27,7 @@
 
 
                 {% if request.user|has_perm('SystemManager') %}
-                <li class="nav-item dropdown">
+                <li class="nav-item dropdown header-role-item">
                     <a class="nav-link " href="#" id="SystemManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
 
                         {{ trans("SystemManager") }}
@@ -52,7 +52,7 @@
                 </li>
                 {% endif %}
                 {% if request.user|has_perm('TestManager') %}
-                <li class="nav-item dropdown">
+                <li class="nav-item dropdown header-role-item">
                     <a class="nav-link " href="#" id="TestManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
 
                         {{ trans("TestManager") }}
@@ -70,7 +70,7 @@
                     </div>
                 </li>
                 {% endif %} {% if request.user|has_perm('TBManager') %}
-                <li class="nav-item dropdown">
+                <li class="nav-item dropdown header-role-item">
 
                     <a class="nav-link " href="#" id="TBManager_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
 
@@ -88,7 +88,7 @@
                     </div>
                 </li>
                 {% endif %} {% if request.user|has_perm('TBOperator') %}
-                <li class="nav-item dropdown">
+                <li class="nav-item dropdown header-role-item">
 
                     <a class="nav-link " href="#" id="TBOperator_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;">
 
@@ -101,7 +101,7 @@
                     </div>
                 </li>
                 {% endif %} {% if request.user|has_perm('Viewer') %}
-                <li class="nav-item dropdown">
+                <li class="nav-item dropdown header-role-item">
 
                     <a class="nav-link " href="#" id="Viewer_navbar" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:22px;"> 
 

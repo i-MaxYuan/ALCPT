@@ -1,6 +1,7 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Forum") }}{% endblock %}
-
+{% block body_class %}list-page{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/list-pages.css') }}">{% endblock %}
 
 
 {% block scripts %}
@@ -12,22 +13,23 @@
 {% endblock %}
 
 {% block content %}
-<main class="testee-score-list">
-	<div class="container">
-        <div class="row justify-content-center">
-            <div class="col-md-12">
-                <h2>{{trans("Forum")}}</h2>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-hover table-mc-light-blue">
+<main class="list-page-content">
+    <section class="list-page-card">
+        <header class="list-page-header"><h1><i class="fas fa-comments" aria-hidden="true"></i> {{trans("Forum")}}</h1></header>
+        <div class="list-page-body">
+                <div class="list-page-toolbar justify-content-end">
+                    <button type="button" class="btn list-page-icon-button list-page-help-button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}">
+                        <i class="fa fa-question-circle" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="list-page-table-wrap">
+                    <table class="list-page-table forum-table">
                         <thead class="thead-light">
                             <tr>
                                 <th width="7%"></th>
                                 <th scope="col" width="7%">{{trans("Serial")}}</th>
                                 <th scope="col">{{trans("Content")}}</th>
                                 <th scope="col" class="text-right">
-                                    <button type="button" class="btn" data-toggle="modal" data-target="#promptContent">
-                                        <i class="fa fa-question-circle"></i>
-                                    </button>
                                     <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered" role="document">
                                             <div class="modal-content">
@@ -153,9 +155,8 @@
                         </tbody> 
                     </table>
                 </div>
-            </div>
         </div>
-    </div>
+    </section>
 </main>
 
 {% endblock %}

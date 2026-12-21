@@ -15,7 +15,7 @@
 .home-hero h1 { max-width: none; margin: 0; color: #65472f; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.25; letter-spacing: -.045em; white-space: normal; }
 .home-hero p { max-width: 520px; margin: 1rem 0 1.75rem; color: #785339; font-size: 1rem; line-height: 1.8; }
 .home-hero-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
-.home-primary-action { display: inline-flex; min-width: 280px; min-height: 56px; padding: .85rem 1.4rem; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: var(--dashboard-brand); color: #fff; font-size: 1.1rem; font-weight: 600; box-shadow: 0 7px 14px rgba(126,128,88,.22); cursor: pointer; }
+.home-primary-action { display: inline-flex; min-width: 280px; min-height: 56px; padding: .85rem 1.4rem; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: var(--dashboard-brand); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 600; box-shadow: 0 7px 14px rgba(126,128,88,.22); cursor: pointer; }
 .home-primary-action:hover, .home-primary-action:focus-visible { background: var(--dashboard-brand-dark); color: #fff; text-decoration: none; }
 .home-hero-art { display: flex; min-height: 280px; align-items: center; justify-content: center; }
 .home-hero-art img {

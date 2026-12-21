@@ -1,0 +1,103 @@
+/* Shared presentation for compose, practice and question-creation forms. */
+.form-page {
+    width: min(100% - 2rem, 72rem);
+    margin: 0 auto;
+    padding: 2.5rem 0 3rem;
+}
+
+.form-page-card {
+    overflow: hidden;
+    border: 0;
+    border-radius: 1.35rem;
+    background: #fff;
+    box-shadow: 0 .8rem 2rem rgba(38, 52, 66, .08);
+}
+
+.form-page-card-header {
+    padding: 1rem 1.5rem;
+    color: #fff;
+    background: #98aaba;
+    text-align: center;
+    font-size: clamp(1.55rem, 3vw, 2rem);
+    font-weight: 500;
+}
+
+.form-page-card-body { padding: 1.5rem; }
+
+.form-page-card-body label,
+.form-page-label {
+    display: block;
+    margin: 0 0 .45rem;
+    color: #161616;
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.form-page-card-body .form-control,
+.form-page-card-body .custom-select,
+.form-page-card-body input[type="text"],
+.form-page-card-body input[type="file"],
+.form-page-card-body textarea {
+    min-height: 3.25rem;
+    border: 2px solid #b5b5b5;
+    border-radius: .7rem;
+    background: #fff;
+    color: #222;
+    font-size: 1rem;
+}
+
+.form-page-card-body textarea { min-height: 11rem; resize: vertical; }
+.form-page-card-body input[type="file"] { padding: .65rem .8rem; }
+.form-page-card-body .custom-file-label { height: 3.25rem; padding: .85rem .8rem; border: 2px solid #b5b5b5; border-radius: .7rem; color: #777; }
+.form-page-card-body .custom-file-label::after { height: 100%; padding: .85rem .8rem; border-left: 1px solid #b5b5b5; }
+.form-page-card-body .form-control:focus,
+.form-page-card-body .custom-select:focus,
+.form-page-card-body input:focus,
+.form-page-card-body textarea:focus {
+    border-color: #8645f4;
+    box-shadow: 0 0 0 .12rem rgba(134, 69, 244, .16);
+}
+
+.form-page-field { margin-bottom: 1.35rem; }
+.form-page-field-heading { margin-bottom: .55rem; font-size: 1.1rem; font-weight: 600; }
+.form-page-option { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; font-size: 1rem; }
+.form-page-option input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: #9fa276; }
+.form-page-help { margin: .45rem 0 0; color: #d22; font-size: .9rem; }
+
+.form-page-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .65rem;
+    margin-top: 1.25rem;
+}
+.form-page-actions .btn { min-height: 2.8rem; padding: .55rem 1.25rem; border-radius: .65rem; font-size: 1rem; }
+.form-page-actions .btn-primary,
+.form-page-actions .form-submit {
+    border-color: #a4a57a;
+    background: #a4a57a;
+    color: #fff;
+}
+.form-page-actions .btn-primary:hover,
+.form-page-actions .form-submit:hover { background: #8f9167; border-color: #8f9167; }
+.form-page-actions .btn-danger { color: #e11; background: #fff; border-color: #f33; }
+.form-page-actions .btn-light { border: 1px solid #aaa; background: #fff; color: #555; }
+.form-page-actions .btn i { margin-right: .35rem; }
+
+.form-page-alert { margin-bottom: 1rem; }
+.form-page-preview { color: #26384d; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form-page-preview-title { margin: 0 0 .75rem; font-size: 1.3rem; font-weight: 600; }
+.form-page-receipt { font-size: 1rem; }
+.form-page-receipt dt, .form-page-receipt dd { padding: .35rem 0; border-bottom: 1px solid #e1e4e7; }
+
+.practice-type-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1.25rem; }
+.question-choice { display: flex; align-items: center; gap: .5rem; }
+.question-choice-prefix { width: 1.5rem; color: #4e6070; font-weight: 600; }
+
+@media (max-width: 640px) {
+    .form-page { width: min(100% - 1rem, 72rem); padding: 1rem 0 2rem; }
+    .form-page-card-body { padding: 1rem; }
+    .form-page-actions { flex-wrap: wrap; justify-content: stretch; }
+    .form-page-actions .btn { flex: 1 1 9rem; }
+    .practice-type-list { grid-template-columns: 1fr; }
+}
