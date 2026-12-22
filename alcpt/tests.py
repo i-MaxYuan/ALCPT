@@ -344,7 +344,10 @@ class UserListTests(TestCase):
         from django.urls import resolve
         manager = User.objects.create_user(reg_id='manager', privilege=32, mfa_enabled=True)
         account = 'student+test@example.com'
-        User.objects.create_user(reg_id=account)
+        from datetime import datetime, timezone as tz
+        from alcpt.models import Proclamation
+        User.objects.create_user(reg_id=account, last_login=datetime(2026, 12, 21, 19, 34, tzinfo=tz.utc))
+        Proclamation.objects.create(recipient=manager, title='Notice title', text='Notice body', is_read=False)
         self.client.force_login(manager)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -353,6 +356,9 @@ class UserListTests(TestCase):
         manager.save(update_fields=['browser'])
         response = self.client.get('/zh/user/list')
         self.assertContains(response, account)
+        self.assertContains(response, '2026/12/22 03:34')
+        self.assertContains(response, 'notice-card is-unread')
+        self.assertContains(response, 'Notice body')
         for route in ('view_profile', 'user_edit', 'user_del', 'view_testee_info'):
             args = [1, account] if route == 'view_testee_info' else [account]
             url = reverse(route, args=args)

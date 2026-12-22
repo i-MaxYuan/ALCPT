@@ -1,5 +1,6 @@
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.timezone import template_localtime
 from django.utils.translation import gettext, get_language
 from .definitions import UserType
 
@@ -84,6 +85,7 @@ def environment(**options):
         'trans': gettext,
     })
 
+    env.filters['localtime'] = template_localtime
     # add custom filters
     filters = [
         'has_perm',

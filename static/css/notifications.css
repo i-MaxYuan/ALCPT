@@ -1,0 +1,64 @@
+.navbar .dropdown-menu.notice-panel {
+    width: min(25rem, 94vw);
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    color: #193550;
+    background: white;
+    border: 1px solid #dce5ee;
+    border-radius: 1rem;
+    box-shadow: 0 12px 36px rgb(18 43 68 / 16%);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.notice-panel .notice-heading { padding: .9rem 1.1rem; font-weight: 700; }
+.notice-panel .notice-list {
+    display: grid;
+    gap: .65rem;
+    max-height: min(55vh, 30rem);
+    overflow-y: auto;
+    padding: .75rem;
+    background: #f3f6fa;
+}
+.notice-panel a.notice-card {
+    display: block;
+    min-width: 0;
+    padding: .85rem;
+    border: 1px solid #dde6ef;
+    border-radius: .75rem;
+    background: white;
+    color: #193550;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.notice-panel .notice-card.is-unread { background: #edf6ff; border-color: #b9d9fa; }
+.notice-panel .is-unread strong::before {
+    content: "";
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-right: .45rem;
+    border-radius: 50%;
+    background: #1760a5;
+    vertical-align: middle;
+}
+.notice-panel .notice-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; }
+.notice-panel time { color: #52677b; font-size: .8rem; white-space: nowrap; }
+.notice-panel .notice-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: #445970;
+    font-size: .925rem;
+    line-height: 1.6;
+    margin-top: .3rem;
+}
+.notice-panel .notice-empty, .notice-panel a.notice-all { display: block; padding: .8rem; text-align: center; }
+.notice-panel a.notice-all { color: #145998; font-weight: 600; }
+.notice-panel a:hover, .notice-panel a:focus-visible { outline: 2px solid #3978b4; outline-offset: -2px; }
+@media (max-width: 991.98px) {
+    .navbar .dropdown-menu.notice-panel { width: 100%; position: static; }
+    .notice-panel .notice-list { max-height: 40vh; }
+}

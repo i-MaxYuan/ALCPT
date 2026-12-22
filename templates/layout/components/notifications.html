@@ -1,0 +1,18 @@
+<div class="dropdown-menu dropdown-menu-right notice-panel" aria-labelledby="navbarDropdown">
+    <div class="notice-heading">{{ trans('Notifications') }}</div>
+    <div class="notice-list">
+        {% for item in request.user.proclamation_set.only('id', 'title', 'text', 'is_read', 'audience', 'created_by_id', 'created_time').order_by('-created_time', '-pk')[:4] %}
+        <a class="notice-card{% if not item.is_read %} is-unread{% endif %}"
+           href="{{ (url('community') ~ '?chat=' ~ item.created_by_id) if item.audience == 'friend_chat' and item.created_by_id else url('proclamation_detail', args=[item.id]) }}">
+            <span class="notice-row">
+                <strong>{{ item.title }}</strong>
+                <time datetime="{{ item.created_time.isoformat() }}">{{ (item.created_time|localtime).strftime('%m/%d %H:%M') }}</time>
+            </span>
+            <span class="notice-preview">{{ item.text|truncate(90, True) }}</span>
+        </a>
+        {% else %}
+        <div class="notice-empty">{{ trans('No notification') }}</div>
+        {% endfor %}
+    </div>
+    <a class="notice-all" href="{{ url('notification_center') }}">{{ trans('Show all') }}</a>
+</div>

@@ -38,31 +38,7 @@
                             class=" notification-custom"><sup>{{ request.user.proclamation_set.all()|unread_count }}</sup></label>
                         {% endif %}
                     </a>
-                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                        {% for proclamation in request.user.proclamation_set.all()[:4] %}
-                        {% if proclamation.is_read %}
-                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}">
-                            {{ proclamation.title }}<br>
-                            {{ proclamation.text|truncate(30, True)  }}<br>
-
-                        </a>
-                        {% else %}
-                        <a class="dropdown-item" href="{{ url('proclamation_detail', args=[proclamation.id]) }}" style="background: #efefef; ">
-                            <i class="fas fa-circle" style="color: red; font-size: 10px;"></i>
-                            {{ proclamation.title }}<br>
-                            {{ proclamation.text|truncate(30, True) }}
-                        </a>
-                        {% endif %}
-                        {% else %}
-                        <a class="dropdown-item" href="#" style="background: #efefef; padding: 5px 100px 5px">
-                            {{ trans("No notification") }}
-                        </a>
-
-                        {% endfor %}
-                        <a class="dropdown-item" style="color: #70a8e0; text-align:center" href="{{ url('notification_center') }}">{{trans("Show all")}}</a>
-
-                    </div>
-
+                    {% include 'layout/components/notifications.html' %}
                 </li>
                 {% else %}
                 <li><a class="nav-link" href="{{ url('login') }}">{{ trans('Login') }}</a></li>

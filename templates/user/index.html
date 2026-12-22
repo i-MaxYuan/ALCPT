@@ -86,7 +86,7 @@
                         <th rowspan="2">{{ trans("Name") }}</th>
                         <th rowspan="2">{{ trans("Identity") }}</th>
                         <th colspan="6">{{ trans("Privilege") }}</th>
-                        <th rowspan="2">{{ trans("Last login") }}</th>
+                        <th rowspan="2">{{ trans("Last login") }} <small>(UTC+8)</small></th>
                         <th rowspan="2">{{ trans("Edit") }}</th>
                         <th rowspan="2">{{ trans("Delete") }}</th>
                     </tr>
@@ -112,7 +112,7 @@
                         <td>{% if listed_user|has_perms(privileges.Viewer) %}<i class="fas fa-check privilege-viewer" aria-label="{{ trans('Viewer') }}"></i>{% endif %}</td>
                         <td>{% if listed_user|has_perms(privileges.Testee) %}<i class="fas fa-check privilege-testee" aria-label="{{ trans('Testee') }}"></i>{% endif %}</td>
                         <td class="last-login-cell">
-                            {% if listed_user.last_login %}{{ listed_user.last_login.strftime('%Y/%m/%d %H:%M') }}{% else %}{{ trans("Not logged in") }}{% endif %}
+                            {% if listed_user.last_login %}{{ (listed_user.last_login|localtime).strftime('%Y/%m/%d %H:%M') }}{% else %}{{ trans("Not logged in") }}{% endif %}
                         </td>
                         <td>
                             <a class="user-action-button user-edit-button"

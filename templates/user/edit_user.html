@@ -134,7 +134,7 @@
                         </div>
 
                         <div class="card-footer bg-light small text-end">
-                            <div>{{ trans("Last login") }}: {{ edited_user.last_login }}</div>
+                            <div>{{ trans("Last login") }}: {{ (edited_user.last_login|localtime).strftime('%Y/%m/%d %H:%M') if edited_user.last_login else trans("Not logged in") }}</div>
                             <div>{{ trans("Create time") }}: {{ edited_user.created_time }}</div>
                             <div>{{ trans("Status") }}:
                                 {% if edited_user.is_active %}{{ trans("active") }}

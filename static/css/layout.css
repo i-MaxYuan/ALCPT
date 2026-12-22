@@ -68,16 +68,6 @@ body.app-page .account-dropdown .dropdown-item:hover, body.app-page .account-dro
 body.app-page .account-dropdown .dropdown-item i { width: 22px; margin-right: .4rem; }
 /* Notification dropdown: show concise announcement titles in a larger,
    readable panel with a divider between each item. */
-body.app-page .notification-dropdown { width: min(480px, calc(100vw - 1.5rem)); min-width: min(360px, calc(100vw - 1.5rem)); max-height: 500px; overflow-y: auto; padding: 0; border: 1px solid #cfd4d8; border-radius: .35rem; box-shadow: 0 8px 18px rgba(24,34,44,.18); }
-body.app-page .notification-dropdown-item { display: flex; min-height: 3.6rem; padding: .85rem 1rem; align-items: center; gap: .5rem; border-bottom: 1px solid #d4d7da; color: #26384d; font-size: 1rem; line-height: 1.35; white-space: normal; }
-body.app-page .notification-dropdown-item:hover, body.app-page .notification-dropdown-item:focus-visible { background: #f3f5f7; color: #26384d; }
-body.app-page .notification-dropdown-item.is-unread { background: #fafafa; font-weight: 700; }
-body.app-page .notification-dropdown-item.is-unread:hover, body.app-page .notification-dropdown-item.is-unread:focus-visible { background: #f0f2f4; }
-body.app-page .notification-unread-dot { flex: 0 0 auto; color: #e53935; font-size: .55rem; }
-body.app-page .notification-title { overflow-wrap: anywhere; }
-body.app-page .notification-empty { display: block; min-height: 3.6rem; padding: 1rem; color: #454a4d; font-size: 1rem; text-align: center; }
-body.app-page .notification-show-all { display: block; padding: .85rem 1rem; color: #438bc9; font-size: 1rem; text-align: center; }
-body.app-page .notification-show-all:hover, body.app-page .notification-show-all:focus-visible { background: #edf5fc; color: #2874b4; }
 body.app-page .notification-custom { position: relative; top: -.35rem; display: inline-block; width: .65rem; height: .65rem; margin-left: -.3rem; border-radius: 50%; background: #e53935; vertical-align: top; }
 body.app-page .notification-custom sup { display: none; }
 input[type="submit"] { color: #fff; background: #016abc; border-radius: 5px; text-shadow: none; }
