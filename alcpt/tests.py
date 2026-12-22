@@ -320,7 +320,13 @@ class FriendChatTests(TestCase):
         self.assertEqual(self.client.get(path).status_code, 404)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
         login(b)
-        self.assertContains(self.client.get(reverse('classrooms')), '我的班級')
+        page = self.client.get(reverse('classrooms'))
+        self.assertContains(page, '我的班級')
+        self.assertContains(page, 'id="quick-chat"', count=1)
+        self.assertContains(page, 'id="friend-dialog"', count=1)
+        roster = reverse('friend_presence') + '?contacts=1'
+        contacts = self.client.get(roster).json()['contacts']
+        self.assertEqual([(x['id'], x['url']) for x in contacts], [(a.pk, path)])
         alerts = reverse('chat_alerts')
         self.assertEqual(self.client.get(alerts).json()['alerts'][0]['sender'], a.pk)
         msg = self.client.get(path).json()['messages'][0]
@@ -335,6 +341,7 @@ class FriendChatTests(TestCase):
         self.assertEqual(self.client.get(reverse('friend_presence')).json(), {'online': [], 'order': [a.pk]})
         pair.blocked = True
         pair.save()
+        self.assertEqual(self.client.get(roster).json()['contacts'], [])
         self.assertEqual(self.client.get(path).status_code, 404)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
 

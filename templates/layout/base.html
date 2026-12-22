@@ -5,6 +5,7 @@
     {% include 'layout/components/head.html' %}
     {% block stylesheets %}{% endblock %}
     <link rel="stylesheet" href="{{ static('/css/responsive.css') }}?v=20261221-6">
+    <link rel="stylesheet" href="{{ static('css/quick-chat.css') }}?v=1">
 </head>
 <body class="app-page {% block body_class %}{% endblock %}">
     <div class="wrapper">
@@ -76,9 +77,12 @@
     {% include 'layout/components/footer.html' %}
     {% include 'layout/components/common_scripts.html' %}
     {% block navbarFocused %}{% endblock %}
-    {% if user.is_authenticated and user.mfa_enabled and user.friend_alerts %}
-    <a hidden id="chat-toast" role="status" data-feed="{{ url('chat_alerts') }}" href="{{ url('community') }}" style="position:fixed;right:16px;bottom:24px;z-index:1080;max-width:86vw;overflow-wrap:anywhere;padding:14px 20px;border-radius:14px;background:#16385a;color:white;box-shadow:0 6px 24px #0003"></a>
-    <script defer src="{{ static('javascript/chat-alerts.js') }}"></script>
+    {% if user.is_authenticated and user.mfa_enabled and request.resolver_match.url_name != 'testee_answering' %}
+    {% include 'layout/components/quick_chat.html' %}
+    {% if user.friend_alerts %}
+    <a hidden id="chat-toast" role="status" data-feed="{{ url('chat_alerts') }}" href="{{ url('community') }}" style="position:fixed;right:16px;bottom:92px;z-index:1032;max-width:86vw;overflow-wrap:anywhere;padding:14px 20px;border-radius:14px;background:#16385a;color:white;box-shadow:0 6px 24px #0003"></a>
+    <script defer src="{{ static('javascript/chat-alerts.js') }}?v=2"></script>
+    {% endif %}
     {% endif %}
     {% block scripts %}{% endblock %}
 </body>

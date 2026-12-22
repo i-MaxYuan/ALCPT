@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from .online_status import users_with_online_status
 from .models import FriendCode, FriendMessage
@@ -266,6 +267,14 @@ def online_friends(me):
 def friend_presence(request):
     me = request.user
     pairs = ordered_links(me).filter(accepted=True, blocked=False)
+    if request.GET.get('contacts') == '1':
+        contacts = []
+        for pair in pairs.select_related('first', 'second').only(
+                'first__name', 'second__name', 'first_id', 'second_id'):
+            friend = pair.second if pair.first_id == me.pk else pair.first
+            contacts.append({'id': friend.pk, 'name': friend.name or '使用者',
+                             'url': reverse('friend_chat', args=[pair.pk])})
+        return JsonResponse({'online': list(online_friends(me)), 'contacts': contacts})
     order = [b if a == me.pk else a for a, b in pairs.values_list('first_id', 'second_id')]
     return JsonResponse({'online': list(online_friends(me)), 'order': order})
 

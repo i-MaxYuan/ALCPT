@@ -172,8 +172,8 @@
                     <div class="dropdown-menu dropdown-menu-right account-dropdown" aria-labelledby="accountDropdown">
                         <div class="account-summary">LV.{{ request.user.level }} (EXP {{ request.user.experience }})</div>
                         <a class="dropdown-item" href="{{ url('profile') }}"><i class="fas fa-id-card" aria-hidden="true"></i>{{ trans("Profile") }}</a>
-                        <a class="dropdown-item" href="{{ url('account_security') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i>帳號安全</a>
-                        <a class="dropdown-item" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i>好友聊天 · 引導設定</a>
+                        <a class="dropdown-item" href="{{ url('account_security') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i>{{ 'Account security' if request.LANGUAGE_CODE.startswith('en') else '帳號安全' }}</a>
+                        <a class="dropdown-item" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i>{{ 'Friends & guide settings' if request.LANGUAGE_CODE.startswith('en') else '好友聊天與引導設定' }}</a>
                         {% if user|has_perm('Testee') %}
                         <a class="dropdown-item" href="{{ url('leaderboard') }}"><i class="fas fa-trophy" aria-hidden="true"></i>{{ trans("Leaderboard") }}</a>
                         {% endif %}

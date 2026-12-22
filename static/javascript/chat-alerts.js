@@ -4,11 +4,12 @@
   const base = toast.href;
   let pending = [], busy = false, timer;
   function display() {
+    document.dispatchEvent(new CustomEvent('chat-pending', {detail: pending.map(a => a.sender)}));
     if (count) {
       count.hidden = !pending.length;
       count.textContent = pending.length;
     }
-    document.querySelectorAll('[data-person]').forEach(btn => {
+    document.querySelectorAll('.contact-row [data-person]').forEach(btn => {
       btn.querySelector('[data-new]').hidden = !pending.some(a => a.sender === Number(btn.dataset.person));
     });
     if (!pending.some(a => a.sender === Number(toast.dataset.sender))) toast.hidden = true;

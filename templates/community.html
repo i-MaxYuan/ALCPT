@@ -52,17 +52,6 @@
 <label><input type="checkbox" name="alerts" {% if user.friend_alerts %}checked{% endif %}> 好友通知</label>
 <button class="btn btn-primary btn-sm" name="action" value="preferences">儲存設定</button>
 <a href="?guide=1">重新查看引導</a></form></section>
-<dialog id="friend-dialog" aria-labelledby="chat-name" data-status="{{ url('friend_presence') }}" style="width:min(94vw,480px);border:none;border-radius:16px;box-shadow:0 10px 60px #0003">
-<div class="d-flex justify-content-between align-items-center"><strong id="chat-name"></strong><button type="button" class="btn btn-light" id="close-chat">關閉</button></div>
-<div id="chat-feed" class="my-2 p-2 bg-light rounded" style="height:45vh;overflow:auto">
-<button id="older" class="btn btn-sm btn-link" hidden>載入較早訊息</button>
-<div id="chat-log" role="log"></div></div>
-<div id="chat-note" role="status" class="small text-muted"></div>
-<form id="chat-form" class="d-flex mt-2">{{ token() }}
-<input class="form-control" name="body" placeholder="輸入訊息…" aria-label="訊息" maxlength="1000" required autocomplete="off">
-<button class="btn btn-primary text-nowrap">傳送</button></form>
-</dialog>
-<script defer src="{{ static('javascript/friend-chat.js') }}?v=3"></script>
 {% else %}
 <h2 class="h4">我的班級</h2>
 <form method="post" class="mb-3">{{ token() }}<label for="room-code">輸入班群代碼</label>

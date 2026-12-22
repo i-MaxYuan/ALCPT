@@ -4,7 +4,12 @@
   const form = el('chat-form'), note = el('chat-note'), older = el('older');
   const input = form.elements.body, submit = form.querySelector('button');
   let current;
-  el('copy-code').onclick = async event => {
+  const launch = el('quick-chat'), people = el('quick-people'), back = el('chat-back');
+  const title = el('chat-name'), heading = title.textContent;
+  const english = document.documentElement.lang.startsWith('en');
+  const drafts = new Map();
+  let unread = new Set(), rosterVersion = 0;
+  if (el('copy-code')) el('copy-code').onclick = async event => {
     const code = el('my-code').textContent;
     try {
       await navigator.clipboard.writeText(code);
@@ -25,7 +30,9 @@
     }
   }
   async function presence() {
-    if (document.hidden || !badges.length) return;
+    if (document.hidden) return;
+    if (dialog.open && !current) return loadContacts();
+    if (!badges.length) return;
     try {
       const request = ++revision;
       const response = await fetch(dialog.dataset.status);
@@ -52,26 +59,26 @@
     text.textContent = m.body;
     const time = document.createElement('small');
     time.className = 'd-block text-muted mb-2';
-    time.textContent = new Date(m.time).toLocaleString('zh-TW', {dateStyle:'short', timeStyle:'short'});
+    time.textContent = new Date(m.time).toLocaleString(english ? 'en-US' : 'zh-TW', {dateStyle:'short', timeStyle:'short'});
     row.append(text, time);
     return row;
   }
   async function refresh(chat, previous=false) {
-    if (!chat || chat.loading || document.hidden) return;
+    if (!dialog.open || !chat || chat.loading || document.hidden) return;
     chat.loading = true;
     try {
       const cursor = previous ? '?before=' + chat.first : chat.last ? '?after=' + chat.last : '';
       const res = await fetch(chat.url + cursor);
-      if (current !== chat) return;
+      if (!dialog.open || current !== chat) return;
       if (res.redirected || [403,404].includes(res.status)) {
         log.replaceChildren();
         dialog.close();
-        alert('登入或好友關係已變更，請重新整理。');
+        alert((english ? 'Session or friendship changed. Please reload.' : '登入或好友關係已變更，請重新整理。'));
         return;
       }
       if (!res.ok) throw Error();
       const data = await res.json();
-      if (current !== chat) return;
+      if (!dialog.open || current !== chat) return;
       const rows = data.messages.filter(m => !chat.ids.has(m.id));
       const height = feed.scrollHeight;
       const atEnd = height - feed.scrollTop - feed.clientHeight < 50;
@@ -102,28 +109,107 @@
             chat.unseen = null;
             document.dispatchEvent(new CustomEvent('chat-read', {detail:chat.person}));
           }
-          if (current !== chat) return;
+          if (!dialog.open || current !== chat) return;
         }
       }
-      note.textContent = chat.error || (chat.first ? '' : '還沒有訊息，打聲招呼吧！');
-    } catch { if (current === chat) note.textContent = '讀取失敗，稍後自動重試。'; }
+      note.textContent = chat.error || (chat.first ? '' : (english ? 'No messages yet. Say hello!' : '還沒有訊息，打聲招呼吧！'));
+    } catch { if (current === chat) note.textContent = (english ? 'Could not load messages. Retrying…' : '讀取失敗，稍後自動重試。'); }
     finally { chat.loading = false; }
   }
-  document.querySelectorAll('[data-chat]').forEach(btn => btn.onclick = () => {
+  function resetThread() {
+    if (current) drafts.set(current.person, input.value);
+    current = null;
+    log.replaceChildren();
+    form.reset();
+    note.textContent = '';
+  }
+  function showPanel(thread) {
+    el('quick-roster').hidden = thread;
+    el('quick-thread').hidden = back.hidden = !thread;
+    if (!dialog.open) dialog.show();
+    launch.setAttribute('aria-expanded', 'true');
+    if (el('chat-toast')) el('chat-toast').hidden = true;
+  }
+  function openThread(btn) {
+    resetThread();
+    showPanel(true);
     current = {person:btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
     el('chat-name').textContent = btn.dataset.name;
-    note.textContent = '載入中…';
+    note.textContent = (english ? 'Loading…' : '載入中…');
     older.hidden = true;
     submit.disabled = false;
-    dialog.showModal();
+    input.value = drafts.get(current.person) || '';
     input.focus();
     refresh(current);
+  }
+  function updateUnread() {
+    const count = el('quick-unread');
+    count.hidden = !unread.size;
+    count.textContent = unread.size;
+    people.querySelectorAll('button').forEach(btn => {
+      btn.querySelector('b').hidden = !unread.has(Number(btn.dataset.person));
+    });
+  }
+  document.addEventListener('chat-pending', event => {
+    unread = new Set(event.detail);
+    updateUnread();
   });
+  async function loadContacts() {
+    const version = ++rosterVersion;
+    try {
+      const response = await fetch(dialog.dataset.status + '?contacts=1');
+      if (!response.ok || response.redirected) throw Error();
+      const {contacts, online} = await response.json();
+      if (version !== rosterVersion || current || !dialog.open) return;
+      const focused = document.activeElement?.dataset.person;
+      const buttons = contacts.map(person => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const name = document.createElement('span'), status = document.createElement('small');
+        const marker = document.createElement('b');
+        marker.textContent = english ? 'New' : '未讀';
+        name.textContent = person.name + ' #' + person.id;
+        Object.assign(btn.dataset, {person:person.id, name:name.textContent, chat:person.url});
+        const active = online.includes(person.id);
+        btn.classList.toggle('online', active);
+        status.textContent = active ? (english ? 'Online' : '線上') : (english ? 'Offline' : '離線');
+        btn.append(name, marker, status);
+        btn.onclick = () => openThread(btn);
+        return btn;
+      });
+      people.replaceChildren(...buttons);
+      if (!buttons.length) people.textContent = english ? 'Add a friend to start chatting.' : '尚無好友，先新增好友開始聊天。';
+      updateUnread();
+      if (focused) buttons.find(btn => btn.dataset.person === focused)?.focus({preventScroll:true});
+    } catch {
+      if (version === rosterVersion && !current) people.textContent = english ? 'Unable to load friends. Retrying…' : '無法載入好友，稍後自動重試。';
+    }
+  }
+  function showRoster() {
+    resetThread();
+    showPanel(false);
+    title.textContent = heading;
+    people.textContent = english ? 'Loading…' : '載入中…';
+    loadContacts();
+    el('close-chat').focus();
+  }
+  launch.onclick = () => dialog.open ? dialog.close() : showRoster();
+  back.onclick = showRoster;
+  document.addEventListener('keydown', event => {
+    if (dialog.open && event.key === 'Escape') dialog.close();
+  });
+  document.querySelectorAll('[data-chat]').forEach(btn => btn.onclick = () => openThread(btn));
   const requested = new URLSearchParams(location.search).get('chat');
   if (requested) Array.from(document.querySelectorAll('[data-person]'))
     .find(btn => btn.dataset.person === requested)?.click();
   el('close-chat').onclick = () => dialog.close();
-  dialog.onclose = () => { current = null; log.replaceChildren(); form.reset(); };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    rosterVersion++;
+    resetThread();
+    launch.setAttribute('aria-expanded', 'false');
+    launch.focus({preventScroll:true});
+  };
   older.onclick = () => refresh(current, true);
   setInterval(() => refresh(current), 5000);
   form.onsubmit = async event => {
@@ -133,7 +219,7 @@
     submit.disabled = true;
     try {
       const res = await fetch(chat.url, {method:'POST', body:new FormData(form)});
-      if (current !== chat) return;
+      if (!dialog.open || current !== chat) return;
       if (res.status !== 201) throw Error();
       if (input.value === body) input.value = '';
       chat.error = '';
@@ -142,7 +228,7 @@
       reorder([Number(chat.person)]);
       refresh(chat);
     } catch {
-      if (current === chat) note.textContent = chat.error = '傳送未確認，請先查看對話再重試。';
+      if (current === chat) note.textContent = chat.error = (english ? 'Check this conversation before sending again.' : '傳送未確認，請先查看對話再重試。');
     } finally { if (current === chat) submit.disabled = false; }
   };
 })();

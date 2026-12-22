@@ -1,0 +1,28 @@
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
+<button type="button" id="quick-chat" aria-controls="friend-dialog" aria-expanded="false" aria-label="{{ 'Friend chat' if en else '好友聊天' }}">
+    <i class="fas fa-comments" aria-hidden="true"></i><span id="quick-unread" hidden></span>
+</button>
+<dialog id="friend-dialog" aria-labelledby="chat-name" data-status="{{ url('friend_presence') }}">
+    <div class="quick-heading">
+        <button type="button" id="chat-back" hidden aria-label="{{ 'Friends' if en else '返回好友清單' }}"><i class="fas fa-arrow-left"></i></button>
+        <strong id="chat-name">{{ 'Friend chat' if en else '好友聊天' }}</strong>
+        <button type="button" id="close-chat" aria-label="{{ 'Close' if en else '關閉' }}"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="quick-roster">
+        <div id="quick-people"></div>
+        <a href="{{ url('community') }}"><i class="fas fa-user-plus"></i> {{ 'Manage friends' if en else '新增與管理好友' }}</a>
+    </div>
+    <div id="quick-thread" hidden>
+        <div id="chat-feed">
+            <button id="older" class="btn btn-sm btn-link" hidden>{{ 'Earlier messages' if en else '載入較早訊息' }}</button>
+            <div id="chat-log" role="log"></div>
+        </div>
+        <div id="chat-note" role="status"></div>
+        <form id="chat-form" method="post">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+            <input class="form-control" name="body" placeholder="{{ 'Message…' if en else '輸入訊息…' }}" aria-label="{{ 'Message' if en else '訊息' }}" maxlength="1000" required autocomplete="off">
+            <button class="btn btn-primary text-nowrap">{{ 'Send' if en else '傳送' }}</button>
+        </form>
+    </div>
+</dialog>
+<script defer src="{{ static('javascript/friend-chat.js') }}?v=4"></script>

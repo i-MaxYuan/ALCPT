@@ -61,11 +61,14 @@ body.app-page .online-count .nav-link { display: inline-flex; align-items: cente
 body.app-page .account-link .fa-user-circle { color: #aec0cf; font-size: 1.75rem; }
 body.app-page .account-link .account-avatar { display: block; width: 1.75rem; height: 1.75rem; flex: 0 0 1.75rem; border: 0; border-radius: 50%; background: #dce7ed; object-fit: cover; }
 body.app-page .account-chevron { font-size: .75rem; }
-body.app-page .account-dropdown { min-width: 205px; padding: .6rem 0; border: 0; border-radius: 0 0 .85rem .85rem; background: #929795; box-shadow: 0 8px 18px rgba(24,34,44,.2); }
+body.app-page .account-dropdown { width: min(17rem, 92vw); min-width: 0; padding: .45rem 0; border: 0; border-radius: 0 0 .85rem .85rem; background: #929795; box-shadow: 0 8px 18px rgba(24,34,44,.2); }
 body.app-page .account-summary { padding: .35rem 1rem .65rem; color: #fff; border-bottom: 1px solid rgba(255,255,255,.8); }
-body.app-page .account-dropdown .dropdown-item { color: #fff; }
+body.app-page .account-dropdown .dropdown-item {
+    display: flex; align-items: center; gap: .8rem; min-height: 46px;
+    padding: .65rem 1rem; color: #fff; line-height: 1.4; word-break: keep-all;
+}
 body.app-page .account-dropdown .dropdown-item:hover, body.app-page .account-dropdown .dropdown-item:focus-visible { background: rgba(255,255,255,.18); }
-body.app-page .account-dropdown .dropdown-item i { width: 22px; margin-right: .4rem; }
+body.app-page .account-dropdown .dropdown-item i { flex: 0 0 1.4rem; text-align: center; }
 /* Notification dropdown: show concise announcement titles in a larger,
    readable panel with a divider between each item. */
 body.app-page .notification-custom { position: relative; top: -.35rem; display: inline-block; width: .65rem; height: .65rem; margin-left: -.3rem; border-radius: 50%; background: #e53935; vertical-align: top; }

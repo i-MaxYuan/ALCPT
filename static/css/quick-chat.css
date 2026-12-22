@@ -1,0 +1,42 @@
+#quick-chat, body.app-page #friend-dialog {
+    position: fixed; left: auto; top: auto; right: 1rem; margin: 0; z-index: 1031;
+    box-shadow: 0 8px 32px #142e5230; border: 0;
+}
+#quick-chat {
+    bottom: calc(1rem + env(safe-area-inset-bottom)); background: #165a99; color: white;
+    width: 3.5rem; height: 3.5rem; border-radius: 50%; font-size: 1.4rem; cursor: pointer;
+}
+#quick-chat:hover, #quick-chat[aria-expanded=true] { background: #12395e; }
+#quick-unread {
+    position: absolute; top: -.2rem; right: -.2rem; min-width: 1.5rem;
+    padding: .1rem .35rem; background: #b62235; font: bold .8rem/1.4 sans-serif;
+    border: 2px solid white; border-radius: 1rem;
+}
+body.app-page #friend-dialog {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom)); padding: 0; border-radius: 1rem;
+    width: min(23rem, 100vw - 2rem); max-height: calc(100vh - 7rem);
+    max-height: calc(100dvh - 7rem - env(safe-area-inset-bottom)); background: white;
+    color: #173552; overflow: auto; border: 1px solid #dbe4ee;
+}
+#friend-dialog [hidden], #friend-dialog:not([open]) { display: none; }
+.quick-heading { display: flex; align-items: center; padding: .45rem .6rem; background: #16385a; color: white; }
+.quick-heading button { width: 44px; height: 44px; border: 0; background: transparent; color: white; border-radius: 50%; cursor: pointer; }
+.quick-heading button:hover { background: #ffffff26; }
+#chat-name { padding: 0 .5rem; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#quick-people, #chat-feed { overflow-y: auto; overscroll-behavior: contain; padding: .7rem; max-height: 46vh; max-height: 46dvh; }
+#quick-people:empty { display: none; }
+#quick-people button {
+    background: white; display: flex; align-items: center; gap: .65rem; padding: .9rem .65rem;
+    border: 0; border-bottom: 1px solid #e7edf3; color: inherit; width: 100%; cursor: pointer;
+}
+#quick-people button:hover { background: #eff6ff; }
+#quick-people button::before { content: ''; flex: 0 0 .6rem; height: .6rem; border-radius: 50%; background: #cd3947; }
+#quick-people button.online::before { background: #168555; }
+#quick-people span { text-align: left; flex: 1; overflow-wrap: anywhere; }
+#quick-people small { color: #53687e; }
+#quick-people b { color: #ac2537; font-size: .8rem; }
+#quick-roster a { display: block; padding: .85rem; background: #f2f7fc; text-align: center; color: #15558f; }
+#chat-feed { background: #f3f6fa; height: 19rem; max-height: min(43dvh, 100dvh - 16rem); }
+#chat-note { padding: 0 .8rem; font-size: .875rem; color: #465c72; }
+#chat-form { display: flex; gap: .5rem; padding: .75rem; }
+#chat-form input { min-width: 0; font-size: 1rem; }
