@@ -19,6 +19,24 @@
   const badges = document.querySelectorAll('[data-presence]');
   const rowsByPerson = new Map(Array.from(document.querySelectorAll('[data-person]'),
     btn => [Number(btn.dataset.person), btn.closest('.contact-row')]));
+  const filter = el('filter-friends'), onlineOnly = el('online-only');
+  function filterFriends() {
+    if (!filter) return;
+    const query = filter.value.trim().toLowerCase();
+    let visible = 0, online = 0;
+    for (const row of rowsByPerson.values()) {
+      const active = row.querySelector('[data-presence]').classList.contains('available');
+      if (active) online++;
+      const name = row.querySelector('[data-person]').dataset.name.toLowerCase();
+      row.hidden = (onlineOnly.checked && !active) || !name.includes(query);
+      if (!row.hidden) visible++;
+    }
+    el('friend-total').textContent = '線上 ' + online + ' / ' + rowsByPerson.size;
+    el('no-friends-match').hidden = visible > 0;
+  }
+  filter?.addEventListener('input', filterFriends);
+  onlineOnly?.addEventListener('change', filterFriends);
+  filterFriends();
   let revision = 0;
   function reorder(order) {
     let next = document.querySelector('.contact-row');
@@ -31,7 +49,7 @@
   }
   async function presence() {
     if (document.hidden) return;
-    if (dialog.open && !current) return loadContacts();
+    if (dialog.open && !current) loadContacts();
     if (!badges.length) return;
     try {
       const request = ++revision;
@@ -46,6 +64,7 @@
         b.textContent = active ? '線上' : '離線';
       });
     } catch { badges.forEach(b => { b.className = ''; b.textContent = '狀態未知'; }); }
+    filterFriends();
   }
   setInterval(presence, 10000);
   document.addEventListener('visibilitychange', presence);

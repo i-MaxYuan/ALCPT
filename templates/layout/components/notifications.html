@@ -3,7 +3,7 @@
     <div class="notice-list">
         {% for item in request.user.proclamation_set.only('id', 'title', 'text', 'is_read', 'audience', 'created_by_id', 'created_time').order_by('-created_time', '-pk')[:4] %}
         <a class="notice-card{% if not item.is_read %} is-unread{% endif %}"
-           href="{{ (url('community') ~ '?chat=' ~ item.created_by_id) if item.audience == 'friend_chat' and item.created_by_id else url('proclamation_detail', args=[item.id]) }}">
+           href="{{ (url('community') ~ '?chat=' ~ item.created_by_id) if item.audience == 'friend_chat' and item.created_by_id else (url('community') ~ '#friend-requests') if item.audience == 'friend_req' and not item.is_read else url('proclamation_detail', args=[item.id]) }}">
             <span class="notice-row">
                 <strong>{{ item.title }}</strong>
                 <time datetime="{{ item.created_time.isoformat() }}">{{ (item.created_time|localtime).strftime('%m/%d %H:%M') }}</time>

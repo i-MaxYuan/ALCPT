@@ -533,3 +533,81 @@ class FrontendProfileTests(TestCase):
         self.client.post(admin, dict(data, identity=1, privileges=['Testee'], cover_photo=self.cover()))
         owner.refresh_from_db()
         self.assertNotEqual(owner.cover_photo.name, previous)
+
+
+class FriendshipWorkflowTests(TestCase):
+    def setUp(self):
+        from alcpt.models import Classroom
+        self.a, self.b, self.c = [
+            User.objects.create_user(reg_id='member'+key, name='Friend'+key, mfa_enabled=True)
+            for key in 'ABC'
+        ]
+        room = Classroom.objects.create(name='test room', manager=self.a)
+        room.members.add(self.a, self.b)
+        self.path = reverse('community')
+        self.login_as(self.a)
+
+    def login_as(self, user):
+        self.client.force_login(user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+
+    def action(self, verb, other, **kwargs):
+        return self.client.post(self.path, dict(action=verb, person=other.pk, **kwargs))
+
+    def test_search_and_requests(self):
+        from alcpt.models import Friendship, Proclamation
+        page = self.client.get(self.path, {'q': 'rie'})
+        self.assertContains(page, 'FriendB')
+        self.assertNotContains(page, 'FriendC')
+        self.assertEqual(self.action('invite', self.c).status_code, 404)
+        self.action('invite', self.b)
+        self.action('invite', self.b)
+        self.assertContains(self.client.get(self.path), '已送出 1')
+        self.assertEqual(self.action('accept', self.b).status_code, 404)
+        self.login_as(self.b)
+        self.action('invite', self.a)
+        self.assertEqual(Friendship.objects.count(), 1)
+        self.assertEqual(Proclamation.objects.filter(audience='friend_req').count(), 1)
+        page = self.client.get(self.path)
+        self.assertContains(page, '收到 1')
+        self.assertContains(page, '#friend-requests')
+        self.assertEqual(self.action('withdraw', self.a).status_code, 404)
+        self.action('accept', self.a)
+        self.assertTrue(Friendship.objects.get().accepted)
+        self.assertFalse(Proclamation.objects.filter(audience='friend_req', is_read=False).exists())
+        self.assertContains(self.client.get(self.path), 'id="filter-friends"')
+
+    def test_block_owner_and_history_confirmation(self):
+        from alcpt.models import Friendship, FriendMessage
+        from alcpt.community import share_code
+        pair = Friendship.objects.create(first=self.a, second=self.b, sender=self.b, accepted=True)
+        FriendMessage.objects.create(friendship=pair, sender=self.a, body='keep')
+        self.action('block', self.b)
+        self.assertContains(self.client.get(self.path), '封鎖名單（1）')
+        self.login_as(self.b)
+        self.assertNotContains(self.client.get(self.path), '封鎖名單（1）')
+        self.assertEqual(self.action('unblock', self.a, clear_history='yes').status_code, 404)
+        self.action('invite_code', self.a, friend_code=share_code('friend', self.a.pk))
+        self.assertTrue(Friendship.objects.get().blocked)
+        self.login_as(self.a)
+        self.assertEqual(self.action('unblock', self.b).status_code, 400)
+        self.assertTrue(FriendMessage.objects.filter(friendship=pair).exists())
+        self.action('unblock', self.b, clear_history='yes')
+        self.assertFalse(Friendship.objects.exists())
+        self.action('invite', self.b)
+        self.assertFalse(Friendship.objects.get().accepted)
+
+    def test_withdraw_decline_and_reinvite(self):
+        from alcpt.models import Friendship, Proclamation
+        self.action('invite', self.b)
+        self.action('withdraw', self.b)
+        self.assertFalse(Friendship.objects.exists())
+        self.action('invite', self.b)
+        self.login_as(self.b)
+        self.action('decline', self.a)
+        self.assertFalse(Friendship.objects.exists())
+        self.assertFalse(Proclamation.objects.filter(audience='friend_req', is_read=False).exists())
+        self.action('invite', self.a)
+        self.assertEqual(Friendship.objects.get().sender, self.b)

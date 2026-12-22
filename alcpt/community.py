@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .definitions import UserType
+from .friendship import FriendshipManager, clear_request_notice, signals
 from .models import Classroom, ClassroomEvent, Friendship, Proclamation, User
 
 
@@ -80,10 +81,27 @@ def friend_action(request, action):
         return redirect('community')
     me, target = locked[uid], locked[other]
     pair = Friendship.objects.select_for_update().filter(first_id=low, second_id=high).first()
-    if action == 'invite_code' and pair:
-        messages.info(request, '已有好友關係或邀請，請查看好友清單。')
+    if action == 'unblock':
+        if not pair or not pair.blocked or pair.sender_id != uid:
+            raise Http404
+        if FriendMessage.objects.filter(friendship=pair).exists() and request.POST.get('clear_history') != 'yes':
+            return HttpResponseBadRequest('請先確認清除雙方聊天紀錄。')
+        pair.delete()
+        messages.success(request, '已解除封鎖，需重新邀請才能聊天。')
         return redirect('community')
-    if action in ('invite', 'invite_code') and not pair and (action == 'invite_code' or peers(me).filter(pk=other).exists()):
+    if action in ('invite', 'invite_code'):
+        if pair:
+            if pair.blocked:
+                messages.warning(request, '目前無法送出好友邀請。')
+            elif pair.accepted:
+                messages.warning(request, '你們已經是好友。')
+            elif pair.sender_id == uid:
+                messages.warning(request, '邀請已送出，等待對方回覆。')
+            else:
+                messages.warning(request, '對方已邀請你，請查看收到的邀請。')
+            return redirect('community')
+        if action == 'invite' and not peers(me).filter(pk=other).exists():
+            raise Http404
         now = timezone.now()
         if not me.invitation_window or now >= me.invitation_window + timedelta(minutes=10):
             me.invitation_window, me.invitation_count = now, 0
@@ -91,8 +109,9 @@ def friend_action(request, action):
             return HttpResponseBadRequest('邀請次數過多，請稍後再試。')
         me.invitation_count += 1
         me.save(update_fields=['invitation_window', 'invitation_count'])
-        Friendship.objects.create(first_id=low, second_id=high, sender=me)
-        notice = '收到好友邀請'
+        pair = Friendship.objects.create(first_id=low, second_id=high, sender=me)
+        signals.friendship_request_created.send(sender=pair, actor=me, target=target)
+        messages.success(request, '好友邀請已送出。')
     elif not pair or pair.blocked:
         raise Http404
     elif action in ('remove', 'block') and (action == 'block' or pair.accepted):
@@ -106,23 +125,12 @@ def friend_action(request, action):
         pair.accepted = False
         pair.sender = me
         pair.save()
-        notice = None
-    elif not pair.accepted and action == 'withdraw' and pair.sender_id == uid:
-        pair.delete()
-        notice = '已撤回好友邀請'
-    elif not pair.accepted and pair.sender_id == other and action in ('accept', 'decline'):
-        if action == 'accept':
-            pair.accepted = True
-            pair.save(update_fields=['accepted'])
-            notice = '已接受好友邀請'
-        else:
-            pair.delete()
-            notice = '已婉拒好友邀請'
-    else:
+        clear_request_notice(me, target)
+        messages.success(request, '已封鎖，可至封鎖名單管理。')
+    elif not FriendshipManager.resolve(pair, me, target, action):
         raise Http404
-    if notice and target.friend_alerts:
-        Proclamation.objects.create(title=notice, text=f'{me.name or "使用者"} {notice}',
-                                    recipient=target, created_by=me, is_read=False)
+    else:
+        messages.success(request, {'accept': '已成為好友。', 'decline': '已婉拒邀請。', 'withdraw': '已撤回邀請。'}[action])
     return redirect('community')
 
 
@@ -214,7 +222,7 @@ def community(request):
             if action == 'guide_done':
                 return redirect('Homepage')
             return redirect('community')
-        if action in ('invite', 'invite_code', 'withdraw', 'decline', 'accept', 'remove', 'block'):
+        if action in ('invite', 'invite_code', 'withdraw', 'decline', 'accept', 'remove', 'block', 'unblock'):
             return friend_action(request, action)
         return room_action(request, action)
 
@@ -229,21 +237,18 @@ def community(request):
             room.join_code = share_code('room', room.pk)
         return render(request, 'community.html', dict(classes=True, admin=admin, rooms=rooms))
     links = ordered_links(me).select_related('first', 'second')
-    people, linked = [], []
-    for link in links:
-        person = link.second if link.first_id == me.pk else link.first
-        linked.append(person.pk)
-        if not link.blocked:
-            state = '好友' if link.accepted else '已送出' if link.sender_id == me.pk else '待回覆'
-            person.chat_id = link.pk if link.accepted else None
-            people.append((person, state))
+    contacts = FriendshipManager(me, links)
     online = online_friends(me)
-    for person, _ in people:
+    for person in contacts.friends:
         person.online = person.pk in online
-    query = request.GET.get('q', '').strip()
-    matches = peers(me).exclude(pk__in=linked).filter(Q(name=query) | Q(reg_id=query))[:20] if query else []
+    query = request.GET.get('q', '').strip()[:50]
+    matches = []
+    if query:
+        matches = peers(me).exclude(pk__in=contacts.linked_ids).filter(
+            Q(name__icontains=query) | Q(reg_id__iexact=query)
+        ).order_by('name', 'pk')[:20]
     return render(request, 'community.html', dict(friend_code=share_code('friend', me.pk),
-                  people=people, matches=matches, query=query, replay='guide' in request.GET))
+                  contacts=contacts, matches=matches, query=query, replay='guide' in request.GET))
 
 
 def ordered_links(me):

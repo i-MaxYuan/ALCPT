@@ -8,7 +8,7 @@
   {% for key,label in actions %}<button {% if key == 'remove' %}onclick="return confirm('移除好友會一併刪除雙方的聊天紀錄，確定移除？')"{% endif %} class="btn btn-sm btn-outline-primary" name="action" value="{{ key }}">{{ label }}</button>{% endfor %}
 </form>
 {% endmacro %}
- {% block stylesheets %}<link rel="stylesheet" href="{{ static('css/community.css') }}">{% endblock %}
+ {% block stylesheets %}<link rel="stylesheet" href="{{ static('css/community.css') }}?v=2">{% endblock %}
 {% block content %}
 <main class="container community-page py-3" style="max-width:850px">
 {% if preview %}
@@ -23,9 +23,27 @@
 {% else %}
 <nav class="community-tabs"><a href="{{ url('community') }}" class="{{ 'active' if not classes else '' }}">好友聊天</a><a href="{{ url('classrooms') }}" class="{{ 'active' if classes else '' }}">我的班級</a></nav>
 {% if not classes %}
-<section class="card card-body mb-3"><h1 class="h4">好友聊天</h1>
-{% for p,state in people %}
-{% if state == '好友' %}
+<section class="card card-body mb-3" id="friend-requests">
+<h1 class="h4">好友聊天 <small class="text-muted">（{{ contacts.friends|length }}）</small></h1>
+{% if contacts.requests or contacts.sent_requests %}
+<details class="friend-requests" {% if contacts.requests %}open{% endif %}>
+<summary>好友邀請 · 收到 {{ contacts.requests|length }} ／ 已送出 {{ contacts.sent_requests|length }}</summary>
+{% if contacts.requests %}<h2 class="h6 mt-2">收到的邀請</h2>
+{% for p in contacts.requests %}{{ person_form(p,[('accept','接受'),('decline','婉拒'),('block','封鎖')]) }}{% endfor %}
+{% endif %}
+{% if contacts.sent_requests %}<h2 class="h6 mt-2">已送出的邀請</h2>
+{% for p in contacts.sent_requests %}{{ person_form(p,[('withdraw','撤回')]) }}{% endfor %}
+{% endif %}
+</details>
+{% endif %}
+{% if contacts.friends %}
+<div class="friend-filters">
+<input id="filter-friends" type="search" placeholder="搜尋好友姓名或編號" aria-label="搜尋好友姓名或編號">
+<label><input id="online-only" type="checkbox"> 只看線上</label>
+<span class="small text-muted" id="friend-total" role="status"></span>
+</div>
+{% endif %}
+{% for p in contacts.friends %}
 <div class="contact-row">
 <button type="button" class="contact" data-person="{{ p.pk }}" data-chat="{{ url('friend_chat', args=[p.chat_id]) }}" data-name="{{ (p.name or '使用者')|e }} #{{ p.pk }}">
 <span class="contact-icon">{{ (p.name or '友')[0]|e }}</span>
@@ -34,19 +52,34 @@
 <span data-new hidden>新訊息</span><i class="fas fa-comment-dots" aria-hidden="true"></i> 聊天</button>
 <details><summary aria-label="管理好友">管理</summary>
 {{ person_form(p,[('remove','移除好友'),('block','封鎖')]) }}</details></div>
-{% else %}<div class="border-top py-3">{{ state }}
-{% if state == '待回覆' %}{{ person_form(p,[('accept','接受'),('decline','婉拒'),('block','封鎖')]) }}
-{% else %}{{ person_form(p,[('withdraw','撤回')]) }}{% endif %}</div>{% endif %}
-{% else %}<p>還沒有好友，分享下方代碼或輸入好友代碼開始聊天。</p>{% endfor %}</section>
+{% else %}<p>還沒有好友，分享下方代碼或輸入好友代碼開始聊天。</p>{% endfor %}
+<p hidden id="no-friends-match" class="my-3">沒有符合條件的好友。</p>
+</section>
 <section class="card card-body mb-3"><h2 class="h5">新增好友</h2>
 <div class="mb-3">我的好友代碼
 <strong id="my-code" class="mx-2 text-primary h4" style="letter-spacing:.12em">{{ friend_code }}</strong>
 <button id="copy-code" type="button" class="btn btn-sm btn-outline-primary">複製代碼</button></div>
 <form method="post" class="mb-3">{{ token() }}<label for="friend-code">輸入好友代碼</label>
 <input id="friend-code" class="form-control" name="friend_code" required><button class="btn btn-primary mt-2" name="action" value="invite_code">送出好友邀請</button></form>
-<form method="get"><label>姓名或帳號 <input name="q" value="{{ query }}" required></label> <button class="btn btn-outline-primary">搜尋</button></form>
+<form method="get"><label>姓名或完整帳號 <input name="q" maxlength="50" value="{{ query|e }}" required></label> <button class="btn btn-outline-primary">搜尋</button></form>
 {% for p in matches %}{{ person_form(p,[('invite','邀請')]) }}{% else %}{% if query %}找不到可邀請的對象。{% endif %}{% endfor %}
-</section><section class="card card-body mb-3"><h2 class="h5">個人設定</h2>
+</section>
+{% if contacts.blocking %}
+<section class="card card-body mb-3">
+<details><summary>封鎖名單（{{ contacts.blocking|length }}）</summary>
+<p class="small text-muted">解除後需重新邀請，雙方同意後才能聊天。</p>
+{% for p in contacts.blocking %}
+<form method="post" class="border-top pt-3">{{ token() }}
+<input type="hidden" name="person" value="{{ p.pk }}">
+<strong>{{ (p.name or '使用者')|e }} #{{ p.pk }}</strong>
+{% if p.has_history %}
+<label><input type="checkbox" name="clear_history" value="yes" required> 我確認解除封鎖時會永久清除雙方聊天紀錄</label>
+{% endif %}
+<button class="btn btn-outline-primary" name="action" value="unblock">解除封鎖</button>
+</form>
+{% endfor %}</details></section>
+{% endif %}
+<section class="card card-body mb-3"><h2 class="h5">個人設定</h2>
 <form method="post">{{ token() }}
 <label><input type="checkbox" name="guide" {% if user.guide_enabled %}checked{% endif %}> 新手操作引導</label>
 <label><input type="checkbox" name="alerts" {% if user.friend_alerts %}checked{% endif %}> 好友通知</label>

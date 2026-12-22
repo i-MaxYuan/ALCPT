@@ -21,3 +21,7 @@
 #friend-dialog::backdrop{background:#0f21386b}
 #chat-form{flex-wrap:nowrap;gap:8px}
 @media(max-width:520px){.contact,.contact-row summary{padding:6px}.contact-icon,.contact i{display:none}.community-page .card{padding:14px}}
+.community-page .friend-filters { display:flex; align-items:center; flex-wrap:wrap; gap:14px; margin:12px 0; }
+.community-page .friend-requests { border-top:1px solid #dae4ec; margin-top:8px; }
+.community-page .friend-requests summary { padding-inline:0; color:#195b94; }
+.community-page .contact-row[hidden] { display:none; }
