@@ -35,7 +35,14 @@
             // Storage can be disabled. Keep navigation available.
         }
     }
-    questionLinks.forEach(link => link.classList.toggle('is-marked', skippedAnswerIds.has(link.dataset.answerId)));
+    // A submitted answer is authoritative. Remove any stale client-side
+    // "later" marker when the answer has already been saved.
+    questionLinks.forEach(link => {
+        const answered = isAnsweredLink(link);
+        if (answered) skippedAnswerIds.delete(link.dataset.answerId);
+        link.classList.toggle('is-marked', !answered && skippedAnswerIds.has(link.dataset.answerId));
+    });
+    persistMarks();
     const parsedDeadline = deadlineValue ? Date.parse(deadlineValue) : Number.NaN;
     let remainingSeconds = Number.isFinite(parsedDeadline)
         ? Math.max(0, Math.floor((parsedDeadline - Date.now()) / 1000))
@@ -115,6 +122,12 @@
 
     function setSelectedOption(value) {
         selectedInput.value = value;
+        const currentLink = questionLinks[getCurrentIndex()];
+        if (currentLink) {
+            currentLink.classList.remove('is-marked');
+            skippedAnswerIds.delete(currentAnswerId);
+            persistMarks();
+        }
         document.querySelectorAll('.answer-option').forEach((option) => {
             const selected = option.dataset.answerValue === value;
             option.classList.toggle('is-selected', selected);
@@ -149,24 +162,41 @@
             return;
         }
         if (selectedInput.value) submitSelection(nextLink, false);
-        else window.location.href = nextLink.href;
+        else {
+            markCurrentAsSkipped();
+            window.location.href = nextLink.href;
+        }
     }
 
     function navigatePrevious() {
         const previousLink = getPreviousLink();
         if (!previousLink) return;
         if (selectedInput.value) submitSelection(previousLink, false);
-        else window.location.href = previousLink.href;
+        else {
+            markCurrentAsSkipped();
+            window.location.href = previousLink.href;
+        }
+    }
+
+    function markCurrentAsSkipped() {
+        const currentLink = questionLinks[getCurrentIndex()];
+        if (!currentLink || selectedInput.value) return;
+        currentLink.classList.add('is-marked');
+        skippedAnswerIds.add(currentAnswerId);
+        persistMarks();
     }
 
     function markLater() {
-        const currentLink = questionLinks[getCurrentIndex()];
-        if (!currentLink) return;
-        if (currentLink.classList.toggle('is-marked')) skippedAnswerIds.add(currentAnswerId);
-        else skippedAnswerIds.delete(currentAnswerId);
-        persistMarks();
         const nextLink = getNextLink();
-        if (nextLink) navigateNext();
+        // If an option is selected, save it as a completed answer instead of
+        // leaving the question marked as unanswered.
+        if (selectedInput.value) {
+            if (nextLink) submitSelection(nextLink, false);
+            else openSubmitModal();
+            return;
+        }
+        markCurrentAsSkipped();
+        if (nextLink) window.location.href = nextLink.href;
     }
 
     function showModal(modal) {
@@ -204,7 +234,10 @@
     });
     questionLinks.forEach((link) => {
         link.addEventListener('click', (event) => {
-            if (!selectedInput.value) return;
+            if (!selectedInput.value) {
+                if (link.dataset.answerId !== currentAnswerId) markCurrentAsSkipped();
+                return;
+            }
             event.preventDefault();
             submitSelection(link, false);
         });

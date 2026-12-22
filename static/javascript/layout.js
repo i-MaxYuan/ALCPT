@@ -79,6 +79,7 @@
       body.classList.add("sidebar-collapsed");
       sidebar.classList.remove("active");
       if (overlay) overlay.classList.remove("active");
+      toggle.setAttribute("aria-expanded", "false");
     }
 
     toggle.addEventListener("click", function (event) {
@@ -91,13 +92,19 @@
         if (overlay) overlay.classList.toggle("active", open && window.innerWidth <= 800);
         toggle.setAttribute("aria-expanded", String(open));
       } else {
-        sidebar.classList.add("active");
-        if (overlay) overlay.classList.add("active");
-        toggle.setAttribute("aria-expanded", "true");
+        var open = sidebar.classList.toggle("active");
+        if (overlay) overlay.classList.toggle("active", open);
+        toggle.setAttribute("aria-expanded", String(open));
       }
     }, true);
     if (dismiss) dismiss.addEventListener("click", closeSidebar);
     if (overlay) overlay.addEventListener("click", closeSidebar);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && sidebar.classList.contains("active")) {
+        closeSidebar();
+        toggle.focus();
+      }
+    });
     document.addEventListener("click", function (event) {
       var sidebarIsOpen = body.classList.contains("sidebar-open") || sidebar.classList.contains("active");
       if (!sidebarIsOpen) return;

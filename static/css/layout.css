@@ -2,8 +2,8 @@ html { scroll-behavior: smooth; }
 body.app-page { width: 100%; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; background: #eef1f5; }
 body.app-page > .wrapper { width: 100%; max-width: 100%; min-width: 0; min-height: 0; flex: 1 0 auto; }
 body.app-page #content { width: 100%; max-width: 100%; min-height: 0; min-width: 0; display: flex; flex-direction: column; position: relative; padding: 0; }
-body.app-page #sidebar { position: fixed; top: 0; bottom: 0; left: calc(-1 * min(320px, 88vw)); width: min(320px, 88vw); max-width: 100vw; z-index: 1050; overflow-y: auto; color: #fff; background: #858c8b; box-sizing: border-box; transition: left .25s ease; }
-body.app-page #sidebar.active { left: 0; }
+body.app-page #sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 88vw); max-width: 100vw; z-index: 1050; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; color: #fff; background: #858c8b; box-sizing: border-box; transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+body.app-page #sidebar.active { left: 0; transform: translateX(0); visibility: visible; transition: transform .25s ease; }
 body.app-page #sidebar .sidebar-header { display: flex; min-height: 88px; padding: 1rem; align-items: center; gap: .6rem; background: #747b7a; }
 body.app-page #sidebar .sidebar-dismiss { display: none; width: 32px; height: 32px; margin-left: auto; color: #fff; background: transparent; border: 0; }
 body.app-page #sidebar .sidebar-brand { display: block; margin: 0 auto; }
@@ -84,7 +84,7 @@ input[type="submit"] { color: #fff; background: #016abc; border-radius: 5px; tex
 .icon-button { display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 800px) { body.app-page #sidebar .sidebar-dismiss { display: inline-flex; } body.app-page .main-navbar { display: flex; flex-wrap: nowrap; padding: .45rem .75rem; } body.app-page .main-navbar > .container-fluid { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; } body.app-page .site-brand { min-width: 0; margin-left: .6rem; flex: 1 1 auto; } body.app-page .site-brand img { height: 42px; max-width: min(165px, 100%); } body.app-page .sidebar-toggle, body.app-page .mobile-nav-toggle { width: 56px; height: 48px; flex: 0 0 56px; } body.app-page .mobile-nav-toggle { margin-left: auto; } }
 @media (max-width: 575.98px) { .footer { font-size: 14px; } }
-@media (max-width: 420px) { body.app-page #sidebar { width: 88vw; } body.app-page #sidebar .sidebar-section > a, body.app-page #sidebar .sidebar-section-system > a { min-height: 44px; font-size: .88rem; } body.app-page #sidebar .sidebar-section .collapse a { font-size: .8rem; } body.app-page .site-brand img { max-width: 125px; } body.app-page .sidebar-toggle, body.app-page .mobile-nav-toggle { width: 48px; height: 44px; flex-basis: 48px; border-radius: 10px; } }
+@media (max-width: 420px) { body.app-page #sidebar .sidebar-section > a, body.app-page #sidebar .sidebar-section-system > a { min-height: 44px; font-size: .88rem; } body.app-page #sidebar .sidebar-section .collapse a { font-size: .8rem; } body.app-page .site-brand img { max-width: 125px; } body.app-page .sidebar-toggle, body.app-page .mobile-nav-toggle { width: 48px; height: 44px; flex-basis: 48px; border-radius: 10px; } }
 
 /* Keep the expanded menu on its own row at Bootstrap's lg breakpoint. */
 body.app-page #content main { width: 100%; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }

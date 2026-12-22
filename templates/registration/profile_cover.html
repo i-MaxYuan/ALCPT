@@ -1,0 +1,4 @@
+<div class="profile-cover">
+    {% if cover_user.cover_photo %}<img class="profile-cover-image" src="{{ url('user_cover', args=[cover_user.pk]) }}" alt="">{% else %}<img class="profile-cover-image" alt="" hidden>{% endif %}
+    {% if cover_editable %}<label class="profile-cover-change">更換背景<input type="file" name="cover_photo" accept="image/*" class="profile-cover-input"></label>{% endif %}
+</div>

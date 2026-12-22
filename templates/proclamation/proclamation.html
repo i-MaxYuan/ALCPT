@@ -22,7 +22,7 @@
                     <a class="home-primary-action" href="{{ url('login') }}">{{ trans('Login') }}</a>
                     {% elif user|has_perm('Testee') %}
                     <button type="button" class="home-primary-action" data-toggle="modal" data-target="#practice-options-modal">
-                        {{ trans("開始測驗") }}
+                        {{ trans("開始練習") }}
                     </button>
                     {% else %}
                     {% set menus = role_menu(request) %}
@@ -71,15 +71,15 @@
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h2 class="modal-title" id="practice-options-title">{{ trans("開始測驗") }}</h2>
+                        <h2 class="modal-title" id="practice-options-title">{{ trans("開始練習") }}</h2>
                         <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('Close') }}"><span aria-hidden="true">&times;</span></button>
                     </div>
                     <div class="modal-body">
                         <a class="practice-option-button" href="{{ url('testee_practice_create', args=['reading']) }}">
-                            <span><i class="fas fa-book" aria-hidden="true"></i>{{ trans("閱讀測驗") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                            <span><i class="fas fa-book" aria-hidden="true"></i>{{ trans("閱讀練習") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
                         </a>
                         <a class="practice-option-button" href="{{ url('testee_practice_create', args=['listening']) }}">
-                            <span><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("聽力測驗") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                            <span><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("聽力練習") }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
                         </a>
                     </div>
                 </div>

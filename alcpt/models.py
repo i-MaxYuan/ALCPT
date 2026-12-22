@@ -78,6 +78,7 @@ class UserManager(BaseUserManager):
 # created_time: user's registration time
 # update_time: user update its profile time
 class User(AbstractBaseUser):
+    cover_photo = models.ImageField(upload_to='covers', null=True, blank=True)
     photo = models.ImageField(upload_to='photos', null=True, default="default_propic/default_propic.png")
     reg_id = models.CharField(max_length=50, unique=True)
     email = models.EmailField(blank=True, null=True)
@@ -231,6 +232,7 @@ class Squadron(models.Model):
 # grade: user's grade
 # squadron: user's squadron
 class Student(models.Model):
+    year_level = models.PositiveSmallIntegerField(null=True, blank=True)
     stu_id = models.CharField(max_length=50, unique=True)
     user = models.OneToOneField("User", on_delete=models.CASCADE, related_name="student")
     department = models.ForeignKey("Department", on_delete=models.PROTECT, blank=True, null=True)

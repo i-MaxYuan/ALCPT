@@ -49,6 +49,10 @@
 .login-form .input-label i { display: none; }
 .login-form .input-field { width: 100%; min-width: 0; height: 3.35rem; padding: .65rem .8rem; border: 3px dotted #aaa; border-radius: .15rem; background: #fff; color: #222; font-size: 1.05rem; }
 .login-form .input-field:focus { border-color: #7c45eb; box-shadow: 0 0 0 .12rem rgba(124,69,235,.15); }
+.student-registration-fields { margin: 0 0 1.5rem; padding: 1rem 0 0; border: 0; border-top: 2px solid #aaa; }
+.student-registration-fields legend { width: auto; margin: 0 0 .9rem; padding: 0 .55rem; color: #607d8b; font-size: 1.15rem; }
+.student-registration-fields .auth-field { margin-bottom: 1rem; }
+.student-registration-fields[hidden] { display: none; }
 .password-wrapper { position: relative; min-width: 0; }
 .password-wrapper .input-field { padding-right: 3rem; }
 .toggle-password { position: absolute; top: 50%; right: .45rem; width: 2.2rem; height: 2.2rem; border: 0; background: transparent; color: #555; transform: translateY(-50%); cursor: pointer; }

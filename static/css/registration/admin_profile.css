@@ -1,0 +1,27 @@
+body.admin-profile-edit .page-header { width: 70%; margin: 1rem auto; }
+body.admin-profile-edit .page-header :is(h2,p,i) { color: #668493 !important; }
+body.admin-profile-edit #content main.user-edit-dashboard { width: 70%; margin: auto; }
+body.admin-profile-edit .user-edit-dashboard > form > .container { max-width: none; padding: 0 0 1.5rem !important; border-radius: 2rem; background: white; }
+body.admin-profile-edit .user-edit-dashboard > form > .container > .row { display: grid; grid-template-columns: minmax(150px,23%) minmax(0,1fr); gap: 1rem 2rem; margin: 0; padding: 0 1.5rem; }
+body.admin-profile-edit .user-edit-dashboard .row > :is(.user-photo-card,.user-profile-card,.student-card) { width: 100%; max-width: none; padding: 0; }
+body.admin-profile-edit .user-photo-card { grid-column: 1; grid-row: 1 / span 2; }
+body.admin-profile-edit :is(.user-profile-card,.student-card) { grid-column: 2; }
+body.admin-profile-edit .user-edit-dashboard .card { border: 0 !important; box-shadow: none !important; }
+body.admin-profile-edit .user-edit-dashboard .card:hover { transform: none; }
+body.admin-profile-edit .user-edit-dashboard :is(.card-body,.card-footer) { background: #fff; }
+body.admin-profile-edit .user-edit-dashboard .card-header { background: white !important; color: #668493 !important; }
+body.admin-profile-edit .user-photo-card .card-header { display: none; }
+body.admin-profile-edit .user-photo-card .card { overflow: visible; }
+body.admin-profile-edit .user-photo-card .card-body { padding: 0 0 1rem; border-bottom: 1px solid #aab9c3; }
+body.admin-profile-edit .user-photo-card img { position: relative; display: block; width: 112px !important; height: 112px !important; margin: -56px auto 1rem; border: 4px solid white !important; border-radius: 50% !important; object-fit: cover; }
+body.admin-profile-edit .admin-profile-name { font-size: 1.35rem; color: #111; }
+body.admin-profile-edit .user-profile-card .card-header, body.admin-profile-edit .student-card .card-header { border-bottom: 1px solid #9eb4c3; text-align: left !important; font-weight: 500; }
+body.admin-profile-edit .user-edit-dashboard .card-body { padding: 1rem; }
+body.admin-profile-edit .user-photo-card .card-body { padding: 0 0 1rem; }
+body.admin-profile-edit .user-edit-dashboard h5 { color: #668493; font-size: 1rem; }
+body.admin-profile-edit .user-edit-dashboard .form-buttons { padding: 1rem 1.5rem 0; text-align: right; }
+@media (max-width:768px) {
+ body.admin-profile-edit .page-header, body.admin-profile-edit #content main.user-edit-dashboard { width: calc(100% - 2rem); }
+ body.admin-profile-edit .user-edit-dashboard > form > .container > .row { grid-template-columns: minmax(0,1fr); }
+ body.admin-profile-edit :is(.user-photo-card,.user-profile-card,.student-card) { grid-column: 1; grid-row: auto; }
+}

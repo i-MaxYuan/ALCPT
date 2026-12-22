@@ -15,7 +15,7 @@
 {% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261216">
+<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261221-4">
 {% endblock %}
 
 {% block content %}
@@ -25,28 +25,32 @@
         <p>{{ trans("View and manage your account settings and basic registration information.") }}</p>
     </header>
 
+    <div class="profile-view-card">
+    {% set cover_user = user %}{% set cover_editable = false %}{% include 'registration/profile_cover.html' %}
+    <div class="profile-view-body">
     <section class="profile-card" aria-label="{{ trans('Account summary') }}">
-        <a class="profile-edit-button" href="{{ url('profile_edit') }}">
-            <i class="fas fa-user-edit" aria-hidden="true"></i>{{ trans("Edit Profile") }}
-        </a>
         <div class="profile-summary">
             {% if user.photo %}
             <img class="profile-avatar" src="{{ user.avatar_url }}" alt="{{ user.name|default(user.reg_id, true) }}">
             {% else %}
             <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
             {% endif %}
-            <h2>{{ user.name|default(user.reg_id, true) }}</h2>
-            <span class="profile-identity">{{ user.identity|readableIdentity }}</span>
+            <div class="profile-name-row"><h2>{{ user.name|default(user.reg_id, true) }}</h2>
+                <details class="profile-info"><summary aria-label="帳號資訊"><i class="fas fa-circle-info" aria-hidden="true"></i></summary>
+                    <div class="profile-meta">
+                        <span>{{ trans("Last login") }}: {{ (user.last_login|localtime).strftime('%Y/%m/%d %H:%M') if user.last_login else trans("Unset") }}</span>
+                        <span>{{ trans("Create time") }}: {{ (user.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</span>
+                        <span>{{ trans("Status") }}: {% if user.is_active %}{{ trans("active") }}{% else %}{{ trans("inactive") }}{% endif %}</span>
+                    </div>
+                </details>
+            </div>
             <p>{{ user.introduction|default(trans("Welcome to ALCPT."), true) }}</p>
-        </div>
-        <div class="profile-meta">
-            <span>{{ trans("Last login") }}: {{ user.last_login }}</span>
-            <span>{{ trans("Create time") }}: {{ user.created_time }}</span>
-            <span>{{ trans("Status") }}: {% if user.is_active %}{{ trans("active") }}{% else %}{{ trans("inactive") }}{% endif %}</span>
+            <span class="profile-identity">{{ user.identity|readableIdentity }}</span>
         </div>
     </section>
 
     <section class="profile-details" aria-labelledby="user-details-title">
+        <a class="profile-edit-button" href="{{ url('profile_edit') }}"><i class="fas fa-user-edit" aria-hidden="true"></i>{{ trans("Edit") }}</a>
         <h2 id="user-details-title"><i class="far fa-id-card" aria-hidden="true"></i>{{ trans("User Profile") }}</h2>
         <div class="profile-grid">
             <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset"), true) }}</dd></div>
@@ -68,9 +72,12 @@
             <div><dt>{{ trans("Student ID") }}</dt><dd>{{ user.student.stu_id|default(trans("Unset"), true) }}</dd></div>
             <div><dt>{{ trans("Department") }}</dt><dd>{{ user.student.department|default(trans("Unset"), true) }}</dd></div>
             <div><dt>{{ trans("Squadron") }}</dt><dd>{{ user.student.squadron|default(trans("Unset"), true) }}</dd></div>
+            <div><dt>{{ '年級' if request.LANGUAGE_CODE.startswith('zh') else 'Year level' }}</dt><dd>{{ user.student.year_level or trans('Unset') }}</dd></div>
             <div><dt>{{ trans("Year Grade") }}</dt><dd>{{ user.student.grade|default(trans("Unset"), true) }}</dd></div>
         </div>
         {% endif %}
     </section>
+    </div>
+    </div>
 </main>
 {% endblock %}

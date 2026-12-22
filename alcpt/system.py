@@ -1,3 +1,4 @@
+from .profile_forms import ProfileEditForm
 from django.core.exceptions import PermissionDenied
 from django.db.models.deletion import ProtectedError
 from django.views.decorators.http import require_POST
@@ -70,16 +71,28 @@ def achievement_image(request, achievement_id):
 @require_http_methods(['GET', 'HEAD'])
 @cache_control(private=True, no_store=True)
 def user_avatar(request, user_id):
+    return _profile_image(request, user_id, 'photo')
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD'])
+@cache_control(private=True, no_store=True)
+def user_cover(request, user_id):
+    return _profile_image(request, user_id, 'cover_photo')
+
+
+def _profile_image(request, user_id, field):
     if request.user.pk == user_id:
         owner = request.user
     elif request.user.has_perm(UserType.SystemManager):
-        owner = get_object_or_404(User.objects.only('photo'), pk=user_id)
+        owner = get_object_or_404(User.objects.only(field), pk=user_id)
     else:
         raise PermissionDenied
     fallback = static('images/default-avatar.png')
-    if not owner.photo:
+    image = getattr(owner, field)
+    if not image:
         return redirect(fallback)
-    return _stored_image(owner.photo, fallback)
+    return _stored_image(image, fallback)
 
 
 def _stored_image(field, fallback):
@@ -687,6 +700,17 @@ class UserEdit(View):
         try:
             edited_user = get_object_or_404(User, reg_id=reg_id)
 
+            identity = int(request.POST.get('identity') or edited_user.identity or 0)
+            is_student = identity == Identity.Student.value[0]
+            profile_form = ProfileEditForm(request.POST, request.FILES, user=edited_user, is_student=is_student)
+            if not profile_form.is_valid():
+                messages.error(request, ' '.join(error for errors in profile_form.errors.values() for error in errors))
+                return redirect('user_edit', reg_id=reg_id)
+            if profile_form.cleaned_data['cover_photo']:
+                edited_user.cover_photo = profile_form.cleaned_data['cover_photo']
+            if profile_form.cleaned_data['photo_file']:
+                edited_user.photo = profile_form.cleaned_data['photo_file']
+
             # 更新權限
             selected_privs = request.POST.getlist("privileges") or []
             privilege_value = 0
@@ -703,42 +727,14 @@ class UserEdit(View):
             gender = request.POST.get("gender")
             if gender:
                 edited_user.gender = int(gender)
-            identity = request.POST.get("identity")
-            if identity:
-                edited_user.identity = int(identity)
+            edited_user.identity = identity
             edited_user.privilege = privilege_value
-            edited_user.save()
-
-            # 處理學生資料
-            if identity and int(identity) == Identity.Student.value[0]:
-                student, _ = Student.objects.get_or_create(user=edited_user)
-
-                # 統一處理 stu_id
-                posted_stu_id = request.POST.get("stu_id")
-                if not posted_stu_id:
-                    # 若沒有輸入，就用 reg_id 或自訂規則生成
-                    posted_stu_id = f"STU{edited_user.reg_id}"
-
-                # 檢查是否重複
-                if Student.objects.exclude(user=edited_user).filter(stu_id=posted_stu_id).exists():
-                    messages.error(request, f"Student ID '{posted_stu_id}' 已經存在，請使用其他值。")
-                    context = self.do_content_works(request, reg_id)
-                    return render(request, self.template_name, context)
-
-                student.stu_id = posted_stu_id
-
-                grade = request.POST.get("grade")
-                student.grade = int(grade) if grade else None
-
-                dept_id = request.POST.get("department")
-                student.department = Department.objects.get(id=int(dept_id)) if dept_id else None
-
-                sq_id = request.POST.get("squadron")
-                student.squadron = Squadron.objects.get(id=int(sq_id)) if sq_id else None
-
-                student.save()
-            else:
-                Student.objects.filter(user=edited_user).delete()
+            with transaction.atomic():
+                edited_user.save()
+                if is_student:
+                    profile_form.save_student()
+                else:
+                    Student.objects.filter(user=edited_user).delete()
 
             messages.success(request, "Successfully updated user.")
             return redirect("user_list")

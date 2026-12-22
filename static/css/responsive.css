@@ -58,6 +58,33 @@ body.app-page .footer #footer-info { box-sizing: border-box; }
 .app-page :is(.modal-body, .card-body) img { max-width: 100%; }
 .app-page .modal-header .close { flex: none; }
 .app-page .pagination .page-link { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Page-level cards share a centered canvas; controls and dialogs retain their
+   own sizing. The specificity also overrides the generic full-width main. */
+body.app-page #content main:is(.profile-content, .list-page-content, .user-list-page-content, .unit-list-page-content, .exam-list-page-content, .achievement-list-page-content, .report-category-page-content, .responsible-report-page-content, .form-page) {
+    width: 70%;
+    max-width: none;
+    margin-inline: auto;
+    box-sizing: border-box;
+}
+body.app-page #content main:is(.list-page-content, .user-list-page-content, .unit-list-page-content, .exam-list-page-content, .achievement-list-page-content, .report-category-page-content, .responsible-report-page-content) {
+    padding-left: 0;
+    padding-right: 0;
+}
+body.app-page #content .form-page > .container { width: 100%; max-width: none; padding-inline: 0; }
+body.app-page #content .form-page > .container > .row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
+body.app-page #content :is(.announcement-create-page .announcement-card, .login-page .login-container) {
+    width: 70vw;
+    max-width: 100%;
+    margin-inline: auto;
+    box-sizing: border-box;
+}
+@media (max-width: 768px) {
+    body.app-page #content main:is(.profile-content, .list-page-content, .user-list-page-content, .unit-list-page-content, .exam-list-page-content, .achievement-list-page-content, .report-category-page-content, .responsible-report-page-content, .form-page) {
+        width: calc(100% - 2rem);
+    }
+    body.app-page #content :is(.announcement-create-page .announcement-card, .login-page .login-container) { width: 100%; }
+}
 @media (max-width: 991.98px) {
     .app-page #content .main-navbar .navbar-nav { flex-wrap: nowrap; }
     .app-page #content .main-navbar .nav-link { padding-inline: .75rem; }

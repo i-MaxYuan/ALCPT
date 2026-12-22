@@ -16,8 +16,8 @@
 {% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261216">
-<link rel="stylesheet" href="{{ static('/css/registration/edit_profile.css') }}?v=20261216">
+<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261221-4">
+<link rel="stylesheet" href="{{ static('/css/registration/edit_profile.css') }}?v=20261221-3">
 {% endblock %}
 
 {% block content %}
@@ -27,17 +27,20 @@
         <p>{{ trans("Update your profile information below.") }}</p>
     </header>
 
-    <form class="profile-card edit-profile-card" enctype="multipart/form-data" action="{{ url('profile_edit') }}" method="post">
+    <form class="profile-view-card edit-profile-card" enctype="multipart/form-data" action="{{ url('profile_edit') }}" method="post">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-        <button type="submit" class="profile-edit-button edit-submit-button"><i class="fas fa-save" aria-hidden="true"></i>{{ trans("Save") }}</button>
+        {% set cover_user = user %}{% set cover_editable = true %}{% include 'registration/profile_cover.html' %}
+        <div class="profile-view-body">
+        <div class="profile-card">
 
         <div class="profile-summary edit-profile-summary">
             <label class="edit-avatar-label" for="photo_file">
                 {% if user.photo %}
-                <img class="profile-avatar" src="{{ user.avatar_url }}" alt="{{ user.name|default(user.reg_id, true) }}">
+                <img id="current-avatar" class="profile-avatar" src="{{ user.avatar_url }}" alt="{{ user.name|default(user.reg_id, true) }}">
                 {% else %}
-                <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
+                <span id="current-avatar" class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
                 {% endif %}
+                <img id="avatar-preview" class="profile-avatar" alt="所選頭像預覽" hidden>
                 <span class="edit-avatar-hint"><i class="fas fa-camera" aria-hidden="true"></i>{{ trans("Change photo") }}</span>
             </label>
             <input class="sr-only" type="file" id="photo_file" name="photo_file" accept="image/*">
@@ -48,13 +51,10 @@
             <textarea class="edit-introduction" id="introduction" name="introduction" rows="2">{{ user.introduction|default('', true) }}</textarea>
         </div>
 
-        <div class="profile-meta">
-            <span>{{ trans("Last login") }}: {{ user.last_login }}</span>
-            <span>{{ trans("Create time") }}: {{ user.created_time }}</span>
-            <span>{{ trans("Status") }}: {% if user.is_active %}{{ trans("active") }}{% else %}{{ trans("inactive") }}{% endif %}</span>
         </div>
 
         <section class="profile-details" aria-labelledby="user-details-title">
+            <button type="submit" class="profile-edit-button edit-submit-button"><i class="fas fa-save" aria-hidden="true"></i>{{ trans("Save") }}</button>
             <h2 id="user-details-title"><i class="far fa-id-card" aria-hidden="true"></i>{{ trans("User Profile") }}</h2>
             <div class="profile-grid edit-profile-grid">
                 <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset"), true) }}</dd></div>
@@ -85,9 +85,15 @@
                     {% for sq in squadrons %}<option value="{{ sq.id }}" {% if sq == user.student.squadron %}selected{% endif %}>{{ sq }}</option>{% endfor %}
                 </select></dd></div>
                 <div><dt>{{ trans("Year Grade") }}</dt><dd><input type="number" name="grade" value="{{ user.student.grade|default('', true) }}" min="1" max="200"></dd></div>
+                <div><dt>{{ '年級' if request.LANGUAGE_CODE.startswith('zh') else 'Year level' }}</dt><dd><select class="form-control" name="year_level"><option value="">—</option>{% for level in range(1, 5) %}<option value="{{ level }}" {% if user.student.year_level == level %}selected{% endif %}>{{ level }}</option>{% endfor %}</select></dd></div>
             </div>
             {% endif %}
         </section>
+        </div>
     </form>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ static('/javascript/profile-cover.js') }}?v=20261222-1"></script>
 {% endblock %}

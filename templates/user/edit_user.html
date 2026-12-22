@@ -1,9 +1,11 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("User Edit") }}{% endblock %}
+{% block body_class %}profile-page admin-profile-edit{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261221-4"><link rel="stylesheet" href="{{ static('/css/registration/admin_profile.css') }}?v=20261221-2">{% endblock %}
 
 
 {% block scripts %}
-<script src="{{ static('/javascript/user/edit_user.js') }}"></script>
+<script defer src="{{ static('/javascript/profile-cover.js') }}?v=20261222-1"></script>
 {% endblock %}
 
 {% block path %}
@@ -29,6 +31,7 @@
     <form method="post" enctype="multipart/form-data" action="{{ user_edit_url }}">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
         <div class="container py-4">
+            {% set cover_user = edited_user %}{% set cover_editable = true %}{% include 'registration/profile_cover.html' %}
             <div class="row g-4">
 
                 <!-- 左側：使用者照片 -->
@@ -39,12 +42,14 @@
                         </div>
                         <div class="card-body">
                             {% if edited_user.photo %}
-                            <img src="{{ edited_user.avatar_url }}" class="img-fluid rounded shadow-sm border"
+                            <img id="avatar-preview" src="{{ edited_user.avatar_url }}" class="img-fluid rounded shadow-sm border"
                              style="width:100%; object-fit:cover; height:260px;" alt="{{ edited_user.name }}">
                             {% else %}
-                            <img src="https://via.placeholder.com/300x300?text=No+Photo" class="img-fluid rounded shadow-sm border"
+                            <img id="avatar-preview" src="{{ static('/images/default-avatar.png') }}" class="img-fluid rounded shadow-sm border"
                              style="width:100%; object-fit:cover; height:260px;" alt="no photo">
                             {% endif %}
+                            <h2 class="admin-profile-name">{{ edited_user.name|default(edited_user.reg_id, true) }}</h2>
+                            <span class="profile-identity">{{ edited_user.identity|readableIdentity }}</span>
 
                             <div class="input-group mt-3 justify-content-center">
                                 <input type="file" class="d-none" id="photo_file" name="photo_file" accept="image/*" />
@@ -53,12 +58,6 @@
                                 </label>
                             </div>
 
-                            <script>
-                                $("#photo_file").on("change", function() {
-                                  var fileName = $(this).val().split("\\").pop();
-                                  $("#fileLabel").text(fileName || "{{ trans('Select image file') }}");
-                                });
-                            </script>
 
                             <textarea class="form-control mt-2" rows="4" name="introduction"
                                placeholder="{{ trans('Introduce yourself') }}...">{{ edited_user.introduction|default('') }}</textarea>
@@ -135,7 +134,7 @@
 
                         <div class="card-footer bg-light small text-end">
                             <div>{{ trans("Last login") }}: {{ (edited_user.last_login|localtime).strftime('%Y/%m/%d %H:%M') if edited_user.last_login else trans("Not logged in") }}</div>
-                            <div>{{ trans("Create time") }}: {{ edited_user.created_time }}</div>
+                            <div>{{ trans("Create time") }}: {{ (edited_user.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</div>
                             <div>{{ trans("Status") }}:
                                 {% if edited_user.is_active %}{{ trans("active") }}
                                 {% elif edited_user.is_staff %}{{ trans("staff") }}
@@ -181,6 +180,7 @@
                             <div class="mb-3">
                                 <h5>{{ trans("Year Grade") }}</h5>
                                 <input class="form-control" type="number" name="grade" value="{{ student.grade|default('') }}" placeholder="{{ trans('Enter your year grade') }}" min="1" max="200">
+                                <label>{{ '年級' if request.LANGUAGE_CODE.startswith('zh') else 'Year level' }}<select class="form-control" name="year_level"><option value="">—</option>{% for level in range(1, 5) %}<option value="{{ level }}" {% if student.year_level == level %}selected{% endif %}>{{ level }}</option>{% endfor %}</select></label>
                             </div>
                         </div>
                     </div>
@@ -234,7 +234,7 @@
         toggleStudentCard();
     
         // ==== 保證選單送值 ====
-        const form = document.querySelector('form');
+        const form = identitySelect.form;
         form.addEventListener('submit', (e) => {
             // 如果 identity 沒選，強制清空 value（後端可判斷 None）
             if (identitySelect.value === "") {

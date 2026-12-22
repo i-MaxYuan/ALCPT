@@ -461,3 +461,68 @@ class OnlineListAccessTests(TestCase):
             self.assertContains(response, 'header-online-item')
             self.assertContains(response, 'list-access')
             self.assertIn('no-store', response['Cache-Control'])
+
+
+@override_settings(RENDER_EPHEMERAL_MEDIA=False, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class FrontendProfileTests(TestCase):
+    def sign_in(self, user):
+        self.client.force_login(user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        user.browser = session.session_key
+        user.save(update_fields=['browser'])
+
+    def cover(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        data = BytesIO()
+        Image.new('RGB', (10, 5)).save(data, 'PNG')
+        return SimpleUploadedFile('cover.png', data.getvalue(), 'image/png')
+
+    def test_student_registration(self):
+        from alcpt.models import Department, Squadron
+        dept = Department.objects.create(name='資訊管理學系')
+        squad = Squadron.objects.create(name='學生一中隊')
+        path = reverse('register')
+        self.assertContains(self.client.get(path), dept.name)
+        data = dict(username='student22', email='student22@example.org', password='Test-123456',
+                    confirm='Test-123456', identity=2, department=dept.pk, squadron=squad.pk,
+                    class_year=116, year_level=5)
+        self.client.post(path, data)
+        self.assertFalse(User.objects.filter(reg_id='student22').exists())
+        self.client.post(path, dict(data, year_level=3))
+        student = User.objects.get(reg_id='student22').student
+        self.assertEqual((student.department, student.squadron, student.grade, student.year_level),
+                         (dept, squad, 116, 3))
+
+    def test_cover_and_permissions(self):
+        owner = User.objects.create_user(reg_id='owner22', mfa_enabled=True)
+        self.sign_in(owner)
+        path = reverse('profile_edit')
+        self.assertContains(self.client.get(path), 'name="cover_photo"')
+        data = dict(name='Owner', gender=3)
+        with self.settings(RENDER_EPHEMERAL_MEDIA=True):
+            self.client.post(path, dict(data, cover_photo=self.cover()))
+        owner.refresh_from_db()
+        self.assertFalse(owner.cover_photo)
+        self.client.post(path, dict(data, cover_photo=self.cover()))
+        owner.refresh_from_db()
+        self.assertTrue(owner.cover_photo.name.startswith('covers/'))
+        url = reverse('user_cover', args=[owner.pk])
+        self.assertContains(self.client.get(reverse('profile')), url)
+        self.assertEqual(self.client.get(url)['Content-Type'], 'image/png')
+        self.sign_in(User.objects.create_user(reg_id='other22', mfa_enabled=True))
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.sign_in(User.objects.create_user(reg_id='manager22', mfa_enabled=True, privilege=32))
+        self.assertEqual(self.client.get(url).status_code, 200)
+        admin = reverse('user_edit', args=[owner.reg_id])
+        self.assertContains(self.client.get(admin), 'name="cover_photo"')
+        previous = owner.cover_photo.name
+        self.client.post(admin, dict(data, identity=1, privileges=['Testee'], cover_photo=self.cover()))
+        owner.refresh_from_db()
+        self.assertNotEqual(owner.cover_photo.name, previous)

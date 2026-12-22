@@ -32,3 +32,37 @@
 .student-details-title { margin-top: 1.25rem !important; }
 .student-grid { padding-bottom: .25rem; }
 @media (max-width: 700px) { .profile-content { width: min(100% - 1.25rem, 560px); padding-top: .75rem; } .profile-heading { align-items: flex-start; flex-direction: column; gap: .2rem; } .profile-edit-button { position: static; float: right; margin: .7rem .7rem 0 0; } .profile-summary { clear: both; padding-top: 1rem; } .profile-meta, .profile-details { padding-left: 1.1rem; padding-right: 1.1rem; } .profile-meta { margin: 0 1.1rem; } .profile-grid { grid-template-columns: 1fr; gap: .65rem; } }
+
+/* Read-only profile layout. The editing form keeps its existing presentation. */
+.profile-view-card { margin-top: 3rem; border-radius: 2rem; background: #fff; }
+.profile-cover { height: clamp(150px, 18vw, 250px); border-radius: 2rem 2rem 0 0; background: radial-gradient(ellipse at 24% 112%, #69a634 0 35%, transparent 36%), radial-gradient(ellipse at 85% 130%, #528d31 0 42%, transparent 43%), linear-gradient(160deg, #88c2eb, #e3f2fb 58%, #9acced); }
+.profile-cover { position: relative; overflow: hidden; }
+.profile-cover-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-cover-image[hidden] { display: none; }
+.profile-cover-change { position: absolute; right: 1rem; bottom: 1rem; padding: .5rem .8rem; border-radius: .5rem; background: #ffffffed; color: #324b5e; cursor: pointer; }
+.profile-cover-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.profile-cover-change:focus-within { outline: 3px solid #1755ab; }
+.profile-view-body { display: grid; grid-template-columns: minmax(150px, 23%) minmax(0, 1fr); gap: 2rem; padding: 0 1.5rem 2rem; }
+.profile-view-card .profile-card { overflow: visible; border-radius: 0; background: #fff; }
+.profile-view-card .profile-summary { position: relative; padding: 0 0 1.25rem; border-bottom: 1px solid #aab9c3; }
+.profile-view-card .profile-avatar { position: relative; margin: -56px auto 1rem; }
+.profile-name-row { display: flex; justify-content: center; align-items: center; gap: .5rem; }
+.profile-info { position: relative; }
+.profile-info summary { cursor: pointer; list-style: none; color: #445968; }
+.profile-info summary::-webkit-details-marker { display: none; }
+.profile-view-card .profile-meta { position: absolute; z-index: 3; bottom: calc(100% + .6rem); left: 50%; width: max-content; max-width: min(18rem, 70vw); margin: 0; padding: .8rem; transform: translateX(-50%); border: 2px solid #344757; border-radius: .8rem; background: #fff; text-align: left; box-shadow: 0 .25rem .75rem #0002; }
+.profile-view-card .profile-details { position: relative; min-width: 0; padding: 1.25rem 0 0; border-radius: 0; }
+.profile-view-card .profile-details h2 { padding-right: 6rem; }
+.profile-view-card .profile-edit-button { top: 1rem; right: 0; float: none; margin: 0; }
+.profile-view-card .profile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.profile-view-card .student-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.profile-view-card .profile-permissions { grid-column: 1 / -1; }
+.profile-view-card .profile-grid dd { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    .profile-view-card { margin-top: 2rem; }
+    .profile-view-body { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 0 1rem 1.5rem; }
+    .profile-view-card .profile-summary { clear: none; padding-top: 0; }
+    .profile-view-card .profile-grid, .profile-view-card .student-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-view-card .profile-meta { left: 0; transform: none; }
+}
+@media (max-width: 380px) { .profile-view-card .profile-grid, .profile-view-card .student-grid { grid-template-columns: 1fr; } }

@@ -1,3 +1,4 @@
+from .profile_forms import ProfileEditForm, StudentRegistrationForm
 from django.views.decorators.cache import never_cache
 from django.http import JsonResponse
 from django.db import transaction
@@ -54,8 +55,12 @@ class Register(View):
 
     def get(self, request):
         # 傳入 Identity Enum 供前端自動生成下拉選單
-        return render(request, self.template_name, {"Identity": Identity})
+        return render(request, self.template_name, {
+            'Identity': Identity, 'departments': Department.objects.all(),
+            'squadrons': Squadron.objects.all(),
+        })
 
+    @transaction.atomic
     def post(self, request):
         reg_id = request.POST.get('username')
         email = request.POST.get('email')
@@ -81,7 +86,16 @@ class Register(View):
             return redirect('register')
 
         # ---------- 建立新帳號 ----------
-        identity_value = int(identity) if identity else Identity.Student.value[0]
+        if identity not in {str(role.value[0]) for role in Identity}:
+            messages.error(request, '請選擇身分。')
+            return redirect('register')
+        identity_value = int(identity)
+        if identity_value == Identity.Student.value[0]:
+            form = StudentRegistrationForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, '請選擇有效中隊、系別、年級並填寫年班。')
+                return redirect('register')
+            details = form.cleaned_data
 
         user = User.objects.create_user(
             reg_id=reg_id,
@@ -106,16 +120,10 @@ class Register(View):
 
         # ---------- 如果是學生，建立 Student ----------
         if identity_value == Identity.Student.value[0]:
-            import time
-            stu_id = f"S{user.id:04d}"
-            current_grade = time.localtime().tm_year - 1911
-
             Student.objects.create(
-                user=user,
-                stu_id=stu_id,
-                department=None,
-                squadron=None,
-                grade=current_grade
+                user=user, stu_id=f"S{user.id:04d}",
+                department=details['department'], squadron=details['squadron'],
+                grade=details['class_year'], year_level=details['year_level'],
             )
 
         # ---------- 建立在線狀態紀錄 ----------
@@ -493,41 +501,23 @@ class EditProfile(View,OnlineUserStat):
         user = request.user
 
         name = request.POST.get('name')
-        gender = int(request.POST.get('gender', user.gender))
+        gender = int(request.POST.get('gender') or user.gender or 3)
         introduction = request.POST.get('introduction')
-        photo = request.FILES.get('photo_file')
+        is_student = user.identity == Identity.Student.value[0]
+        profile_form = ProfileEditForm(request.POST, request.FILES, user=user, is_student=is_student)
+        if not profile_form.is_valid():
+            messages.error(request, ' '.join(error for errors in profile_form.errors.values() for error in errors))
+            return redirect('profile_edit')
+        photo = profile_form.cleaned_data['photo_file']
+        if profile_form.cleaned_data['cover_photo']:
+            user.cover_photo = profile_form.cleaned_data['cover_photo']
 
-        if photo and settings.RENDER_EPHEMERAL_MEDIA:
-            messages.error(request, '未啟用永久儲存，這次修改未儲存。請聯絡管理員設定 R2。')
-            return redirect('profile')
-
-        user = systemmanager.update_user(
-            user=user, name=name, gender=gender, introduction=introduction, photo=photo
-        )
-
-        # 處理學生資料
-        try:
-            student = getattr(user, 'student', None)
-            if not student:
-                student = Student(user=user)
-
-            # 統一處理 stu_id
-            posted_stu_id = request.POST.get("stu_id")
-            if not posted_stu_id:
-                posted_stu_id = f"STU{user.reg_id}"
-
-            # 檢查是否重複
-            if Student.objects.exclude(user=user).filter(stu_id=posted_stu_id).exists():
-                messages.error(request, f"Student ID '{posted_stu_id}' 已經存在，請使用其他值。")
-                return redirect('profile')
-
-            student.stu_id = posted_stu_id
-            student.grade = int(request.POST.get('grade', 0))
-            student.department = Department.objects.get(id=int(request.POST.get('department', 0)))
-            student.squadron = Squadron.objects.get(id=int(request.POST.get('squadron', 0)))
-            student.save()
-        except ObjectDoesNotExist:
-            pass
+        with transaction.atomic():
+            systemmanager.update_user(
+                user=user, name=name, gender=gender, introduction=introduction, photo=photo
+            )
+            if is_student and 'stu_id' in request.POST:
+                profile_form.save_student()
 
         messages.success(request, _('Saved profile successfully.'))
         return redirect('profile')
