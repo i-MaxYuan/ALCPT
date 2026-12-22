@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ 'en-US' if (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') else 'zh-Hant-TW' }}">
 
 <head>
     {% include 'head.html' %}

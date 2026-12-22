@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+<html lang="{{ 'en-US' if (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') else 'zh-Hant-TW' }}">
 <head>
     <title>{% block title %}ALCPT{% endblock %}</title>
     {% include 'layout/components/head.html' %}
@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ static('/css/responsive.css') }}?v=20261221-6">
     <link rel="stylesheet" href="{{ static('css/quick-chat.css') }}?v=1">
 </head>
+{% set nav_en = (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') %}
 <body class="app-page {% block body_class %}{% endblock %}">
     <div class="wrapper">
         {% include 'layout/components/side_bar.html' %}
@@ -19,8 +20,8 @@
             {% endif %}
             {% if user.is_authenticated and user.mfa_enabled and request.session.get_expiry_age() > 0 %}
             <aside id="idle-notice" hidden role="status" class="alert alert-warning mb-0">
-                <span>登入即將逾時。繼續使用不會延長考試時間。</span>
-                <button type="button" class="btn btn-sm btn-dark">繼續使用</button>
+                <span>{{ 'Your session is about to expire. Staying signed in will not extend the exam time.' if nav_en else '登入即將逾時。繼續使用不會延長考試時間。' }}</span>
+                <button type="button" class="btn btn-sm btn-dark">{{ 'Stay signed in' if nav_en else '繼續使用' }}</button>
             </aside>
             <script>
             (() => {
@@ -49,7 +50,7 @@
                         schedule();
                         channel?.postMessage('renewed');
                     } catch {
-                        notice.querySelector('span').textContent = '未能確認登入狀態，請檢查網路後重試。';
+                        notice.querySelector('span').textContent = '{{ 'Unable to verify your session. Check your connection and try again.' if nav_en else '未能確認登入狀態，請檢查網路後重試。' }}';
                     }
                 };
                 if (channel) {

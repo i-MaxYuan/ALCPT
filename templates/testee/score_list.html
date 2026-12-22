@@ -55,7 +55,7 @@
                                             {% else %}
                                             <td class="text-center" data-title="Type" style="color: #00A600">{{ answersheet.score }}</td>
                                             {% endif %}
-                                            <td class=" text-center" data-title="Finish Time">{{ answersheet.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                                            <td class=" text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                                         </tr>
                                         {% else %}
                                         <tr>
@@ -108,7 +108,7 @@
                                             {% else %}
                                             <td class="text-center" data-title="Type">{{ answersheet.score }}</td>
                                             {% endif %}
-                                            <td class="text-center" data-title="Finish Time">{{ answersheet.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                                            <td class="text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                                         </tr>
                                         {% else %}
                                         <tr style="cursor: pointer" onclick="window.location.href='{{ url('testee_practice_create', args=['reading']) }}'">
@@ -157,7 +157,7 @@
                                             {% else %}
                                             <td class="text-center" data-title="Type">{{ answersheet.score }}</td>
                                             {% endif %}
-                                            <td class="text-center" data-title="Finish Time">{{ answersheet.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                                            <td class="text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                                         </tr>
                                         {% else %}
                                         <tr style="cursor: pointer" onclick="window.location.href='{{ url('testee_practice_create', args=['listening']) }}'">

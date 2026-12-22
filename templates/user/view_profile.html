@@ -125,7 +125,7 @@
 
                     <div class="card-footer bg-light small text-end">
                         <div>{{ trans("Last login") }}: {{ (profile_user.last_login|localtime).strftime('%Y/%m/%d %H:%M') if profile_user.last_login else trans("Not logged in") }}</div>
-                        <div>{{ trans("Create time") }}: {{ profile_user.created_time }}</div>
+                        <div>{{ trans("Create time") }}: {{ (profile_user.created_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if profile_user.created_time else '—' }}</div>
                         <div>{{ trans("Status") }}:
                             {% if profile_user.is_active %}{{ trans("active") }}
                             {% elif profile_user.is_staff %}{{ trans("staff") }}

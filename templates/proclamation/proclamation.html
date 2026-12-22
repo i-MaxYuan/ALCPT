@@ -55,7 +55,7 @@
                         </span>
                         <span class="home-news-content">
                             <strong>{{ pro.title }}</strong>
-                            <time datetime="{{ pro.created_time.isoformat() }}"><i class="far fa-clock" aria-hidden="true"></i>{{ pro.created_time.strftime('%Y/%m/%d %H:%M') }}</time>
+                            <time datetime="{{ pro.created_time.isoformat() }}"><i class="far fa-clock" aria-hidden="true"></i>{{ (pro.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time>
                         </span>
                         <span class="home-news-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
                     </button>
@@ -100,7 +100,7 @@
                 </div>
                 <div class="modal-body" style="white-space:pre-wrap">{{ pro.text }}</div>
                 <div class="modal-footer">
-                    <small class="text-muted">{{ pro.created_time.strftime('%Y/%m/%d %H:%M') }}</small>
+                    <small class="text-muted">{{ (pro.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</small>
                     <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("Close") }}</button>
                 </div>
             </div>

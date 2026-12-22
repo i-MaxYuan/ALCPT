@@ -55,14 +55,14 @@
                                 <cite title="Source Title">
                                     {% if request.user|has_perm('SystemManager') %}
                                     <a href="{{ url('view_profile', args=[replying_report.created_by]) }}">{{ replying_report.created_by }}</a>
-                                    in {{ replying_report.created_time }}<br />
-                                    {% else %} {{ replying_report.created_by }} in {{ replying_report.created_time }}<br />
+                                    in {{ (replying_report.created_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if replying_report.created_time else '—' }}<br />
+                                    {% else %} {{ replying_report.created_by }} in {{ (replying_report.created_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if replying_report.created_time else '—' }}<br />
                                     {% endif %}
                                 </cite>
                                 {% if replying_report.state == 2 %}
                                 <label class="btn btn-danger float-right">{{trans("Processing")}}</label>
                                 {% elif replying_report.state == 3 %}
-                                <cite title="Source Title">Resolved by {{ replying_report.resolved_by }} in {{ replying_report.resolved_time }}</cite>
+                                <cite title="Source Title">Resolved by {{ replying_report.resolved_by }} in {{ (replying_report.resolved_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if replying_report.resolved_time else '—' }}</cite>
                                 <label class="btn btn-success float-right">{{trans("Solved")}}</label>
                                 {% endif %}
                             </footer>
@@ -80,14 +80,14 @@
                                 <div class="message-box">
                                     {{ reply.created_by }}：<br />{{ reply.content }}
                                     <footer class="blockquote-footer">
-                                        <cite title="Source Title">{{ reply.created_time.strftime('%H:%M, %Y/%m/%d') }}</cite>
+                                        <cite title="Source Title">{{ (reply.created_time|localtime).strftime('%H:%M, %Y/%m/%d') }}</cite>
                                     </footer>
                                 </div>
                                 {% else %}
                                 <div class="message-box text-right">
                                     ：{{ reply.created_by }}<br />{{ reply.content }}
                                     <footer class="blockquote-footer">
-                                        <cite title="Source Title">{{ reply.created_time.strftime('%H:%M, %Y/%m/%d') }}</cite>
+                                        <cite title="Source Title">{{ (reply.created_time|localtime).strftime('%H:%M, %Y/%m/%d') }}</cite>
                                     </footer>
                                 </div>
                                 {% endif %}

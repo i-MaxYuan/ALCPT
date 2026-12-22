@@ -373,13 +373,49 @@ class UserListTests(TestCase):
 
 
 class HeaderLanguageTests(TestCase):
+    def test_taipei_time_and_traditional_chinese(self):
+        from datetime import datetime, timezone
+        from django.template import engines
+
+        stamp = datetime(2026, 12, 31, 16, 5, tzinfo=timezone.utc)
+        template = engines['jinja2'].from_string("{{ (stamp|localtime).strftime('%Y/%m/%d %H:%M') }}")
+        self.assertEqual(template.render({'stamp': stamp}), '2027/01/01 00:05')
+        self.assertContains(self.client.get('/zh/about'), 'lang="zh-Hant-TW"')
+
+    def test_about_sidebar_tracks_language_for_guests_and_all_roles(self):
+        import re
+
+        def sidebar(code):
+            response = self.client.get(f'/{code}/about')
+            self.assertEqual(response.status_code, 200)
+            return response.content.decode().split('<nav id="sidebar"', 1)[1].split('</nav>', 1)[0]
+
+        self.assertIn('Download PDF', sidebar('en-us'))
+        self.assertIn('離線下載', sidebar('zh'))
+        user = User.objects.create_user(reg_id='menu-language', privilege=63, mfa_enabled=True)
+        self.client.force_login(user)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+        for code in ('en-us', 'zh', 'en-us'):
+            menu = sidebar(code)
+            if code == 'zh':
+                for label in ('好友聊天', '我的班級', '題庫管理員', '題庫操作員', '成績檢閱'):
+                    self.assertIn(label, menu)
+            else:
+                self.assertNotRegex(menu, re.compile('[一-龥]'))
+                for label in ('Friend Chat', 'My Classes', 'Question Bank Manager',
+                              'Question Bank Operator', 'View Scores', 'Manage Announcements'):
+                    self.assertIn(label, menu)
+
+
     def test_label_tracks_page_language(self):
         user = User.objects.create_user(reg_id='language', mfa_enabled=True)
         self.client.force_login(user)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
         session.save()
-        for code, label in [('zh', '中文'), ('en-us', 'English'), ('zh', '中文')]:
+        for code, label in [('zh', '繁體中文'), ('en-us', 'English'), ('zh', '繁體中文')]:
             response = self.client.get(f'/{code}/community/')
             self.assertContains(response, f'fa-globe" aria-hidden="true"></i><span>{label}</span>')
 

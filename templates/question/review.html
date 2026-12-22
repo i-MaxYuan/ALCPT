@@ -44,7 +44,7 @@
                         <td colspan="2"></td>
                         <td data-label="{{ trans('Answers') }}" class="review-detail-content"><ol type="A">{% for option in question.choice_set.all() %}<li{% if option.is_answer %} class="correct-answer"{% endif %}>{{ option }}</li>{% endfor %}</ol></td>
                         <td colspan="2" data-label="{{ trans('Reason') }}" class="review-detail-reason">{% if question.faulted_reason %}{{ question.faulted_reason }}{% endif %}</td>
-                        <td data-label="{{ trans('Details') }}" class="review-meta"><ul><li>{{ trans("Last Update") }}: {{ question.update_time.strftime('%H:%M, %Y/%m/%d') }}</li><li>{{ trans("Issued") }}: {{ question.issued_freq }}</li><li>{{ trans("Difficulty") }}: {{ question.difficulty }}</li><li>{{ trans("correct frequency") }}: {{ question.correct_freq }}%</li><li>{{ trans("Creator") }}: {{ question.created_by.name }}</li></ul></td>
+                        <td data-label="{{ trans('Details') }}" class="review-meta"><ul><li>{{ trans("Last Update") }}: {{ (question.update_time|localtime).strftime('%H:%M, %Y/%m/%d') }}</li><li>{{ trans("Issued") }}: {{ question.issued_freq }}</li><li>{{ trans("Difficulty") }}: {{ question.difficulty }}</li><li>{{ trans("correct frequency") }}: {{ question.correct_freq }}%</li><li>{{ trans("Creator") }}: {{ question.created_by.name }}</li></ul></td>
                     </tr>
                 {% else %}<tr><td class="exam-empty" colspan="6">{{ trans("No Data") }}</td></tr>{% endfor %}
                 </tbody>

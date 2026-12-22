@@ -35,8 +35,8 @@
                     <tr class="exam-row group-row" data-url="{{ url('testee_group_member_list', args=[group.id]) }}" tabindex="0">
                         <td class="group-name" data-label="{{ trans('Name') }}">{{ group.name }}</td>
                         <td data-label="{{ trans('Members') }}">{{ group.member.count() }}</td>
-                        <td data-label="{{ trans('Created Time') }}">{{ group.created_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                        <td data-label="{{ trans('Last Update') }}">{{ group.update_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                        <td data-label="{{ trans('Created Time') }}">{{ (group.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
+                        <td data-label="{{ trans('Last Update') }}">{{ (group.update_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                         <td data-label="{{ trans('Creator') }}">{{ group.created_by.name }}</td>
                         <td data-label="{{ trans('Actions') }}" class="exam-actions">
                             <a href="{{ url('testee_group_edit', args=[group.id]) }}" class="exam-edit-button" onclick="event.stopPropagation();" aria-label="{{ trans('Edit') }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></a>

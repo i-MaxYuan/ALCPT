@@ -216,11 +216,11 @@ USE_I18N = True
 
 USE_L10N = True
 
-#USE_TZ = True
+USE_TZ = True
 
 LANGUAGES = {
     ('en-us', 'English'),
-    ('zh', '中文繁體'),
+    ('zh', '繁體中文'),
 }
 LANGUAGE_CODE = 'zh'  # 'en-us'
 LOCALE_PATHS = [

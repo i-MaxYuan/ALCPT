@@ -279,7 +279,7 @@ class ScoreList(View,OnlineUserStat):
         layouts = go.Layout(title={'text':tests_score[1]+'成績分布圖(僅顯示近8次成績)'}, yaxis={'title':'分數','range':[0,101]},
                             xaxis_title='結束時間', font=dict(size=10,color='Black')) 
     
-        x_finish_time = list(x[0].strftime('%Y%m%d%R') for x in answer_sheets.values_list('finish_time'))[-8:]
+        x_finish_time = list(timezone.localtime(x[0]).strftime('%Y%m%d%R') for x in answer_sheets.values_list('finish_time'))[-8:]
         traces = go.Scatter(x=x_finish_time, 
                             y=list(i[0] for i in answer_sheets.values_list('score'))[-8:],
                             mode='lines+markers+text',
@@ -818,7 +818,7 @@ def forum_question_add(request, question_id, answersheet_id):
             f_question = Question.objects.all().get(id = question_id),
             f_content = request.POST['forum_comment'],
             f_creator = request.user,
-            data_time = timezone.now().strftime("%Y-%m-%d %H:%M:%S"))
+            data_time = timezone.now())
         if forum_comment.f_question.in_forum == 0:
             Question.objects.all().filter(id=question_id).update(in_forum=1)
         messages.success(request, ('Successfully add the question to the forum.'))
@@ -835,7 +835,7 @@ def forum_comment_add(request, question_id):
             # f_content = tinymce.get("mytextarea").getContent()
             f_content = request.POST['forum_comment'],
             f_creator = request.user,
-            data_time = timezone.now().strftime("%Y-%m-%d %H:%M:%S"))
+            data_time = timezone.now())
         messages.success(request, ('Successfully add the comment to the question.'))
     else:
         messages.warning(request, ('Failure! This space cannot be left blank!'))

@@ -51,7 +51,7 @@
                             <td data-label="{{ trans('Content') }}">{{ report.supplement_note|safe|summary(44) }}</td>
                             <td data-label="{{ trans('State') }}">{{ report.state|readable_report_state }}</td>
                             <td class="text-right" data-label="{{ trans('Time') }}">
-                                {{ report.created_time.strftime('%H:%M, %m/%d/%Y') }}
+                                {{ (report.created_time|localtime).strftime('%H:%M, %m/%d/%Y') }}
                             </td>
                         </tr>
                         {% endfor %} {% else %}

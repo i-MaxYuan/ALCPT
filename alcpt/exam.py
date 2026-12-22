@@ -170,9 +170,10 @@ class ExamEditView(View, OnlineUserStat):
             testpapers = TestPaper.objects.filter(is_testpaper=True, valid=True)
             groups = Group.objects.all()
             
-            original_date = exam.start_time.strftime('%Y-%m-%d')
-            original_hour = exam.start_time.strftime('%H')
-            original_minute = exam.start_time.strftime('%M')
+            local_start = timezone.localtime(exam.start_time)
+            original_date = local_start.strftime('%Y-%m-%d')
+            original_hour = local_start.strftime('%H')
+            original_minute = local_start.strftime('%M')
             
             dateList = []
             now_date = timezone.localdate().strftime('%Y-%m-%d')

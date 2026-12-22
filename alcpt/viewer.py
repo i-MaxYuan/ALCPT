@@ -1,7 +1,7 @@
 import re
 
 from string import punctuation
-from datetime import datetime
+from django.utils import timezone
 
 from django.utils.translation import gettext as _ #translation
 from django.shortcuts import render, redirect
@@ -153,8 +153,8 @@ def export_exam_list(request):
             e.name,
             e.average_score,
             e.testeeList.count(),
-            e.start_time.strftime('%Y/%m/%d %H:%M'),
-            e.finish_time.strftime('%Y/%m/%d %H:%M')
+            timezone.localtime(e.start_time).strftime('%Y/%m/%d %H:%M'),
+            timezone.localtime(e.finish_time).strftime('%Y/%m/%d %H:%M')
         ])
 
     return response

@@ -20,17 +20,17 @@
                         </p>
 
                         <h5 class="subtitle mb-2 text-muted">{{trans("Start Time")}}</h5>
-                        <p class="card-text">{{ exam.start_time }}</p>
+                        <p class="card-text">{{ (exam.start_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if exam.start_time else '—' }}</p>
 
                         <h5 class="subtitle mb-2 text-muted">{{trans("Duration")}}({{trans("min")}})</h5>
                         <p class="card-text">{{ exam.duration }} {{trans("min")}}</p>
 
                         <h5 class="subtitle mb-2 text-muted">{{trans("Finish Time")}}</h5>
-                        <p class="card-text">{{ exam.finish_time }}</p>
+                        <p class="card-text">{{ (exam.finish_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if exam.finish_time else '—' }}</p>
 
                         <h5 class="subtitle mb-2 text-muted">{{trans("Created")}}</h5>
                         <p class="card-text">
-                            {{ exam.created_time }} —— by {{ exam.created_by.name }}
+                            {{ (exam.created_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if exam.created_time else '—' }} —— by {{ exam.created_by.name }}
                         </p>
 
                         <h5 class="subtitle mb-2 text-muted">{{trans("Testee List")}}</h5>

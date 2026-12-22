@@ -36,7 +36,7 @@
 
                     <div class="card-footer text-muted">
                         <h5 class="subtitle mb-2 text-muted">{{trans("Last Login")}}</h5>
-                        <p>{{ viewed_testee.last_login.strftime('%Y/%m/%d %H:%M') }}</p>
+                        <p>{{ (viewed_testee.last_login|localtime).strftime('%Y/%m/%d %H:%M') }}</p>
                     </div>
                 </div>
             </div>
@@ -57,7 +57,7 @@
                                 <tr>
                                     <td class="text-center">{{ answer_sheet.exam }}</td>
                                     <td class="text-center">
-                                        {{ answer_sheet.finish_time.strftime('%Y/%m/%d %H:%M') }}
+                                        {{ (answer_sheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}
                                     </td>
                                     {% if answer_sheet.score == None %}
                                     <td class="text-center" style="color: red">未進行測驗</td>

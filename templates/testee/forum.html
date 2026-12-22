@@ -125,7 +125,7 @@
                                         {% if forum_comment.f_question.id == forum_question.id %}
                                             <tr>
                                                 <td>{{forum_comment.f_creator.name}}</td>
-                                                <td>{{forum_comment.data_time}}</td>
+                                                <td>{{ (forum_comment.data_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if forum_comment.data_time else '—' }}</td>
                                                 <td>{{forum_comment.f_content}}</td>
                                                 <td>
                                                     {% if forum_comment.f_creator.id == request.user.id %}

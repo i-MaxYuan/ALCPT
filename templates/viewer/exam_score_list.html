@@ -69,8 +69,8 @@
                             <td class="text-center" data-label="{{ trans('Name') }}">{{ exam.name }}</td>
                             <td class="text-center" data-label="{{ trans('Average') }}">{{ exam.average_score }}</td>
                             <td class="text-center" data-label="{{ trans('Testee') }}">{{ exam.testeeList.count() }}</td>
-                            <td class="text-center" data-label="{{ trans('Start Time') }}">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') }}</td>
-                            <td class="text-center" data-label="{{ trans('Finish Time') }}">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                            <td class="text-center" data-label="{{ trans('Start Time') }}">{{ (exam.start_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
+                            <td class="text-center" data-label="{{ trans('Finish Time') }}">{{ (exam.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                             <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }}</td>
                             <td class="text-center" data-label="{{ trans('Status') }}">
                                 {% if exam.testee_not_tested == 0 %}

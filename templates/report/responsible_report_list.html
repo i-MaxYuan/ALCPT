@@ -38,7 +38,7 @@
                         <td data-label="{{ trans('Category') }}">{{ report.category }}</td>
                         <td data-label="{{ trans('Content') }}">{{ report.supplement_note|safe|summary(51) }}</td>
                         <td data-label="{{ trans('State') }}">{{ report.state|readable_report_state }}</td>
-                        <td data-label="{{ trans('Time') }}">{{ report.created_time.strftime('%Y/%m/%d  %H:%M') }}</td>
+                        <td data-label="{{ trans('Time') }}">{{ (report.created_time|localtime).strftime('%Y/%m/%d  %H:%M') }}</td>
                     </tr>
                     {% else %}
                     <tr><td class="responsible-report-empty" colspan="4">{{ trans("No Data") }}</td></tr>

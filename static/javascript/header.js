@@ -9,7 +9,7 @@ function set_action(action) {
 }
 
 function say_hello() {
-	now = new Date(), hour = now.getHours()
+	const hour = Number(new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Taipei', hour: '2-digit', hourCycle: 'h23'}).format(new Date()));
 	if (hour < 6) {
 		document.write("凌晨好！")
 	} else if (hour < 9) {

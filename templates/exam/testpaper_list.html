@@ -52,7 +52,7 @@
                         <td data-label="{{ trans('Used') }}">
                             {% if testpaper.is_used %}<span class="testpaper-status is-used">{{ trans("Used") }}</span>{% else %}<span class="testpaper-status is-unused">{{ trans("Unused") }}</span>{% endif %}
                         </td>
-                        <td class="exam-start testpaper-update" data-label="{{ trans('Last Update') }}">{{ testpaper.update_time.strftime('%Y/%m/%d %H:%M') }}</td>
+                        <td class="exam-start testpaper-update" data-label="{{ trans('Last Update') }}">{{ (testpaper.update_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                         <td data-label="{{ trans('Creator') }}">{{ testpaper.created_by.name }}</td>
                         <td data-label="{{ trans('Edit') }}" class="exam-actions">
                             {% if testpaper.is_testpaper %}

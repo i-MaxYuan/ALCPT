@@ -48,8 +48,8 @@
                     {% for exam in examList %}
                     <tr class="exam-row" data-url="{{ url('exam_content', args=[exam.id]) }}" tabindex="0">
                         <td class="exam-name" data-label="{{ trans('Exam Name') }}">{{ exam.name }}</td>
-                        <td class="exam-start" data-label="{{ trans('Start Time') }}">{{ exam.start_time.strftime('%Y/%m/%d %H:%M') if exam.start_time else '—' }}</td>
-                        <td data-label="{{ trans('Finish Time') }}">{{ exam.finish_time.strftime('%Y/%m/%d %H:%M') if exam.finish_time else '—' }}</td>
+                        <td class="exam-start" data-label="{{ trans('Start Time') }}">{{ (exam.start_time|localtime).strftime('%Y/%m/%d %H:%M') if exam.start_time else '—' }}</td>
+                        <td data-label="{{ trans('Finish Time') }}">{{ (exam.finish_time|localtime).strftime('%Y/%m/%d %H:%M') if exam.finish_time else '—' }}</td>
                         <td class="exam-duration" data-label="{{ trans('Duration') }}">{{ exam.duration }}</td>
                         <td data-label="{{ trans('Creator') }}">{{ exam.created_by.name }}</td>
                         <td data-label="{{ trans('Edit') }}" class="exam-actions">

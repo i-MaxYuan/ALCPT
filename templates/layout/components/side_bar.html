@@ -1,3 +1,4 @@
+{% set nav_en = (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') %}
 <nav id="sidebar" aria-label="{{ trans('Main navigation') }}">
     <div class="sidebar-header">
         <button type="button" id="dismiss" class="icon-button sidebar-dismiss" aria-label="{{ trans('Close sidebar') }}">
@@ -11,10 +12,10 @@
     {% if user.is_authenticated %}
     <div class="sidebar-menu">
         <div class="sidebar-section">
-            <a class="sidebar-section-toggle" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i><span>好友聊天</span><strong id="chat-count" hidden style="background:#b42335;color:white;padding:2px 9px;border-radius:20px"></strong></a>
+            <a class="sidebar-section-toggle" href="{{ url('community') }}"><i class="fas fa-users" aria-hidden="true"></i><span>{{ 'Friend Chat' if nav_en else '好友聊天' }}</span><strong id="chat-count" hidden style="background:#b42335;color:white;padding:2px 9px;border-radius:20px"></strong></a>
         </div>
         <div class="sidebar-section">
-            <a class="sidebar-section-toggle" href="{{ url('classrooms') }}"><i class="fas fa-graduation-cap" aria-hidden="true"></i><span>我的班級</span></a>
+            <a class="sidebar-section-toggle" href="{{ url('classrooms') }}"><i class="fas fa-graduation-cap" aria-hidden="true"></i><span>{{ 'My Classes' if nav_en else '我的班級' }}</span></a>
         </div>
         {% if request.user|has_perm('Testee') %}
         <div class="sidebar-section">
@@ -22,14 +23,14 @@
                 <i class="fas fa-user-graduate" aria-hidden="true"></i><span>{{ trans("Testee") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
             </a>
             <div class="collapse" id="sidebarTestee">
-                <a href="{{ url('testee_exam_list', args=[1]) }}"><i class="fas fa-clipboard-list" aria-hidden="true"></i>參加考試</a>
+                <a href="{{ url('testee_exam_list', args=[1]) }}"><i class="fas fa-clipboard-list" aria-hidden="true"></i>{{ 'Take an Exam' if nav_en else '參加考試' }}</a>
                 <a href="{{ url('testee_achievement_list') }}"><i class="fas fa-medal" aria-hidden="true"></i>{{ trans("Achievement") }}</a>
                 <a href="{{ url('favorite_question_list') }}"><i class="fas fa-heart" aria-hidden="true"></i>{{ trans("Favorite Question") }}</a>
                 <a href="{{ url('forum') }}"><i class="fas fa-comments" aria-hidden="true"></i>{{ trans("Forum") }}</a>
                 <a href="{{ url('word_library') }}"><i class="fas fa-file-word" aria-hidden="true"></i>{{ trans("Word Library") }}</a>
                 <a href="{{ url('testee_exam_list', args=[3]) }}"><i class="fas fa-list" aria-hidden="true"></i>{{ trans("Test Record") }}</a>
                 <a href="{{ url('testee_score_list', args=[1]) }}"><i class="fas fa-tasks" aria-hidden="true"></i>{{ trans("Score Record") }}</a>
-                <a class="sidebar-subsection-label" href="#sidebarPractice" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarPractice"><i class="fas fa-dumbbell" aria-hidden="true"></i><span>練習</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
+                <a class="sidebar-subsection-label" href="#sidebarPractice" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarPractice"><i class="fas fa-dumbbell" aria-hidden="true"></i><span>{{ 'Practice' if nav_en else '練習' }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
                 <div class="collapse sidebar-submenu" id="sidebarPractice">
                     <a href="{{ url('testee_practice_create', args=['listening']) }}"><i class="fas fa-headphones-alt" aria-hidden="true"></i>{{ trans("Listening Practice") }}</a>
                     <a href="{{ url('testee_practice_create', args=['reading']) }}"><i class="fas fa-book" aria-hidden="true"></i>{{ trans("Reading Practice") }}</a>
@@ -43,9 +44,9 @@
                 <i class="fas fa-cogs" aria-hidden="true"></i><span>{{ trans("System Manager") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
             </a>
             <div class="collapse" id="sidebarSystemManager">
-                <a href="{{ url('word_library') }}"><i class="fas fa-book" aria-hidden="true"></i>管理共用單字庫</a>
-                <a href="{{ url('compose_mail') }}"><i class="fas fa-envelope" aria-hidden="true"></i>統一寄送 Email</a>
-                <a href="{{ url('proclamation_manage') }}"><i class="fas fa-bullhorn" aria-hidden="true"></i>公告管理</a>
+                <a href="{{ url('word_library') }}"><i class="fas fa-book" aria-hidden="true"></i>{{ 'Manage Shared Vocabulary' if nav_en else '管理共用單字庫' }}</a>
+                <a href="{{ url('compose_mail') }}"><i class="fas fa-envelope" aria-hidden="true"></i>{{ 'Send Group Email' if nav_en else '統一寄送 Email' }}</a>
+                <a href="{{ url('proclamation_manage') }}"><i class="fas fa-bullhorn" aria-hidden="true"></i>{{ 'Manage Announcements' if nav_en else '公告管理' }}</a>
                 <a href="{{ url('user_list') }}"><i class="fas fa-users" aria-hidden="true"></i>{{ trans("User List") }}</a>
                 <a href="{{ url('unit_list') }}"><i class="fas fa-school" aria-hidden="true"></i>{{ trans("Unit List") }}</a>
                 <a href="{{ url('report_category_list') }}"><i class="fas fa-question" aria-hidden="true"></i>{{ trans("ReportCategory List") }}</a>
@@ -70,7 +71,7 @@
         {% if request.user|has_perm('TBManager') %}
         <div class="sidebar-section">
             <a class="sidebar-section-toggle collapsed" href="#sidebarTBManager" data-toggle="collapse" data-parent="#sidebar .sidebar-menu" aria-expanded="false" aria-controls="sidebarTBManager">
-                <i class="fas fa-book-open" aria-hidden="true"></i><span>題庫管理員</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+                <i class="fas fa-book-open" aria-hidden="true"></i><span>{{ 'Question Bank Manager' if nav_en else '題庫管理員' }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
             </a>
             <div class="collapse" id="sidebarTBManager">
                 <a href="{{ url('tbmanager_question_list') }}"><i class="fas fa-list" aria-hidden="true"></i>{{ trans("Question List") }}</a>
@@ -82,7 +83,7 @@
         {% if request.user|has_perm('TBOperator') %}
         <div class="sidebar-section">
             <a class="sidebar-section-toggle collapsed" href="#sidebarTBOperator" data-toggle="collapse" data-parent="#sidebar .sidebar-menu" aria-expanded="false" aria-controls="sidebarTBOperator">
-                <i class="fas fa-pen-to-square" aria-hidden="true"></i><span>題庫操作員</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+                <i class="fas fa-pen-to-square" aria-hidden="true"></i><span>{{ 'Question Bank Operator' if nav_en else '題庫操作員' }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
             </a>
             <div class="collapse" id="sidebarTBOperator">
                 <a href="{{ url('tboperator_question_list') }}"><i class="fas fa-list-ol" aria-hidden="true"></i>{{ trans("Question List") }}</a>
@@ -95,7 +96,7 @@
         {% if request.user|has_perm('Viewer') %}
         <div class="sidebar-section">
             <a class="sidebar-section-toggle collapsed" href="#sidebarViewer" data-toggle="collapse" data-parent="#sidebar .sidebar-menu" aria-expanded="false" aria-controls="sidebarViewer">
-                <i class="fas fa-chart-bar" aria-hidden="true"></i><span>成績檢閱</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
+                <i class="fas fa-chart-bar" aria-hidden="true"></i><span>{{ 'View Scores' if nav_en else '成績檢閱' }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i>
             </a>
             <div class="collapse" id="sidebarViewer">
                 <a href="{{ url('exam_score_list') }}"><i class="fas fa-tasks" aria-hidden="true"></i>{{ trans("View Testee Score") }}</a>
@@ -112,8 +113,8 @@
                 <a href="{{ url('project_history') }}"><i class="fas fa-timeline" aria-hidden="true"></i>{{ trans("Project History") }}</a>
                 <a class="sidebar-subsection-label" href="#sidebarManual" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarManual"><i class="fas fa-book-open" aria-hidden="true"></i><span>{{ trans("Operation Manual") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
                 <div class="collapse sidebar-submenu" id="sidebarManual">
-                    <a href="{{ url('OM_System') }}"><i class="fas fa-globe" aria-hidden="true"></i>線上</a>
-                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>離線下載</a>
+                    <a href="{{ url('OM_System') }}"><i class="fas fa-globe" aria-hidden="true"></i>{{ 'View Online' if nav_en else '線上' }}</a>
+                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ 'Download PDF' if nav_en else '離線下載' }}</a>
                 </div>
                 <a href="{{ url('report_list') }}"><i class="fas fa-exclamation-circle" aria-hidden="true"></i>{{ trans("Report") }}</a>
             </div>
@@ -131,8 +132,8 @@
                 <a href="{{ url('project_history') }}"><i class="fas fa-timeline" aria-hidden="true"></i>{{ trans("Project History") }}</a>
                 <a class="sidebar-subsection-label" href="#sidebarManualGuest" data-toggle="collapse" aria-expanded="false" aria-controls="sidebarManualGuest"><i class="fas fa-book-open" aria-hidden="true"></i><span>{{ trans("Operation Manual") }}</span><i class="fas fa-chevron-down sidebar-chevron" aria-hidden="true"></i></a>
                 <div class="collapse sidebar-submenu" id="sidebarManualGuest">
-                    <a href="{{ url('OM_System') }}"><i class="fas fa-globe" aria-hidden="true"></i>線上</a>
-                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>離線下載</a>
+                    <a href="{{ url('OM_System') }}"><i class="fas fa-globe" aria-hidden="true"></i>{{ 'View Online' if nav_en else '線上' }}</a>
+                    <a href="{{ url('Download_OM_pdf') }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ 'Download PDF' if nav_en else '離線下載' }}</a>
                 </div>
                 <a href="{{ url('report_list') }}"><i class="fas fa-exclamation-circle" aria-hidden="true"></i>{{ trans("Report") }}</a>
             </div>

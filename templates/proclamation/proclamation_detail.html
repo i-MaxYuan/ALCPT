@@ -22,7 +22,7 @@
 
                         <footer class="blockquote-footer">
                             {{ proclamation.created_by }} {{ trans("in") }}
-                            <cite title="Source Title">{{ proclamation.created_time }}</cite>
+                            <cite title="Source Title">{{ (proclamation.created_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if proclamation.created_time else '—' }}</cite>
                         </footer>
                         {% if proclamation.exam_id != 0 %}
                         <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[proclamation.exam_id]) }}" class="btn btn-outline-warning" onclick="event.stopPropagation();">

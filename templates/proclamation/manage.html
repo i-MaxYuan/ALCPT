@@ -47,7 +47,7 @@
 <tr>
   <td data-label="主題"><strong class="announcement-title">{% if schema == 'ready' and item.is_pinned %}<span class="announcement-important"><i class="fas fa-thumbtack" aria-hidden="true"></i>重要</span>{% endif %}{{ item.title }}</strong></td>
   <td data-label="內容">{{ item.text|truncate(180) }}</td>
-  <td data-label="發布時間"><time datetime="{{ item.created_time.isoformat() }}">{{ item.created_time.strftime('%Y/%m/%d %H:%M') }}</time></td>
+  <td data-label="發布時間"><time datetime="{{ item.created_time.isoformat() }}">{{ (item.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time></td>
   <td data-label="操作" class="announcement-actions">
     {% if schema == 'legacy' %}僅供檢視{% elif item.mail_status != 'sending' %}
     <a class="announcement-edit-action" href="{{ url('proclamation_edit',args=[item.pk]) }}" aria-label="編輯公告"><i class="fas fa-pen" aria-hidden="true"></i><span>編輯</span></a>

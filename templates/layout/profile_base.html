@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default('zh-Hant') }}">
+<html lang="{{ 'en-US' if (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') else 'zh-Hant-TW' }}">
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}ALCPT{% endblock %}</title>

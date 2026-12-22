@@ -78,7 +78,7 @@
     text.textContent = m.body;
     const time = document.createElement('small');
     time.className = 'd-block text-muted mb-2';
-    time.textContent = new Date(m.time).toLocaleString(english ? 'en-US' : 'zh-TW', {dateStyle:'short', timeStyle:'short'});
+    time.textContent = new Date(m.time).toLocaleString(english ? 'en-US' : 'zh-TW', {timeZone:'Asia/Taipei', dateStyle:'short', timeStyle:'short'});
     row.append(text, time);
     return row;
   }

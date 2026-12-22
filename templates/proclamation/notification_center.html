@@ -54,7 +54,7 @@
                         </td>
                         <td data-label="{{ trans('Content') }}">{{ notification.text|truncate(120, True) }}</td>
                         <td data-label="{{ trans('Published') }}">
-                            <time datetime="{{ notification.created_time.isoformat() }}">{{ notification.created_time.strftime('%Y/%m/%d %H:%M') }}</time>
+                            <time datetime="{{ notification.created_time.isoformat() }}">{{ (notification.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time>
                         </td>
                     </tr>
                     {% else %}
