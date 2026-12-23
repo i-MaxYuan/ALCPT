@@ -1,4 +1,5 @@
-{% extends "layout/new_base.html" %}
+{% extends "registration/verify_required.html" if not (request.user.email_is_verified and current_email and current_email.strip()) else "layout/new_base.html" %}
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
 {% block title %}ALCPT - {{ trans("Email Setting") }}{% endblock %}
 
 
@@ -22,22 +23,22 @@
             </p>
 
             {% if current_email %}
-            <p>目前狀態：{{ '已驗證' if user.email_is_verified else '尚未驗證' }}</p>
+            <p>{{ 'Status: ' if en else '目前狀態：' }}{{ ('Verified' if en else '已驗證') if request.user.email_is_verified else ('Unverified' if en else '尚未驗證') }}</p>
             <form method="post" action="{{ url('email_verification') }}" class="mb-4">
                 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-                <button type="submit" class="btn btn-primary" name="action" value="verify_current">寄送驗證信到目前信箱</button>
+                <button type="submit" class="btn btn-primary" name="action" value="verify_current">{{ 'Send verification email to this address' if en else '寄送驗證信到目前信箱' }}</button>
             </form>
             {% endif %}
-            <p>需要更換信箱時，請輸入新地址；點擊驗證連結後才會更換。</p>
+            <p>{{ ('To change your email, verify a new address below.' if en else '若無法使用原信箱，請在下方輸入並驗證新信箱。') if current_email else ('Enter your email address to get started.' if en else '請輸入可收信的電子信箱。') }}</p>
             <form method="POST" action="{{ url('email_verification') }}" class="row g-3">
                 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
                 <div class="col-md-8">
-                    <label for="new_email" class="form-label">{{ '新信箱' if current_email else '電子信箱' }}</label>
+                    <label for="new_email" class="form-label">{{ ('New email' if en else '新信箱') if current_email else ('Email' if en else '電子信箱') }}</label>
                     <input type="email" id="new_email" name="verified_email" class="form-control" required>
                 </div>
                 <div class="col-md-4 d-flex align-items-end">
                     <button type="submit" class="btn btn-success w-100">
-                        <i class="fa fa-paper-plane me-2"></i>寄送驗證信
+                        <i class="fa fa-paper-plane me-2"></i>{{ 'Send verification email' if en else '寄送驗證信' }}
                     </button>
                 </div>
             </form>            

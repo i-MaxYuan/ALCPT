@@ -5,6 +5,7 @@ from django.utils.deprecation import MiddlewareMixin
 
 from .exceptions import BaseError
 from .mfa import (
+    MFA_NEW_BACKUP_CODES,
     MFA_PENDING_NEXT,
     MFA_PENDING_STARTED_AT,
     MFA_PENDING_USER_ID,
@@ -24,6 +25,8 @@ class EnglishExamSystemMiddleware(MiddlewareMixin):
         'mfa_verify',
         'logout',
     }
+
+    EMAIL_VERIFICATION_ROUTES = {'email_setting', 'email_verification', 'verify_done'}
 
     def _path_without_language(self, request):
         path = request.path_info or '/'
@@ -46,27 +49,25 @@ class EnglishExamSystemMiddleware(MiddlewareMixin):
         if url_name in self.MFA_SETUP_EXEMPT_NAMES:
             return None
 
-        if url_name in {'mfa_setup', 'mfa_backup_codes'} and (
-                not user.mfa_enabled or request.session.get(MFA_SESSION_VERIFIED)):
+        if not user.mfa_enabled:
+            return None if url_name == 'mfa_setup' else redirect('mfa_setup')
+
+        if not request.session.get(MFA_SESSION_VERIFIED):
+            if not is_remembered_device(user, request):
+                request.session[MFA_PENDING_USER_ID] = user.id
+                request.session[MFA_PENDING_NEXT] = request.get_full_path()
+                request.session[MFA_PENDING_STARTED_AT] = timezone.now().timestamp()
+                return redirect('mfa_verify')
+            request.session[MFA_SESSION_VERIFIED] = True
+
+        # Show one-time recovery codes immediately after MFA enrollment.
+        if (url_name == 'mfa_backup_codes' and request.method == 'GET'
+                and request.session.get(MFA_NEW_BACKUP_CODES)):
             return None
-
-        if getattr(user, 'mfa_enabled', False) and not request.session.get(MFA_SESSION_VERIFIED):
-            # This also protects Django admin (which has its own login view): a
-            # password-only admin session must still complete the MFA challenge.
-            if is_remembered_device(user, request):
-                request.session[MFA_SESSION_VERIFIED] = True
-                request.session.modified = True
-                return None
-            request.session[MFA_PENDING_USER_ID] = user.id
-            request.session[MFA_PENDING_NEXT] = request.get_full_path()
-            request.session[MFA_PENDING_STARTED_AT] = timezone.now().timestamp()
-            request.session.modified = True
-            return redirect('mfa_verify')
-
-        if getattr(user, 'mfa_enabled', False):
-            return None
-
-        return redirect('mfa_setup')
+        if not user.email_is_verified or not (user.email or '').strip():
+            if url_name not in self.EMAIL_VERIFICATION_ROUTES:
+                return redirect('email_setting')
+        return None
 
     def process_response(self, request, response):
         # 所有頁面加上 X-Robots-Tag，即使爬蟲無視 robots.txt 也不會被搜尋引擎收錄

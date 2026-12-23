@@ -186,7 +186,7 @@ class EmailTokenTests(TestCase):
 class MfaSecurityTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            reg_id='mfa-test-user', email='mfa@example.test', password='old-password'
+            reg_id='mfa-test-user', email='mfa@example.test', email_is_verified=True, password='old-password'
         )
         self.user.mfa_enabled = True
         self.user.mfa_totp_secret = generate_totp_secret()
@@ -284,7 +284,7 @@ class DispatchTests(SimpleTestCase):
 class FriendChatTests(TestCase):
     def test_latest_conversation_first(self):
         from alcpt.models import Friendship, FriendMessage
-        me, a, b, c = [User.objects.create_user(reg_id='order'+x, mfa_enabled=True) for x in 'mabc']
+        me, a, b, c = [User.objects.create_user(reg_id='order'+x, email='order'+x+'@example.test', email_is_verified=True, mfa_enabled=True) for x in 'mabc']
         self.client.force_login(me)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -305,7 +305,7 @@ class FriendChatTests(TestCase):
 
     def test_private_chat(self):
         from alcpt.models import Friendship
-        a,b,c = [User.objects.create_user(reg_id='chat'+x, mfa_enabled=True) for x in 'abc']
+        a,b,c = [User.objects.create_user(reg_id='chat'+x, email='chat'+x+'@example.test', email_is_verified=True, mfa_enabled=True) for x in 'abc']
         def login(user):
             self.client.force_login(user)
             session = self.client.session
@@ -365,7 +365,7 @@ class FriendChatTests(TestCase):
 class UserListTests(TestCase):
     def test_email_account_links_render_for_manager(self):
         from django.urls import resolve
-        manager = User.objects.create_user(reg_id='manager', privilege=32, mfa_enabled=True)
+        manager = User.objects.create_user(reg_id='manager', privilege=32, email='manager'+'@example.test', email_is_verified=True, mfa_enabled=True)
         account = 'student+test@example.com'
         from datetime import datetime, timezone as tz
         from alcpt.models import Proclamation
@@ -418,7 +418,7 @@ class HeaderLanguageTests(TestCase):
 
         self.assertIn('Download PDF', sidebar('en-us'))
         self.assertIn('離線下載', sidebar('zh'))
-        user = User.objects.create_user(reg_id='menu-language', privilege=63, mfa_enabled=True)
+        user = User.objects.create_user(reg_id='menu-language', privilege=63, email='menu-language'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.client.force_login(user)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -436,7 +436,7 @@ class HeaderLanguageTests(TestCase):
 
 
     def test_label_tracks_page_language(self):
-        user = User.objects.create_user(reg_id='language', mfa_enabled=True)
+        user = User.objects.create_user(reg_id='language', email='language'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.client.force_login(user)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -451,7 +451,7 @@ class HeaderLanguageTests(TestCase):
 @patch('alcpt.email.urllib3.request')
 class ComposeMailTests(TestCase):
     def setUp(self):
-        manager = User.objects.create_user(reg_id='manager', privilege=32, mfa_enabled=True)
+        manager = User.objects.create_user(reg_id='manager', privilege=32, email='manager'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.client.force_login(manager)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -502,7 +502,7 @@ class OnlineListAccessTests(TestCase):
     paths = ('/zh/reg_online_list', '/en-us/reg_online_list/', '/reg_online_list')
 
     def sign_in(self, privilege):
-        user = User.objects.create_user(reg_id='list-access', privilege=privilege, mfa_enabled=True)
+        user = User.objects.create_user(reg_id='list-access', privilege=privilege, email='list-access'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.client.force_login(user)
         session = self.client.session
         session[MFA_SESSION_VERIFIED] = True
@@ -570,7 +570,7 @@ class FrontendProfileTests(TestCase):
                          (dept, squad, 116, 3))
 
     def test_cover_and_permissions(self):
-        owner = User.objects.create_user(reg_id='owner22', mfa_enabled=True)
+        owner = User.objects.create_user(reg_id='owner22', email='owner22'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.sign_in(owner)
         path = reverse('profile_edit')
         self.assertContains(self.client.get(path), 'name="cover_photo"')
@@ -585,9 +585,9 @@ class FrontendProfileTests(TestCase):
         url = reverse('user_cover', args=[owner.pk])
         self.assertContains(self.client.get(reverse('profile')), url)
         self.assertEqual(self.client.get(url)['Content-Type'], 'image/png')
-        self.sign_in(User.objects.create_user(reg_id='other22', mfa_enabled=True))
+        self.sign_in(User.objects.create_user(reg_id='other22', email='other22'+'@example.test', email_is_verified=True, mfa_enabled=True))
         self.assertEqual(self.client.get(url).status_code, 403)
-        self.sign_in(User.objects.create_user(reg_id='manager22', mfa_enabled=True, privilege=32))
+        self.sign_in(User.objects.create_user(reg_id='manager22', email='manager22'+'@example.test', email_is_verified=True, mfa_enabled=True, privilege=32))
         self.assertEqual(self.client.get(url).status_code, 200)
         admin = reverse('user_edit', args=[owner.reg_id])
         page = self.client.get(admin)
@@ -608,7 +608,7 @@ class FrontendProfileTests(TestCase):
         url = reverse('user_edit', args=[account.reg_id])
         self.sign_in(account)
         self.assertEqual(self.client.post(url, {'privileges': 'SystemManager'}).status_code, 403)
-        self.sign_in(User.objects.create_user(reg_id='admin23', privilege=32, mfa_enabled=True))
+        self.sign_in(User.objects.create_user(reg_id='admin23', privilege=32, email='admin23'+'@example.test', email_is_verified=True, mfa_enabled=True))
         token = issue_token(account, 'verify', account.email)
         reset = issue_token(account, 'reset')
         self.client.post(url, {'email': account.email, 'privileges': ['Viewer', 'Testee']})
@@ -642,7 +642,7 @@ class FriendshipWorkflowTests(TestCase):
     def setUp(self):
         from alcpt.models import Classroom
         self.a, self.b, self.c = [
-            User.objects.create_user(reg_id='member'+key, name='Friend'+key, mfa_enabled=True)
+            User.objects.create_user(reg_id='member'+key, name='Friend'+key, email='member'+key+'@example.test', email_is_verified=True, mfa_enabled=True)
             for key in 'ABC'
         ]
         room = Classroom.objects.create(name='test room', manager=self.a)
@@ -714,3 +714,40 @@ class FriendshipWorkflowTests(TestCase):
         self.assertFalse(Proclamation.objects.filter(audience='friend_req', is_read=False).exists())
         self.action('invite', self.a)
         self.assertEqual(Friendship.objects.get().sender, self.b)
+
+
+class RequiredEmailTests(TestCase):
+    def setUp(self):
+        self.account = User.objects.create_user(
+            reg_id='required-email', privilege=32, mfa_enabled=True)
+        self.client.force_login(self.account)
+        session = self.client.session
+        session[MFA_SESSION_VERIFIED] = True
+        session.save()
+
+    def test_no_email_blocks_pages_and_writes_until_verified(self):
+        from alcpt.email import issue_token
+        for path in ('/zh/about', '/zh/user/list', '/zh/community/', '/en-us/about'):
+            response = self.client.get(path, follow=True)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.redirect_chain), 1)
+            self.assertTrue(response.redirect_chain[0][0].endswith('/email_setting'))
+            self.assertContains(response, 'name="verified_email"')
+            self.assertNotContains(response, 'id="quick-chat"')
+        self.assertEqual(self.client.post('/zh/community/', {'action': 'remove'}).status_code, 302)
+        self.assertEqual(self.client.get('/zh/community/presence/').status_code, 302)
+        token = issue_token(self.account, 'verify', 'verified@example.test')
+        self.client.get(reverse('verify_done', args=[token]))
+        self.assertEqual(self.client.get('/zh/about').status_code, 200)
+        User.objects.filter(pk=self.account.pk).update(email_is_verified=False)
+        self.assertContains(self.client.get('/zh/about', follow=True), 'value="verify_current"')
+        self.client.get(reverse('logout'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_trusted_device_still_requires_email(self):
+        session = self.client.session
+        del session[MFA_SESSION_VERIFIED]
+        session.save()
+        with patch('alcpt.middleware.is_remembered_device', return_value=True):
+            response = self.client.get('/zh/about')
+        self.assertEqual(response.url, '/zh/email_setting')

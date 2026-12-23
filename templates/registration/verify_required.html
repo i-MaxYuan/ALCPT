@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
+<html lang="{{ 'en-US' if en else 'zh-Hant-TW' }}">
+<head>
+  {% include 'layout/components/head.html' %}
+  <title>ALCPT · {{ 'Verify your email' if en else '驗證電子信箱' }}</title>
+</head>
+<body style="background:#f3f7fb">
+  <main class="container py-5" style="max-width:680px">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <strong>ALCPT</strong>
+      <a href="{{ url('logout') }}">{{ 'Sign out' if en else '登出' }}</a>
+    </div>
+    <h1 class="h3">{{ 'Verify your email to continue' if en else '請先驗證電子信箱' }}</h1>
+    <p>{{ 'Send a verification email, then open the latest link while signed in to this account. Check your spam folder if needed.' if en else '請先寄送驗證信，保持此帳號登入，並點擊最新一封信中的連結。驗證完成後即可繼續使用網站。若沒收到信，請檢查垃圾郵件。' }}</p>
+    {% for message in messages %}
+    <div class="alert {{ 'alert-danger' if message.tags == 'error' else 'alert-info' }}" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
