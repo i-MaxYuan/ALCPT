@@ -523,6 +523,22 @@ class OnlineListAccessTests(TestCase):
             self.assertEqual(self.client.get(path).status_code, 403)
         self.assertNotContains(self.client.get('/zh/community/'), 'header-online-item')
 
+    def test_recent_logins_sort_before_pagination(self):
+        self.sign_in(32)
+        now = timezone.now()
+        User.objects.filter(reg_id='list-access').update(last_login=now - timezone.timedelta(days=2))
+        User.objects.create_user(reg_id='never-signed-in')
+        for i in range(11):
+            User.objects.create_user(reg_id=f'recent-{i:02}', last_login=now - timezone.timedelta(minutes=i))
+        first = self.client.get(self.paths[0])
+        second = self.client.get(self.paths[0], {'page': 2})
+        self.assertContains(first, 'recent-00')
+        self.assertContains(first, 'recent-09')
+        self.assertNotContains(first, 'recent-10')
+        html = second.content.decode()
+        self.assertContains(second, 'recent-10')
+        self.assertLess(html.index('recent-10'), html.index('never-signed-in'))
+
     def test_manager_access(self):
         self.sign_in(32)
         for path in self.paths:

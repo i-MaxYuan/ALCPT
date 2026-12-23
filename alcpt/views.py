@@ -1,5 +1,6 @@
 from django.shortcuts import render
 from django.http import HttpResponseBase
+from django.db.models import F
 from django.http import FileResponse
 from django.http import HttpResponse
 from django.http import JsonResponse
@@ -92,7 +93,9 @@ class RegOnlineList(View,OnlineUserStat):
     template_name = 'user/reg_online_list.html'
     
     def do_content_works(self, request):
-        users = users_with_online_status().order_by('-is_online', 'pk').values('reg_id', 'name', 'is_online')
+        users = users_with_online_status().order_by(
+            F('last_login').desc(nulls_last=True), 'pk'
+        ).values('reg_id', 'name', 'is_online')
         paginator = Paginator(users, 10)
         return {'regList': paginator.get_page(request.GET.get('page')), 'paginator': paginator}
 
