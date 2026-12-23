@@ -309,6 +309,11 @@ class FriendChatTests(TestCase):
             session.save()
         pair = Friendship.objects.create(first=a, second=b, sender=a)
         path = reverse('friend_chat', args=[pair.pk])
+        a.photo = 'photos/chat-a.png'
+        a.save(update_fields=['photo'])
+        avatar = a.avatar_url
+        login(b)
+        self.assertEqual(self.client.get(avatar).status_code, 403)
         login(a)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
         pair.accepted = True
@@ -326,6 +331,12 @@ class FriendChatTests(TestCase):
         self.assertContains(page, 'id="friend-dialog"', count=1)
         roster = reverse('friend_presence') + '?contacts=1'
         contacts = self.client.get(roster).json()['contacts']
+        self.assertEqual(contacts[0]['avatar'], avatar)
+        self.assertContains(self.client.get(reverse('community')), f'src="{avatar}"')
+        self.assertEqual(self.client.get(reverse('user_cover', args=[a.pk])).status_code, 403)
+        from django.http import HttpResponse
+        with patch('alcpt.system._stored_image', return_value=HttpResponse(b'photo')):
+            self.assertEqual(self.client.get(avatar).content, b'photo')
         self.assertEqual([(x['id'], x['url']) for x in contacts], [(a.pk, path)])
         alerts = reverse('chat_alerts')
         self.assertEqual(self.client.get(alerts).json()['alerts'][0]['sender'], a.pk)
@@ -341,6 +352,7 @@ class FriendChatTests(TestCase):
         self.assertEqual(self.client.get(reverse('friend_presence')).json(), {'online': [], 'order': [a.pk]})
         pair.blocked = True
         pair.save()
+        self.assertEqual(self.client.get(avatar).status_code, 403)
         self.assertEqual(self.client.get(roster).json()['contacts'], [])
         self.assertEqual(self.client.get(path).status_code, 404)
         self.assertEqual(self.client.post(path, {'body':'Hi'}).status_code, 404)
@@ -353,7 +365,7 @@ class UserListTests(TestCase):
         account = 'student+test@example.com'
         from datetime import datetime, timezone as tz
         from alcpt.models import Proclamation
-        User.objects.create_user(reg_id=account, last_login=datetime(2026, 12, 21, 19, 34, tzinfo=tz.utc))
+        student = User.objects.create_user(reg_id=account, photo='photos/student.png', last_login=datetime(2026, 12, 21, 19, 34, tzinfo=tz.utc))
         Proclamation.objects.create(recipient=manager, title='Notice title', text='Notice body', is_read=False)
         self.client.force_login(manager)
         session = self.client.session
@@ -363,6 +375,8 @@ class UserListTests(TestCase):
         manager.save(update_fields=['browser'])
         response = self.client.get('/zh/user/list')
         self.assertContains(response, account)
+        self.assertContains(response, f'src="{student.avatar_url}"')
+        self.assertContains(response, f'src="{manager.avatar_url}"')
         self.assertContains(response, '2026/12/22 03:34')
         self.assertContains(response, 'notice-card is-unread')
         self.assertContains(response, 'Notice body')

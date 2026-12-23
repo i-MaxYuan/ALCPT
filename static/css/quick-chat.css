@@ -22,6 +22,12 @@ body.app-page #friend-dialog {
 .quick-heading { display: flex; align-items: center; padding: .45rem .6rem; background: #16385a; color: white; }
 .quick-heading button { width: 44px; height: 44px; border: 0; background: transparent; color: white; border-radius: 50%; cursor: pointer; }
 .quick-heading button:hover { background: #ffffff26; }
+#friend-dialog .chat-avatar {
+    width: 34px; height: 34px; flex: none; border-radius: 50%; object-fit: cover; vertical-align: middle;
+}
+#chat-name .chat-avatar { margin-right: .5rem; }
+#chat-log .incoming-message { display: flex; align-items: flex-start; gap: .45rem; }
+#chat-log .incoming-message > div { min-width: 0; flex: 1; }
 #chat-name { padding: 0 .5rem; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #quick-people, #chat-feed { overflow-y: auto; overscroll-behavior: contain; padding: .7rem; max-height: 46vh; max-height: 46dvh; }
 #quick-people:empty { display: none; }

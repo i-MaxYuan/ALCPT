@@ -275,10 +275,10 @@ def friend_presence(request):
     if request.GET.get('contacts') == '1':
         contacts = []
         for pair in pairs.select_related('first', 'second').only(
-                'first__name', 'second__name', 'first_id', 'second_id'):
+                'first__name', 'second__name', 'first__photo', 'second__photo', 'first_id', 'second_id'):
             friend = pair.second if pair.first_id == me.pk else pair.first
             contacts.append({'id': friend.pk, 'name': friend.name or '使用者',
-                             'url': reverse('friend_chat', args=[pair.pk])})
+                             'avatar': friend.avatar_url, 'url': reverse('friend_chat', args=[pair.pk])})
         return JsonResponse({'online': list(online_friends(me)), 'contacts': contacts})
     order = [b if a == me.pk else a for a, b in pairs.values_list('first_id', 'second_id')]
     return JsonResponse({'online': list(online_friends(me)), 'order': order})

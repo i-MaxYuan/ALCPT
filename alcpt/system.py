@@ -32,7 +32,7 @@ from django.contrib import messages
 
 
 from alcpt.managerfuncs import systemmanager
-from alcpt.models import User, Student, Department, Squadron, ReportCategory, Report, Reply, UserAchievement, Achievement, OnlineStatus,Proclamation
+from alcpt.models import Friendship, User, Student, Department, Squadron, ReportCategory, Report, Reply, UserAchievement, Achievement, OnlineStatus,Proclamation
 from alcpt.proclamation import notify
 from alcpt.definitions import UserType, Identity, AchievementCategory
 from alcpt.decorators import permission_check, login_required
@@ -84,10 +84,14 @@ def user_cover(request, user_id):
 def _profile_image(request, user_id, field):
     if request.user.pk == user_id:
         owner = request.user
-    elif request.user.has_perm(UserType.SystemManager):
-        owner = get_object_or_404(User.objects.only(field), pk=user_id)
     else:
-        raise PermissionDenied
+        if not request.user.has_perm(UserType.SystemManager):
+            first, second = sorted((request.user.pk, user_id))
+            if field != 'photo' or not Friendship.objects.filter(
+                first_id=first, second_id=second, accepted=True, blocked=False
+            ).exists():
+                raise PermissionDenied
+        owner = get_object_or_404(User.objects.only(field), pk=user_id)
     fallback = static('images/default-avatar.png')
     image = getattr(owner, field)
     if not image:

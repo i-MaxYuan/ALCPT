@@ -8,7 +8,7 @@
   {% for key,label in actions %}<button {% if key == 'remove' %}onclick="return confirm('移除好友會一併刪除雙方的聊天紀錄，確定移除？')"{% endif %} class="btn btn-sm btn-outline-primary" name="action" value="{{ key }}">{{ label }}</button>{% endfor %}
 </form>
 {% endmacro %}
- {% block stylesheets %}<link rel="stylesheet" href="{{ static('css/community.css') }}?v=2">{% endblock %}
+ {% block stylesheets %}<link rel="stylesheet" href="{{ static('css/community.css') }}?v=3">{% endblock %}
 {% block content %}
 <main class="container community-page py-3" style="max-width:850px">
 {% if preview %}
@@ -46,7 +46,7 @@
 {% for p in contacts.friends %}
 <div class="contact-row">
 <button type="button" class="contact" data-person="{{ p.pk }}" data-chat="{{ url('friend_chat', args=[p.chat_id]) }}" data-name="{{ (p.name or '使用者')|e }} #{{ p.pk }}">
-<span class="contact-icon">{{ (p.name or '友')[0]|e }}</span>
+<img class="contact-icon" src="{{ p.avatar_url }}" loading="lazy" alt="">
 <span class="contact-name">{{ (p.name or '使用者')|e }} <small>#{{ p.pk }}</small>
 <span data-presence="{{ p.pk }}" class="{{ 'available' if p.online else 'away' }}">{{ '線上' if p.online else '離線' }}</span></span>
 <span data-new hidden>新訊息</span><i class="fas fa-comment-dots" aria-hidden="true"></i> 聊天</button>

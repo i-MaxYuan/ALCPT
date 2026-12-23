@@ -176,6 +176,10 @@
     background: #f1f5f7;
 }
 
+.user-list-person { display: flex; align-items: center; gap: .55rem; text-align: left; }
+.user-list-person img { flex: none; border-radius: 50%; object-fit: cover; }
+.user-list-person span { overflow-wrap: anywhere; }
+
 .user-table .account-cell {
     max-width: 8rem;
     overflow-wrap: anywhere;

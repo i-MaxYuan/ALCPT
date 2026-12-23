@@ -70,6 +70,16 @@
   document.addEventListener('visibilitychange', presence);
   dialog.addEventListener('close', presence);
 
+  function avatar(src) {
+    const img = document.createElement('img');
+    img.className = 'chat-avatar';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.addEventListener('error', () => { img.src = dialog.dataset.defaultAvatar; }, {once:true});
+    img.src = src || dialog.dataset.defaultAvatar;
+    return img;
+  }
+
   function bubble(m) {
     const row = document.createElement('div'), text = document.createElement('span');
     row.style.textAlign = m.mine ? 'right' : 'left';
@@ -79,7 +89,14 @@
     const time = document.createElement('small');
     time.className = 'd-block text-muted mb-2';
     time.textContent = new Date(m.time).toLocaleString(english ? 'en-US' : 'zh-TW', {timeZone:'Asia/Taipei', dateStyle:'short', timeStyle:'short'});
-    row.append(text, time);
+    if (m.mine) {
+      row.append(text, time);
+    } else {
+      const content = document.createElement('div');
+      content.append(text, time);
+      row.className = 'incoming-message';
+      row.append(avatar(current.avatar), content);
+    }
     return row;
   }
   async function refresh(chat, previous=false) {
@@ -152,8 +169,9 @@
   function openThread(btn) {
     resetThread();
     showPanel(true);
-    current = {person:btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
-    el('chat-name').textContent = btn.dataset.name;
+    const photo = btn.querySelector('img')?.src || dialog.dataset.defaultAvatar;
+    current = {avatar:photo, person:btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
+    title.replaceChildren(avatar(photo), btn.dataset.name);
     note.textContent = (english ? 'Loading…' : '載入中…');
     older.hidden = true;
     submit.disabled = false;
@@ -192,7 +210,7 @@
         const active = online.includes(person.id);
         btn.classList.toggle('online', active);
         status.textContent = active ? (english ? 'Online' : '線上') : (english ? 'Offline' : '離線');
-        btn.append(name, marker, status);
+        btn.append(avatar(person.avatar), name, marker, status);
         btn.onclick = () => openThread(btn);
         return btn;
       });

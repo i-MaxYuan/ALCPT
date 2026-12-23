@@ -5,7 +5,7 @@
     {% include 'layout/components/head.html' %}
     {% block stylesheets %}{% endblock %}
     <link rel="stylesheet" href="{{ static('/css/responsive.css') }}?v=20261221-6">
-    <link rel="stylesheet" href="{{ static('css/quick-chat.css') }}?v=1">
+    <link rel="stylesheet" href="{{ static('css/quick-chat.css') }}?v=2">
 </head>
 {% set nav_en = (request.LANGUAGE_CODE|default('zh', true)).lower().startswith('en') %}
 <body class="app-page {% block body_class %}{% endblock %}">

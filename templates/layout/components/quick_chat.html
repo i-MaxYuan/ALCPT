@@ -2,7 +2,7 @@
 <button type="button" id="quick-chat" aria-controls="friend-dialog" aria-expanded="false" aria-label="{{ 'Friend chat' if en else '好友聊天' }}">
     <i class="fas fa-comments" aria-hidden="true"></i><span id="quick-unread" hidden></span>
 </button>
-<dialog id="friend-dialog" aria-labelledby="chat-name" data-status="{{ url('friend_presence') }}">
+<dialog id="friend-dialog" data-default-avatar="{{ static('images/default-avatar.png') }}" aria-labelledby="chat-name" data-status="{{ url('friend_presence') }}">
     <div class="quick-heading">
         <button type="button" id="chat-back" hidden aria-label="{{ 'Friends' if en else '返回好友清單' }}"><i class="fas fa-arrow-left"></i></button>
         <strong id="chat-name">{{ 'Friend chat' if en else '好友聊天' }}</strong>
@@ -25,4 +25,4 @@
         </form>
     </div>
 </dialog>
-<script defer src="{{ static('javascript/friend-chat.js') }}?v=6"></script>
+<script defer src="{{ static('javascript/friend-chat.js') }}?v=7"></script>
