@@ -7,7 +7,11 @@
 <div id="path" class="profile-breadcrumb">
     <nav aria-label="{{ trans('Breadcrumb') }}">
         <ol class="breadcrumb">
+            {% if profile_user is defined %}
+            <li class="breadcrumb-item"><a href="{{ url('user_list') }}">{{ trans("User List") }}</a></li>
+            {% else %}
             <li class="breadcrumb-item"><a href="{{ url('Homepage') }}">{{ trans("Account") }}</a></li>
+            {% endif %}
             <li class="breadcrumb-item active" aria-current="page">{{ trans("Profile") }}</li>
         </ol>
     </nav>
@@ -19,10 +23,13 @@
 {% endblock %}
 
 {% block content %}
+{% set managing = profile_user is defined %}
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
+{% with user = profile_user if managing else request.user %}
 <main class="profile-content" aria-labelledby="profile-title">
     <header class="profile-heading">
         <h1 id="profile-title"><i class="fas fa-user" aria-hidden="true"></i>{{ trans("Profile") }}</h1>
-        <p>{{ trans("View and manage your account settings and basic registration information.") }}</p>
+        {% if managing %}<p>{{ user.reg_id }}</p>{% else %}<p>{{ trans("View and manage your account settings and basic registration information.") }}</p>{% endif %}
     </header>
 
     <div class="profile-view-card">
@@ -36,7 +43,7 @@
             <span class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
             {% endif %}
             <div class="profile-name-row"><h2>{{ user.name|default(user.reg_id, true) }}</h2>
-                <details class="profile-info"><summary aria-label="帳號資訊"><i class="fas fa-circle-info" aria-hidden="true"></i></summary>
+                <details class="profile-info"><summary aria-label="{{ 'Account information' if en else '帳號資訊' }}"><i class="fas fa-circle-info" aria-hidden="true"></i></summary>
                     <div class="profile-meta">
                         <span>{{ trans("Last login") }}: {{ (user.last_login|localtime).strftime('%Y/%m/%d %H:%M') if user.last_login else trans("Unset") }}</span>
                         <span>{{ trans("Create time") }}: {{ (user.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</span>
@@ -45,17 +52,18 @@
                 </details>
             </div>
             <p>{{ user.introduction|default(trans("Welcome to ALCPT."), true) }}</p>
-            <span class="profile-identity">{{ user.identity|readableIdentity }}</span>
+            <span class="profile-identity">{{ user.identity|readableIdentity if user.identity else trans("Unset") }}</span>
         </div>
     </section>
 
     <section class="profile-details" aria-labelledby="user-details-title">
-        <a class="profile-edit-button" href="{{ url('profile_edit') }}"><i class="fas fa-user-edit" aria-hidden="true"></i>{{ trans("Edit") }}</a>
+        <a class="profile-edit-button" href="{{ url('user_edit', args=[user.reg_id]) if managing else url('profile_edit') }}"><i class="fas fa-user-edit" aria-hidden="true"></i>{{ trans("Edit") }}</a>
         <h2 id="user-details-title"><i class="far fa-id-card" aria-hidden="true"></i>{{ trans("User Profile") }}</h2>
         <div class="profile-grid">
             <div><dt>{{ trans("Register ID") }}</dt><dd>{{ user.reg_id|default(trans("Unset"), true) }}</dd></div>
             <div><dt>{{ trans("Gender") }}</dt><dd>{% if user.gender == 1 %}{{ trans("Male") }}{% elif user.gender == 2 %}{{ trans("Female") }}{% elif user.gender == 3 %}{{ trans("Privacy") }}{% else %}{{ trans("Unset") }}{% endif %}</dd></div>
-            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}{% if user.email_is_verified %} <span class="text-success">已驗證</span>{% else %} <span>未驗證</span>{% endif %} <a href="{{ url('email_setting') }}">{{ '更換信箱' if user.email_is_verified else '驗證信箱' }}</a></dd></div>
+            <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}{% if user.email_is_verified %} <span class="text-success">{{ 'Verified' if en else '已驗證' }}</span>{% else %} <span>{{ 'Unverified' if en else '未驗證' }}</span>{% endif %}
+                {% if not managing %}<a href="{{ url('email_setting') }}">{{ ('Change email' if user.email_is_verified else 'Verify email') if en else ('更換信箱' if user.email_is_verified else '驗證信箱') }}</a>{% endif %}</dd></div>
             <div class="profile-permissions"><dt>{{ trans("Privilege") }}</dt><dd>
                 {% if user|has_perms(privileges.SystemManager) %}<span class="permission-badge permission-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
                 {% if user|has_perms(privileges.TestManager) %}<span class="permission-badge permission-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}
@@ -80,4 +88,5 @@
     </div>
     </div>
 </main>
+{% endwith %}
 {% endblock %}

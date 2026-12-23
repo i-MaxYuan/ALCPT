@@ -207,6 +207,10 @@ class MfaSecurityTests(TestCase):
         session[MFA_PENDING_STARTED_AT] = timezone.now().timestamp()
         session.save()
 
+        challenge = self.client.get(reverse('mfa_verify'))
+        self.assertContains(challenge, 'verify-code-cells')
+        self.assertContains(challenge, 'id="code-mode"')
+        self.assertContains(challenge, 'name="remember_device"')
         invalid = self.client.post(reverse('mfa_verify'), {'code': '000000'})
         self.assertRedirects(invalid, reverse('mfa_verify'))
         self.assertNotIn('_auth_user_id', self.client.session)
@@ -380,6 +384,14 @@ class UserListTests(TestCase):
         self.assertContains(response, '2026/12/22 03:34')
         self.assertContains(response, 'notice-card is-unread')
         self.assertContains(response, 'Notice body')
+        own = self.client.get('/zh/user/view_profile')
+        self.assertContains(own, 'profile-view-card')
+        self.assertContains(own, reverse('profile_edit'))
+        viewed = self.client.get(reverse('view_profile', args=[account]))
+        self.assertContains(viewed, 'profile-view-card')
+        self.assertContains(viewed, student.avatar_url)
+        self.assertContains(viewed, reverse('user_edit', args=[account]))
+        self.assertNotContains(viewed, '驗證信箱')
         for route in ('view_profile', 'user_edit', 'user_del', 'view_testee_info'):
             args = [1, account] if route == 'view_testee_info' else [account]
             url = reverse(route, args=args)

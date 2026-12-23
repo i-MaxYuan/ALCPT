@@ -2,57 +2,110 @@
 {% block title %}ALCPT - {{ trans("MFA Verify") }}{% endblock %}
 
 
+{% block body_class %}mfa-verify-page{% endblock %}
+{% block before_content %}{% endblock %}
 {% block content %}
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
 <main class="verify-page">
-  <section class="verify-panel">
-    <h2>{{ trans("Verification code") }}</h2>
+  <section class="verify-panel" aria-labelledby="verify-title">
+    <div class="verify-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i><i class="fas fa-check"></i></div>
+    <h1 id="verify-title">{{ 'Verification code' if en else '登入驗證碼' }}</h1>
     <form action="{{ url('mfa_verify') }}" method="post">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-      <label for="code">請輸入驗證器的 6 位數字，或一組備用碼</label>
-      <input id="code" name="code" type="text" autocapitalize="characters" spellcheck="false" autocomplete="one-time-code" class="form-control" required autofocus>
-      <label class="remember-row" for="remember_device">
+      <label for="code">{{ 'Enter the 6-digit code from your authenticator or a backup code.' if en else '請輸入驗證器的 6 位數字或備用碼' }}</label>
+      <div class="verify-code-wrap" id="verify-code-wrap">
+        <div class="verify-code-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <input id="code" name="code" type="text" autocapitalize="characters" spellcheck="false" autocomplete="one-time-code" class="verify-code" required autofocus>
+      </div>
+      <button type="button" id="code-mode" hidden>{{ 'Use a backup code' if en else '使用備用碼' }}</button>
+      <label class="remember-row"  for="remember_device">
         <input id="remember_device" name="remember_device" type="checkbox">
-        <span>信任這部私人裝置 30 天（共用電腦請勿勾選）</span>
+        <span>{{ 'Trust this private device for 30 days. Do not select on shared devices.' if en else '信任這部私人裝置 30 天（共用電腦請勿勾選）' }}</span>
       </label>
-      <button type="submit" class="btn btn-primary">{{ trans("Verify") }}</button>
+      <button type="submit" class="btn btn-primary">{{ 'Verify' if en else '驗證' }}</button>
     </form>
   </section>
 </main>
 
 <style>
+#code-mode { background: transparent; color: #255381; border: 0; padding: 10px; text-decoration: underline; }
 .verify-page {
-  min-height: 100vh;
-  background: #6b8dd6;
+  min-height: calc(100vh - 140px);
+  flex: 1;
+  background: linear-gradient(120deg, #e4ebf1 0%, #eeeeed 52%, #a4b3c8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
 }
 .verify-panel {
-  width: min(420px, 100%);
-  background: #fff;
-  border-radius: 8px;
-  padding: 28px;
-  box-shadow: 0 8px 24px rgba(18, 58, 99, 0.18);
-}
-.verify-panel h2 {
-  color: #123a63;
-  font-size: 24px;
-  margin-bottom: 18px;
+  width: min(400px, 100%);
   text-align: center;
+  background: #fff;
+  border: 1px solid #c7d5e5;
+  border-radius: 18px;
+  padding: 24px 20px;
 }
-.verify-panel label {
-  color: #123a63;
-  font-weight: 700;
+.verify-icon { position: relative; display: inline-block; color: #4c6e91; font-size: 4rem; line-height: 1; }
+.verify-icon .fa-check { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); color: white; font-size: 2rem; }
+.verify-panel h1 {
+  color: #222d3b;
+  font-size: 2rem;
+  margin: 18px 0;
+}
+.verify-panel form > label:first-of-type { display: block; margin: 0 0 20px; color: #515e6b; font-size: .85rem; font-weight: 400; }
+.verify-code-wrap { position: relative; }
+.verify-code { display: block; width: 100%; height: 52px; padding: 0 .8rem; border: 0; border-radius: 0; background: #dfe5e9; color: #27394c; font: 1.35rem/1 monospace; }
+.verify-code-cells { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; pointer-events: none; }
+.verify-code-cells span { display: grid; place-items: center; height: 52px; background: #dfe5e9; color: #27394c; font: 1.35rem/1 monospace; }
+.verify-code-wrap.has-cells .verify-code-cells { display: grid; }
+.verify-code-wrap.has-cells .verify-code { position: absolute; inset: 0; background: transparent; color: transparent; caret-color: transparent; }
+.verify-code:focus { outline: 3px solid #7b9fc5; outline-offset: 3px; }
+.verify-panel .remember-row {
+  justify-content: center; color: #515e6b; font-size: .85rem; font-weight: 400;
 }
 .remember-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 14px 0;
+  margin: 24px 0;
 }
 .verify-panel .btn {
-  width: 100%;
+  min-width: 130px; padding: .55rem 1.5rem; border: 0; border-radius: 999px;
+  background: #426386; color: white; font-size: 1.2rem;
 }
+@media (max-width: 480px) { .verify-page { padding: 18px 12px; } .verify-panel { padding: 22px 16px; } .remember-row { align-items: flex-start; text-align: left; } }
 </style>
+{% endblock %}
+{% block scripts %}
+<script>
+const verificationCode = document.getElementById('code');
+const codeWrap = document.getElementById('verify-code-wrap');
+const codeCells = codeWrap.querySelectorAll('.verify-code-cells span');
+const mode = document.getElementById('code-mode');
+const backupLabel = mode.textContent;
+const english = document.documentElement.lang.startsWith('en');
+function updateCodeLayout() {
+  codeCells.forEach((cell, i) => { cell.textContent = verificationCode.value[i] || ''; });
+}
+function setMode(backup) {
+  codeWrap.classList.toggle('has-cells', !backup);
+  verificationCode.inputMode = backup ? 'text' : 'numeric';
+  verificationCode.pattern = backup ? '.+' : '[0-9]{6}';
+  verificationCode.maxLength = backup ? 32 : 6;
+  verificationCode.labels[0].textContent = backup
+    ? (english ? 'Enter a backup code' : '請輸入一組備用碼')
+    : (english ? 'Enter the 6-digit code from your authenticator' : '請輸入驗證器的 6 位數字');
+  mode.textContent = backup ? (english ? 'Use authenticator' : '使用驗證器') : backupLabel;
+  updateCodeLayout();
+}
+mode.hidden = false;
+mode.addEventListener('click', () => {
+  verificationCode.value = '';
+  setMode(codeWrap.classList.contains('has-cells'));
+  verificationCode.focus();
+});
+verificationCode.addEventListener('input', updateCodeLayout);
+setMode(false);
+</script>
 {% endblock %}

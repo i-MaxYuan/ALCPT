@@ -284,6 +284,7 @@ urlpatterns = [
                             system.ReportCategoryEdit.as_view(),
                             name='report_category_edit'),
                 ])),
+            re_path(r'^view_profile/?$', registration.Profile.as_view(), name='my_profile'),
             re_path(r'^view_profile/(?P<reg_id>[\w.@+-]+)$',
                     system.ViewProfile.as_view(),
                     name='view_profile'),
