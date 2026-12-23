@@ -1,4 +1,5 @@
-from .profile_forms import ProfileEditForm
+from django import forms
+from django.utils import timezone
 from django.core.exceptions import PermissionDenied
 from django.db.models.deletion import ProtectedError
 from django.views.decorators.http import require_POST
@@ -629,128 +630,54 @@ class UserMultiCreate(View,OnlineUserStat):
 
 
 
-# 更改使用者
+class AdminAccountForm(forms.Form):
+    email = forms.EmailField(required=False, max_length=254)
+    privileges = forms.MultipleChoiceField(
+        required=False, choices=[(role.name, role.name) for role in UserType]
+    )
+
+
 @method_decorator(permission_check(UserType.SystemManager), name='dispatch')
 class UserEdit(View):
-    template_name = 'user/edit_user.html'
-
-    def do_content_works(self, request, reg_id):
-        try:
-            edited_user = get_object_or_404(User, reg_id=reg_id)
-
-            # 權限列舉轉為 dict list（含 checked 狀態）
-            privileges = [
-                {
-                    "name": p.name,
-                    "label": _(p.value[1]),
-                    "checked": bool(edited_user.privilege & p.value[0]),
-                }
-                for p in UserType
-            ]
-
-            # 身分選項
-            identities = [
-                {"code": i.value[0], "label": i.value[1]} for i in Identity
-            ]
-
-            # 預設學生資料
-            student = None
-            #departments = Department.objects.none()
-            #squadrons = Squadron.objects.none()
-            departments = Department.objects.all()
-            squadrons = Squadron.objects.all()
-
-            # 若為學生身份，取資料
-            if edited_user.identity == Identity.Student.value[0]:
-                try:
-                    #student = edited_user.student
-                    student = getattr(edited_user, 'student', None)
-                    departments = Department.objects.all()
-                    squadrons = Squadron.objects.all()
-                except Student.DoesNotExist:
-                    student = None
-
-            return {
-                "edited_user": edited_user,
-                #"user": edited_user,
-                "student": student,
-                "privileges": privileges,
-                "identities": identities,
-                "departments": departments,
-                "squadrons": squadrons,
-                "user_edit_url": reverse("user_edit", args=[reg_id]),
-                "user_list_url": reverse("user_list"),
-            }
-
-        except User.DoesNotExist:
-            messages.error(request, f"User doesn't exist, register id - {reg_id}")
-            return {
-                "edited_user": None,
-                "user": None,
-                "student": None,
-                "privileges": [],
-                "identities": [{"code": i.value[0], "label": i.value[1]} for i in Identity],
-                "departments": Department.objects.none(),
-                "squadrons": Squadron.objects.none(),
-                "user_edit_url": "",
-                "user_list_url": reverse("user_list"),
-            }
+    def display(self, request, account, form):
+        return render(request, 'user/edit_user.html', {
+            'edited_user': account, 'form': form,
+            'roles': [(role.name, _(role.value[1])) for role in UserType],
+        })
 
     def get(self, request, reg_id):
-        context = self.do_content_works(request, reg_id)
-        return render(request, self.template_name, context)
+        account = get_object_or_404(User, reg_id=reg_id)
+        form = AdminAccountForm(initial={
+            'email': account.email or '',
+            'privileges': [r.name for r in UserType if account.privilege & r.value[0]],
+        })
+        return self.display(request, account, form)
 
+    @transaction.atomic
     def post(self, request, reg_id):
-        try:
-            edited_user = get_object_or_404(User, reg_id=reg_id)
-
-            identity = int(request.POST.get('identity') or edited_user.identity or 0)
-            is_student = identity == Identity.Student.value[0]
-            profile_form = ProfileEditForm(request.POST, request.FILES, user=edited_user, is_student=is_student)
-            if not profile_form.is_valid():
-                messages.error(request, ' '.join(error for errors in profile_form.errors.values() for error in errors))
-                return redirect('user_edit', reg_id=reg_id)
-            if profile_form.cleaned_data['cover_photo']:
-                edited_user.cover_photo = profile_form.cleaned_data['cover_photo']
-            if profile_form.cleaned_data['photo_file']:
-                edited_user.photo = profile_form.cleaned_data['photo_file']
-
-            # 更新權限
-            selected_privs = request.POST.getlist("privileges") or []
-            privilege_value = 0
-            for p in UserType:
-                if p.name in selected_privs:
-                    privilege_value |= p.value[0]
-
-            # 更新基本資料
-            edited_user.name = request.POST.get("name", edited_user.name)
-            new_email = request.POST.get("email", edited_user.email)
-            if new_email != edited_user.email:
-                edited_user.email_is_verified = False
-                edited_user.email = new_email
-            gender = request.POST.get("gender")
-            if gender:
-                edited_user.gender = int(gender)
-            edited_user.identity = identity
-            edited_user.privilege = privilege_value
-            with transaction.atomic():
-                edited_user.save()
-                if is_student:
-                    profile_form.save_student()
-                else:
-                    Student.objects.filter(user=edited_user).delete()
-
-            messages.success(request, "Successfully updated user.")
-            return redirect("user_list")
-
-        except Exception as e:
-            import traceback
-            print(traceback.format_exc())
-            messages.error(request, f"Failed to update user: {str(e)}")
-            context = self.do_content_works(request, reg_id)
-            return render(request, self.template_name, context)
-
-
+        account = get_object_or_404(User.objects.select_for_update(), reg_id=reg_id)
+        form = AdminAccountForm(request.POST)
+        if not form.is_valid():
+            return self.display(request, account, form)
+        fields = []
+        if 'privileges' in request.POST or 'roles_present' in request.POST:
+            account.privilege = sum(r.value[0] for r in UserType
+                                    if r.name in form.cleaned_data['privileges'])
+            fields.append('privilege')
+        email = form.cleaned_data['email']
+        changed = 'email' in request.POST and email != (account.email or '')
+        if changed:
+            account.email = email or None
+            account.email_is_verified = False
+            fields.extend(['email', 'email_is_verified'])
+            account.email_tokens.filter(used_at__isnull=True).update(used_at=timezone.now())
+        account.save(update_fields=fields)
+        if changed and email:
+            messages.success(request, 'Email updated. The user must verify the new address.'
+                             if request.LANGUAGE_CODE.startswith('en') else '信箱已更新，使用者須重新驗證新信箱。')
+        else:
+            messages.success(request, _('Successfully updated user.'))
+        return redirect('user_list')
 
 
 # @permission_check(UserType.SystemManager)

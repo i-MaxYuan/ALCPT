@@ -713,8 +713,9 @@ def verification(request):
 
 
 @login_required
+@transaction.atomic
 def verify_done(request, encode_email):
-    user = request.user
+    user = User.objects.select_for_update().get(pk=request.user.pk)
     record = inspect_token(encode_email, 'verify')
     if record is None or record.user_id != user.pk:
         messages.error(request, _("Invalid verification link."))
@@ -725,7 +726,7 @@ def verify_done(request, encode_email):
         return redirect('profile')
     user.email = record.pending_email
     user.email_is_verified = True
-    user.save()
+    user.save(update_fields=['email', 'email_is_verified'])
     messages.success(request, _("Verfication Success"))
     return redirect('profile')
 
