@@ -1,0 +1,10 @@
+.image-crop-dialog { width: min(94vw, 36rem); max-height: 90vh; overflow-y: auto; padding: 1.5rem; border: 0; border-radius: 1rem; color: #26384d; }
+.image-crop-dialog::backdrop { background: #091623ad; }
+.image-crop-dialog h2 { font-size: 1.4rem; }
+.image-crop-dialog p { font-size: .9rem; }
+.image-crop-dialog canvas { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: #e1e6e9; }
+.image-crop-dialog label { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: .75rem; margin-top: 1rem; }
+.image-crop-dialog input[type=range] { width: 100%; }
+.image-crop-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+.image-crop-actions button { min-height: 44px; padding: .5rem 1.2rem; border: 1px solid #8da4b5; border-radius: .5rem; background: white; color: #26384d; }
+.image-crop-actions #image-crop-confirm { background: #8da4b5; color: white; }

@@ -10,7 +10,7 @@
     </div>
     <div id="quick-roster">
         <div id="quick-people"></div>
-        <a href="{{ url('community') }}"><i class="fas fa-user-plus"></i> {{ 'Manage friends' if en else '新增與管理好友' }}</a>
+        <a href="{{ url('community') }}"><i class="fas fa-user-plus"></i> {{ 'Friends and groups' if en else '好友與群聊管理' }}</a>
     </div>
     <div id="quick-thread" hidden>
         <div id="chat-feed">
@@ -25,4 +25,4 @@
         </form>
     </div>
 </dialog>
-<script defer src="{{ static('javascript/friend-chat.js') }}?v=7"></script>
+<script defer src="{{ static('javascript/friend-chat.js') }}?v=8"></script>

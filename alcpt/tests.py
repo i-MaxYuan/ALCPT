@@ -30,9 +30,15 @@ class CommunityShareCodeTests(TestCase):
         self.assertEqual(len(friend), 8)
         self.assertEqual(share_code('friend', pk), friend)
         self.assertEqual(code_id('friend', friend.lower()), pk)
-        room = share_code('room', 42)
+        from alcpt.models import Classroom
+        from django.core import signing
+        cls = Classroom.objects.create(name='Sample', manager_id=pk)
+        room = share_code('room', cls.pk)
+        self.assertEqual(len(room), 6)
+        self.assertEqual(share_code('room', cls.pk), room)
+        self.assertEqual(code_id('room', signing.dumps(cls.pk, salt='community-room')), cls.pk)
         self.assertEqual(code_id('friend', friend), pk)
-        self.assertEqual(code_id('room', room), 42)
+        self.assertEqual(code_id('room', room.lower()), cls.pk)
         self.assertIsNone(code_id('room', friend))
         self.assertIsNone(code_id('friend', friend + 'x'))
 
@@ -470,6 +476,7 @@ class ComposeMailTests(TestCase):
 
     def test_preview_multiple(self, post):
         page = self.client.get(self.path)
+        self.assertContains(page, 'id="account-list" role="region"')
         self.assertContains(page, 'value="alice"')
         self.assertNotContains(page, 'pending-user')
         self.assertNotContains(page, 'invalid-user')
@@ -589,7 +596,11 @@ class FrontendProfileTests(TestCase):
         owner = User.objects.create_user(reg_id='owner22', email='owner22'+'@example.test', email_is_verified=True, mfa_enabled=True)
         self.sign_in(owner)
         path = reverse('profile_edit')
-        self.assertContains(self.client.get(path), 'name="cover_photo"')
+        edit_page = self.client.get(path)
+        self.assertContains(edit_page, 'name="cover_photo"')
+        self.assertContains(edit_page, 'id="image-crop-dialog"')
+        self.assertContains(edit_page, 'profile-crop.js')
+        self.assertContains(edit_page, 'image-crop.css')
         data = dict(name='Owner', gender=3)
         with self.settings(RENDER_EPHEMERAL_MEDIA=True):
             self.client.post(path, dict(data, cover_photo=self.cover()))
@@ -674,6 +685,49 @@ class FriendshipWorkflowTests(TestCase):
 
     def action(self, verb, other, **kwargs):
         return self.client.post(self.path, dict(action=verb, person=other.pk, **kwargs))
+
+    def test_class_chat_follows_membership(self):
+        from alcpt.models import Classroom
+        from alcpt.community import share_code
+        cls = Classroom.objects.get(manager=self.a)
+        code = share_code('room', cls.pk)
+        endpoint = reverse('room_chat', args=[cls.chatroom.pk])
+        self.assertContains(self.client.get(reverse('classrooms')), endpoint)
+        self.assertEqual(self.client.post(endpoint, {'body': 'Welcome'}).status_code, 201)
+        self.login_as(self.c)
+        self.assertEqual(self.client.get(endpoint).status_code, 404)
+        self.assertEqual(self.client.post(endpoint, {'body': 'No'}).status_code, 404)
+        self.client.post(reverse('classrooms'), {'action':'join_code', 'room_code':code.lower()})
+        self.assertEqual(self.client.get(endpoint).json()['messages'][0]['sender'], self.a.name)
+        cls.members.remove(self.c)
+        self.assertEqual(self.client.get(endpoint).status_code, 404)
+        cls.archived = True
+        cls.save()
+        self.login_as(self.a)
+        self.assertEqual(self.client.get(endpoint).status_code, 404)
+
+    def test_group_membership_and_history(self):
+        from alcpt.models import ChatRoom, Friendship
+        data = {'action':'new_group', 'name':'Group', 'friends':[self.b.pk, self.c.pk]}
+        self.assertEqual(self.client.post(self.path, data).status_code, 404)
+        for friend in (self.b, self.c):
+            Friendship.objects.create(first=self.a, second=friend, sender=self.a, accepted=True)
+        self.assertEqual(self.client.post(self.path, data).status_code, 302)
+        group = ChatRoom.objects.get(name='Group')
+        url = reverse('room_chat', args=[group.pk])
+        self.assertContains(self.client.get(self.path), url)
+        self.assertEqual(self.client.post(url, {'body':'  '}).status_code, 400)
+        self.assertEqual(self.client.post(url, {'body':'Hello'}).status_code, 201)
+        self.login_as(self.b)
+        roster = self.client.get(reverse('friend_presence'), {'contacts':1}).json()
+        self.assertIn(url, [g['url'] for g in roster['groups']])
+        item = self.client.get(url).json()['messages'][0]
+        self.assertEqual(item['body'], 'Hello')
+        self.assertFalse(item['mine'])
+        self.assertEqual(self.client.get(url, {'after':item['id']}).json()['messages'], [])
+        self.client.post(self.path, {'action':'leave_group', 'group':group.pk})
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {'body':'No'}).status_code, 404)
 
     def test_search_and_requests(self):
         from alcpt.models import Friendship, Proclamation

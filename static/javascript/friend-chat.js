@@ -80,6 +80,12 @@
     return img;
   }
 
+  function groupIcon() {
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-users mx-2';
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  }
   function bubble(m) {
     const row = document.createElement('div'), text = document.createElement('span');
     row.style.textAlign = m.mine ? 'right' : 'left';
@@ -93,9 +99,15 @@
       row.append(text, time);
     } else {
       const content = document.createElement('div');
+      if (current.group) {
+        const sender = document.createElement('small');
+        sender.className = 'd-block font-weight-bold mb-1';
+        sender.textContent = m.sender;
+        content.append(sender);
+      }
       content.append(text, time);
       row.className = 'incoming-message';
-      row.append(avatar(current.avatar), content);
+      row.append(current.group ? groupIcon() : avatar(current.avatar), content);
     }
     return row;
   }
@@ -132,7 +144,7 @@
           chat.scroll = false;
         }
       }
-      if (!previous) {
+      if (!previous && !chat.group) {
         const incoming = rows.filter(m => !m.mine).pop();
         if (incoming) chat.unseen = incoming.id;
         if (chat.unseen && !document.hidden && current === chat &&
@@ -170,8 +182,9 @@
     resetThread();
     showPanel(true);
     const photo = btn.querySelector('img')?.src || dialog.dataset.defaultAvatar;
-    current = {avatar:photo, person:btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
-    title.replaceChildren(avatar(photo), btn.dataset.name);
+    const group = btn.dataset.room;
+    current = {group, avatar:photo, person:group ? 'room-' + group : btn.dataset.person, url:btn.dataset.chat, ids:new Set(), scroll:true};
+    title.replaceChildren(group ? groupIcon() : avatar(photo), btn.dataset.name);
     note.textContent = (english ? 'Loading…' : '載入中…');
     older.hidden = true;
     submit.disabled = false;
@@ -183,7 +196,7 @@
     const count = el('quick-unread');
     count.hidden = !unread.size;
     count.textContent = unread.size;
-    people.querySelectorAll('button').forEach(btn => {
+    people.querySelectorAll('button[data-person]').forEach(btn => {
       btn.querySelector('b').hidden = !unread.has(Number(btn.dataset.person));
     });
   }
@@ -196,7 +209,7 @@
     try {
       const response = await fetch(dialog.dataset.status + '?contacts=1');
       if (!response.ok || response.redirected) throw Error();
-      const {contacts, online} = await response.json();
+      const {contacts, online, groups = []} = await response.json();
       if (version !== rosterVersion || current || !dialog.open) return;
       const focused = document.activeElement?.dataset.person;
       const buttons = contacts.map(person => {
@@ -214,8 +227,20 @@
         btn.onclick = () => openThread(btn);
         return btn;
       });
-      people.replaceChildren(...buttons);
-      if (!buttons.length) people.textContent = english ? 'Add a friend to start chatting.' : '尚無好友，先新增好友開始聊天。';
+      const rooms = groups.map(group => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-group';
+        Object.assign(btn.dataset, {room:group.id, name:group.name, chat:group.url});
+        const name = document.createElement('span'), kind = document.createElement('small');
+        name.textContent = group.name;
+        kind.textContent = group.classroom ? (english ? 'Class' : '班群') : (english ? 'Group' : '群聊');
+        btn.append(groupIcon(), name, kind);
+        btn.onclick = () => openThread(btn);
+        return btn;
+      });
+      people.replaceChildren(...rooms, ...buttons);
+      if (!rooms.length && !buttons.length) people.textContent = english ? 'Add a friend to start chatting.' : '尚無好友，先新增好友開始聊天。';
       updateUnread();
       if (focused) buttons.find(btn => btn.dataset.person === focused)?.focus({preventScroll:true});
     } catch {
@@ -235,6 +260,19 @@
   document.addEventListener('keydown', event => {
     if (dialog.open && event.key === 'Escape') dialog.close();
   });
+  document.querySelectorAll('[data-copy-room]').forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copyRoom);
+        btn.textContent = english ? 'Copied' : '已複製';
+      } catch { window.prompt(english ? 'Copy class code' : '複製班群代碼', btn.dataset.copyRoom); }
+    };
+  });
+  const groupId = new URLSearchParams(location.search).get('group');
+  if (groupId) {
+    const target = Array.from(document.querySelectorAll('[data-room]')).find(b => b.dataset.room === groupId);
+    if (target) openThread(target);
+  }
   document.querySelectorAll('[data-chat]').forEach(btn => btn.onclick = () => openThread(btn));
   const requested = new URLSearchParams(location.search).get('chat');
   if (requested) Array.from(document.querySelectorAll('[data-person]'))
@@ -262,7 +300,7 @@
       chat.error = '';
       chat.scroll = true;
       revision++;
-      reorder([Number(chat.person)]);
+      if (!chat.group) reorder([Number(chat.person)]);
       refresh(chat);
     } catch {
       if (current === chat) note.textContent = chat.error = (english ? 'Check this conversation before sending again.' : '傳送未確認，請先查看對話再重試。');

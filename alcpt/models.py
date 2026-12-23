@@ -663,3 +663,22 @@ class FriendMessage(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['friendship', 'id'], name='friend_message_order')]
+
+
+class ChatRoom(models.Model):
+    # Class chats always use the live classroom roster. Only private groups
+    # store their own name and membership.
+    classroom = models.OneToOneField(Classroom, null=True, blank=True, on_delete=models.CASCADE)
+    code = models.CharField(max_length=6, unique=True, null=True, blank=True)
+    name = models.CharField(max_length=60, blank=True)
+    members = models.ManyToManyField(User, related_name='chat_groups', blank=True)
+
+
+class RoomMessage(models.Model):
+    room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE)
+    body = models.CharField(max_length=1000)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['room', 'id'], name='room_message_page')]

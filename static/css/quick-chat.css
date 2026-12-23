@@ -46,3 +46,5 @@ body.app-page #friend-dialog {
 #chat-note { padding: 0 .8rem; font-size: .875rem; color: #465c72; }
 #chat-form { display: flex; gap: .5rem; padding: .75rem; }
 #chat-form input { min-width: 0; font-size: 1rem; }
+
+#quick-people button.quick-group::before { display: none; }

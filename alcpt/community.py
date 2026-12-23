@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from .online_status import users_with_online_status
-from .models import FriendCode, FriendMessage
+from .models import ChatRoom, FriendCode, FriendMessage, RoomMessage
 from django.db.models import F, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -35,7 +35,22 @@ def identifier(value):
     return int(value)
 
 
+def class_chat(pk):
+    for _ in range(6):
+        try:
+            with transaction.atomic():
+                room, _ = ChatRoom.objects.get_or_create(
+                    classroom_id=pk, defaults={'code': lambda: ''.join(
+                        secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))})
+                return room
+        except IntegrityError:
+            continue
+    raise RuntimeError('Unable to allocate class code')
+
+
 def share_code(kind, pk):
+    if kind == 'room':
+        return class_chat(pk).code
     if kind == 'friend':
         for _ in range(5):
             try:
@@ -50,6 +65,12 @@ def share_code(kind, pk):
 
 
 def code_id(kind, value):
+    if kind == 'room' and ':' not in value:
+        code = value.strip().replace('-', '').upper()
+        if len(code) != 6 or not code.isascii() or not code.isalnum():
+            return None
+        return ChatRoom.objects.filter(code=code, classroom__archived=False).values_list(
+            'classroom_id', flat=True).first()
     if kind == 'friend' and ':' not in value:
         code = value.strip().replace('-', '').upper()
         if len(code) != 8 or not code.isascii() or not code.isalnum():
@@ -170,6 +191,7 @@ def room_action(request, action):
             room.manager = get_object_or_404(User, reg_id=data['manager'].strip())
         targets = [room.manager_id]
         room.save()
+        class_chat(room.pk)
     elif action == 'archive':
         room.archived = True
         room.save(update_fields=['archived'])
@@ -224,6 +246,24 @@ def community(request):
             return redirect('community')
         if action in ('invite', 'invite_code', 'withdraw', 'decline', 'accept', 'remove', 'block', 'unblock'):
             return friend_action(request, action)
+        if action == 'new_group':
+            name = request.POST.get('name', '').strip()
+            ids = {identifier(v) for v in request.POST.getlist('friends')}
+            if not name or len(name) > 60 or len(ids) < 2:
+                messages.error(request, '請輸入群組名稱並選擇至少兩位好友。')
+                return redirect('community')
+            pairs = Friendship.objects.select_for_update().filter(
+                Q(first=me, second_id__in=ids) | Q(second=me, first_id__in=ids),
+                accepted=True, blocked=False)
+            if {b if a == me.pk else a for a, b in pairs.values_list('first_id', 'second_id')} != ids:
+                raise Http404
+            group = ChatRoom.objects.create(name=name)
+            group.members.add(me, *ids)
+            return redirect(reverse('community') + '?group=' + str(group.pk))
+        if action == 'leave_group':
+            group = get_object_or_404(me.chat_groups.filter(classroom=None), pk=identifier(request.POST.get('group')))
+            group.members.remove(me)
+            return redirect('community')
         return room_action(request, action)
 
     classes = request.resolver_match.url_name == 'classrooms'
@@ -232,9 +272,11 @@ def community(request):
     if not admin:
         rooms = rooms.filter(Q(manager=me) | Q(members=me)).distinct()
     if classes:
-        rooms = list(rooms.select_related('manager').prefetch_related('members'))
+        rooms = list(rooms.select_related('manager', 'chatroom').prefetch_related('members'))
         for room in rooms:
-            room.join_code = share_code('room', room.pk)
+            room.chat = getattr(room, 'chatroom', None) or class_chat(room.pk)
+            room.join_code = room.chat.code
+            room.can_chat = me.pk == room.manager_id or me in room.members.all()
         return render(request, 'community.html', dict(classes=True, admin=admin, rooms=rooms))
     links = ordered_links(me).select_related('first', 'second')
     contacts = FriendshipManager(me, links)
@@ -248,6 +290,7 @@ def community(request):
             Q(name__icontains=query) | Q(reg_id__iexact=query)
         ).order_by('name', 'pk')[:20]
     return render(request, 'community.html', dict(friend_code=share_code('friend', me.pk),
+                  groups=me.chat_groups.filter(classroom=None).prefetch_related('members').order_by('-pk'),
                   contacts=contacts, matches=matches, query=query, replay='guide' in request.GET))
 
 
@@ -279,7 +322,11 @@ def friend_presence(request):
             friend = pair.second if pair.first_id == me.pk else pair.first
             contacts.append({'id': friend.pk, 'name': friend.name or '使用者',
                              'avatar': friend.avatar_url, 'url': reverse('friend_chat', args=[pair.pk])})
-        return JsonResponse({'online': list(online_friends(me)), 'contacts': contacts})
+        groups = accessible_chats(me).select_related('classroom').order_by('-pk')
+        return JsonResponse({'online': list(online_friends(me)), 'contacts': contacts, 'groups': [
+            {'id': g.pk, 'name': g.classroom.name if g.classroom_id else g.name,
+             'classroom': bool(g.classroom_id), 'url': reverse('room_chat', args=[g.pk])}
+            for g in groups]})
     order = [b if a == me.pk else a for a, b in pairs.values_list('first_id', 'second_id')]
     return JsonResponse({'online': list(online_friends(me)), 'order': order})
 
@@ -313,7 +360,32 @@ def friend_chat(request, pair_id):
                 recipient_id=other, created_by=me, audience='friend_chat', is_read=False,
                 defaults={'title': '好友新訊息', 'text': f'{me.name or "好友"} 傳來新訊息，點選查看對話。'})
         return JsonResponse({'sent': True}, status=201)
-    history = FriendMessage.objects.filter(friendship=pair)
+    return message_page(request, FriendMessage.objects.filter(friendship=pair))
+
+
+def accessible_chats(user):
+    classes = Classroom.objects.filter(Q(manager=user) | Q(members=user), archived=False)
+    return ChatRoom.objects.filter(Q(classroom__in=classes) |
+                                   Q(classroom=None, pk__in=user.chat_groups.all()))
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def room_chat(request, room_id):
+    room = get_object_or_404(accessible_chats(request.user), pk=room_id)
+    if request.method == 'POST':
+        body = request.POST.get('body', '').strip()
+        if not body or len(body) > 1000:
+            return JsonResponse({'error': '請輸入 1 至 1000 字。'}, status=400)
+        RoomMessage.objects.create(room=room, sender=request.user, body=body)
+        return JsonResponse({'sent': True}, status=201)
+    return message_page(request, room.roommessage_set.select_related('sender'), group=True)
+
+
+def message_page(request, history, group=False):
+    me = request.user
     if request.GET.get('before'):
         history = history.filter(pk__lt=identifier(request.GET['before']))
     after = request.GET.get('after')
@@ -322,7 +394,8 @@ def friend_chat(request, pair_id):
     rows = list(history.order_by('pk' if after else '-pk')[:51])
     page = rows[:50] if after else reversed(rows[:50])
     return JsonResponse({'more': len(rows) > 50, 'messages': [
-        {'id': m.pk, 'mine': m.sender_id == me.pk, 'body': m.body, 'time': m.created.isoformat()}
+        {'id': m.pk, 'mine': m.sender_id == me.pk, 'body': m.body, 'time': m.created.isoformat(),
+         **({'sender': m.sender.name or f'#{m.sender_id}'} if group else {})}
         for m in page]})
 
 

@@ -18,6 +18,7 @@
 {% block stylesheets %}
 <link rel="stylesheet" href="{{ static('/css/registration/profile.css') }}?v=20261221-4">
 <link rel="stylesheet" href="{{ static('/css/registration/edit_profile.css') }}?v=20261221-3">
+<link rel="stylesheet" href="{{ static('/css/registration/image-crop.css') }}?v=1">
 {% endblock %}
 
 {% block content %}
@@ -92,8 +93,18 @@
         </div>
     </form>
 </main>
+<dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
+    <h2 id="image-crop-title">調整圖片</h2>
+    <p>調整縮放和位置，預覽即為儲存後的裁切範圍。</p>
+    <canvas id="image-crop-preview" aria-label="裁切預覽"></canvas>
+    <label>放大縮小 <input id="image-crop-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+    <label>左右位置 <input id="image-crop-x" type="range" min="0" max="100" value="50"></label>
+    <label>上下位置 <input id="image-crop-y" type="range" min="0" max="100" value="50"></label>
+    <p id="image-crop-error" role="alert" hidden></p>
+    <div class="image-crop-actions"><button type="button" id="image-crop-cancel">取消</button><button type="button" id="image-crop-confirm">確認裁切</button></div>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ static('/javascript/profile-cover.js') }}?v=20261222-1"></script>
+<script defer src="{{ static('/javascript/profile-crop.js') }}?v=1"></script>
 {% endblock %}

@@ -30,12 +30,13 @@ from alcpt.views import EmailSettingView
 
 
 # ^ means beginning of the line, $ means end of the line
-from alcpt.community import community, friend_chat, friend_presence, chat_alerts
+from alcpt.community import room_chat, community, friend_chat, friend_presence, chat_alerts
 
 urlpatterns = [
     path('account/<int:user_id>/cover/', system.user_cover, name='user_cover'),
     path('account/<int:user_id>/avatar/', system.user_avatar, name='user_avatar'),
     path('achievement/<int:achievement_id>/image/', system.achievement_image, name='achievement_image'),
+    path('community/rooms/<int:room_id>/', room_chat, name='room_chat'),
     path('community/presence/', friend_presence, name='friend_presence'),
     path('community/chat/<int:pair_id>/', friend_chat, name='friend_chat'),
     path('community/alerts/', chat_alerts, name='chat_alerts'),

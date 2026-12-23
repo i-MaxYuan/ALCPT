@@ -1,6 +1,11 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}統一寄送 Email｜ALCPT{% endblock %}
-{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}">{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}">
+<style>
+.form-page-card-body #account-list { box-sizing: border-box; max-height: calc(15rem + 1.5rem + 2px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #ced4da; border-radius: .25rem; padding: .75rem; }
+.form-page-card-body #account-list .account-option { display: block; box-sizing: border-box; height: 3rem; margin: 0; line-height: 3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.form-page-card-body #account-list .account-option input { vertical-align: middle; }
+</style>{% endblock %}
 {% block path %}<li class="breadcrumb-item active">統一寄送 Email</li>{% endblock %}
 {% block content %}
 <main class="form-page">
@@ -56,9 +61,9 @@
         <div id="recipients" class="form-page-field"><label for="account-search">搜尋並選擇收件人</label>
           <input class="form-control" id="account-search" type="search" placeholder="搜尋姓名或帳號" autocomplete="off">
           <p class="small mt-2">只列出已驗證信箱的帳戶，可複選。相同信箱只寄一次。</p>
-          <div id="account-list" style="max-height: 18rem; overflow-y: auto; border: 1px solid #ced4da; border-radius: .25rem; padding: .75rem">
+          <div id="account-list" role="region" aria-label="已驗證信箱的收件人" tabindex="0">
             {% for account in account_choices %}
-            <label class="account-option" style="display:block" data-search="{{ (account.name or '')|lower }} {{ account.reg_id|lower }}">
+            <label class="account-option" data-search="{{ (account.name or '')|lower }} {{ account.reg_id|lower }}">
               <input type="checkbox" name="accounts" value="{{ account.reg_id }}" {% if account.reg_id in selected_accounts %}checked{% endif %}>
               {{ account.name or '未設定姓名' }}（{{ account.reg_id }}）
             </label>
@@ -94,6 +99,7 @@
         }
         search.addEventListener('input', () => {
           const query = search.value.trim().toLowerCase();
+          document.getElementById('account-list').scrollTop = 0;
           let matches = 0;
           options.forEach(option => {
             const match = option.dataset.search.includes(query);

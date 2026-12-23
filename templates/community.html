@@ -22,7 +22,32 @@
 <a href="{{ url('community') }}">取消</a></form>
 {% else %}
 <nav class="community-tabs"><a href="{{ url('community') }}" class="{{ 'active' if not classes else '' }}">好友聊天</a><a href="{{ url('classrooms') }}" class="{{ 'active' if classes else '' }}">我的班級</a></nav>
+{% set en = request.LANGUAGE_CODE.startswith('en') %}
 {% if not classes %}
+<section class="card card-body mb-3">
+<h2 class="h5"><i class="fas fa-users" aria-hidden="true"></i> {{ 'Group chats' if en else '好友群聊' }}</h2>
+{% for g in groups %}
+<div class="d-flex align-items-center border-top py-2">
+<button type="button" class="btn btn-light text-left flex-grow-1" data-room="{{ g.pk }}" data-chat="{{ url('room_chat', args=[g.pk]) }}" data-name="{{ g.name|e }}">
+<i class="fas fa-comments"></i> {{ g.name|e }} · {{ g.members.all()|length }}</button>
+<details class="ml-2"><summary>{{ 'Members' if en else '成員' }}</summary>
+{% for member in g.members.all() %}<div>{{ (member.name or '使用者')|e }} #{{ member.pk }}</div>{% endfor %}
+<form method="post">{{ token() }}<input type="hidden" name="group" value="{{ g.pk }}">
+<button class="btn btn-outline-danger" name="action" value="leave_group" onclick="return confirm('{{ 'Leave this group?' if en else '確定退出群聊？' }}')">{{ 'Leave' if en else '退出群聊' }}</button></form></details>
+</div>
+{% endfor %}
+<details><summary class="text-primary">{{ '＋ Create group' if en else '＋ 建立群聊' }}</summary>
+{% if contacts.friends|length >= 2 %}
+<form class="d-block" method="post">{{ token() }}
+<label class="d-block">{{ 'Group name' if en else '群組名稱' }}<input class="form-control mt-1" name="name" maxlength="60" required></label>
+<p class="text-muted">{{ 'Choose at least two friends' if en else '勾選至少兩位好友' }}</p>
+<div style="max-height:14rem;overflow:auto">
+{% for f in contacts.friends %}<label class="d-block py-2"><input type="checkbox" name="friends" value="{{ f.pk }}"> {{ (f.name or '使用者')|e }} #{{ f.pk }}</label>{% endfor %}
+</div>
+<button class="btn btn-primary" name="action" value="new_group">{{ 'Start chat' if en else '建立並開始聊天' }}</button>
+</form>
+{% else %}<p>{{ 'Add at least two friends first.' if en else '請先加入至少兩位好友。' }}</p>{% endif %}
+</details></section>
 <section class="card card-body mb-3" id="friend-requests">
 <h1 class="h4">好友聊天 <small class="text-muted">（{{ contacts.friends|length }}）</small></h1>
 {% if contacts.requests or contacts.sent_requests %}
@@ -88,13 +113,17 @@
 {% else %}
 <h2 class="h4">我的班級</h2>
 <form method="post" class="mb-3">{{ token() }}<label for="room-code">輸入班群代碼</label>
-<input id="room-code" class="form-control" name="room_code" required><button class="btn btn-primary mt-2" name="action" value="join_code">加入班群</button></form>
+<input id="room-code" class="form-control" name="room_code" placeholder="6 碼，例如 A3K9PX" autocomplete="off" required><button class="btn btn-primary mt-2" name="action" value="join_code">加入班群</button></form>
 {% if admin %}<form method="post" class="mb-3">{{ token() }}
 <label>班級名稱 <input name="name" maxlength="80" required></label> <button name="action" value="create">建立班級</button></form>{% endif %}
 {% for r in rooms %}
 <section class="card card-body mb-3">
-<h3 class="h5">{{ r.name }}</h3><p>{{ r.description }}</p>
-<label>班群代碼 <input class="form-control" readonly value="{{ r.join_code }}"></label><small>取得代碼的人可直接加入，請只分享給受邀的人。</small>
+<div class="d-flex align-items-center justify-content-between flex-wrap mb-2">
+<h3 class="h5">{{ r.name|e }}</h3>
+{% if r.can_chat %}<button type="button" class="btn btn-primary" data-room="{{ r.chat.pk }}" data-chat="{{ url('room_chat', args=[r.chat.pk]) }}" data-name="{{ r.name|e }}"><i class="fas fa-comments"></i> {{ 'Class chat' if en else '班群聊天' }}</button>{% endif %}
+</div><p>{{ r.description|e }}</p>
+<div class="mb-1">班群代碼 <strong class="mx-2" style="letter-spacing:.15em">{{ r.join_code }}</strong>
+<button type="button" class="btn btn-outline-primary" data-copy-room="{{ r.join_code }}">{{ 'Copy' if en else '複製代碼' }}</button></div><small>取得代碼的人可直接加入，請只分享給受邀的人。</small>
 <p>班級公告　{{ r.notice or '尚無公告' }}</p>
 {% if admin or r.manager_id == user.pk %}
 <details><summary>管理班級</summary>
