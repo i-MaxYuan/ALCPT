@@ -123,3 +123,15 @@ backup_files/
 */__pycache__/*.pyc
 
 **/.DS_Store
+
+# Runtime files, database exports and private credentials
+/credentials.csv
+/*.sql
+*.dump
+/media/photos/*
+!/media/photos/default_badge.png
+!/media/photos/default_trophy.png
+!/media/photos/default_propic.png
+/media/covers/
+.pytest_cache/
+.ruff_cache/

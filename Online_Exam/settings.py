@@ -306,3 +306,32 @@ LOGGING = {
         },
     },
 }
+
+# Enable the database-backed features on Render after applying migrations.
+INSTALLED_APPS += ('axes', 'simple_history')
+AUTHENTICATION_BACKENDS = (
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+)
+MIDDLEWARE += ('simple_history.middleware.HistoryRequestMiddleware', 'axes.middleware.AxesMiddleware')
+AXES_ENABLED = env_flag('ALCPT_AXES_ENABLED', not env_flag('RENDER'))
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.25
+AXES_RESET_ON_SUCCESS = True
+AXES_DISABLE_ACCESS_LOG = True
+AXES_SENSITIVE_PARAMETERS = ['username', 'ip_address', 'reg_id', 'email', 'password', 'confirm', 'csrfmiddlewaretoken', 'captcha_0', 'captcha_1', 'next']
+SIMPLE_HISTORY_ENABLED = env_flag('ALCPT_AUDIT_ENABLED', not env_flag('RENDER'))
+
+if os.getenv('SENTRY_DSN'):
+    from Online_Exam.monitoring import start_monitoring
+    start_monitoring(os.environ['SENTRY_DSN'])
+
+# Both password auth (username) and MFA completion (reg_id) identify the same account.
+def axes_account(request, credentials):
+    values = credentials or {}
+    return values.get('username') or values.get('reg_id') or request.POST.get('reg_id')
+
+
+AXES_USERNAME_CALLABLE = axes_account
+AXES_LOCKOUT_CALLABLE = 'alcpt.middleware.login_cooldown'

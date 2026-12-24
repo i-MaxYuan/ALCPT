@@ -35,6 +35,7 @@ from django.dispatch import receiver, Signal
 from .achievement.achievement import TestAchievement, achievement_create, new_user_achievement_create, old_user_achievement_update
 from django.views.generic import View
 from django.utils.decorators import method_decorator
+from alcpt.score_stats import recent_scores, standing
 from alcpt.views import OnlineUserStat
 
 request_achievement_signal = Signal()
@@ -270,7 +271,7 @@ class ScoreList(View,OnlineUserStat):
     template_name = 'testee/score_list.html'
     
     def do_content_works(self,request,exam_type):
-        answer_sheets = AnswerSheet.objects.all().filter(user=request.user,exam__exam_type=exam_type,is_finished=True,score__isnull=False).order_by('exam__created_time')
+        answer_sheets = AnswerSheet.objects.all().filter(user=request.user,exam__exam_type=exam_type,is_finished=True,score__isnull=False).order_by('finish_time', 'pk')
         for i in list(ExamType):
             if int(exam_type) == i.value[0]:
                 tests_score = [i.name,i.value[1]]
@@ -279,13 +280,13 @@ class ScoreList(View,OnlineUserStat):
         layouts = go.Layout(title={'text':tests_score[1]+'成績分布圖(僅顯示近8次成績)'}, yaxis={'title':'分數','range':[0,101]},
                             xaxis_title='結束時間', font=dict(size=10,color='Black')) 
     
-        x_finish_time = list(timezone.localtime(x[0]).strftime('%Y%m%d%R') for x in answer_sheets.values_list('finish_time'))[-8:]
-        traces = go.Scatter(x=x_finish_time, 
-                            y=list(i[0] for i in answer_sheets.values_list('score'))[-8:],
-                            mode='lines+markers+text',
-                            marker={'color':'#FF5B00', 'symbol': 104, 'size': 20},
-                            text=list(i[0] for i in answer_sheets.values_list('score'))[-8:])
-    
+        recent = recent_scores(answer_sheets)
+        scores = [score for _, score in recent]
+        traces = go.Scatter(
+            x=[timezone.localtime(end).strftime('%Y%m%d%R') for end, _ in recent],
+            y=scores, mode='lines+markers+text',
+            marker={'color':'#FF5B00', 'symbol': 20}, text=scores)
+
         exam_fig = go.Figure(data=traces,layout=layouts)
         
         exam_line_chart = pyo.plot(exam_fig,output_type='div')
@@ -650,20 +651,7 @@ class ViewAnswersheetContent(View,OnlineUserStat):
             if answersheet.exam.exam_type == 1:
                 exam_average_score = answersheet.exam.average_score #平均成績
                 #PR = (100/有考試成績的人數*贏過的人數)+(100/有考試成績的人數*1/2)
-                exam_score_list = list(AnswerSheet.objects.filter(exam = answersheet.exam.id).order_by("score").exclude(score=None))
-                testee_count = len(exam_score_list) #有考試成績的人數
-
-
-                testee_surpassed = 0
-                for exam_score in exam_score_list:
-                    if request.user.id != exam_score.user_id:
-                        testee_surpassed+=1
-                    else:
-                        break
-
-                PR = int((100/testee_count*testee_surpassed)+(100/testee_count*1/2))
-                rank = testee_count - testee_surpassed
-
+                testee_count, rank, PR = standing(answersheet)
 
             all_questions = Question.objects.all()#.filter(forum=False)
             answers = answersheet.answer_set.order_by('pk') #QuerySet

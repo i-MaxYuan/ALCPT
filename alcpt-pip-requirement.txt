@@ -41,3 +41,7 @@ xlrd==2.0.2
 openpyxl==3.1.5
 et_xmlfile==2.0.0
 urllib3==2.8.1
+
+django-axes==9.1.1
+django-simple-history==3.13.0
+sentry-sdk==3.1.0

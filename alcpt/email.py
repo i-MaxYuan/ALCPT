@@ -12,7 +12,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from alcpt.models import EmailToken
+from alcpt.models import EmailToken, User
 
 logger = logging.getLogger(__name__)
 
@@ -70,14 +70,29 @@ def redeem_token(token, kind):
 
 
 def email_verified(verified_user, verified_email, request_user=None):
-    token = issue_token(verified_user, 'verify', verified_email)
+    token = issue_token(verified_user, 'pending_verify', verified_email)
     context = {'reg_id': verified_user.reg_id, 'url': settings.SITE_URL + reverse('verify_done', args=[token])}
     subject = 'ALCPT 信箱驗證'
     text = render_to_string('email/verify_email.txt', context)
     html = render_to_string('email/verify_email.html', context)
-    if not settings.GMAIL_API_ENABLED:
-        return send_alcpt_mail(subject, text, verified_email, html)
-    return send_gmail_verification(verified_email, subject, text, html)
+    # Keep the previous link usable if delivery fails. Never hold a lock during I/O.
+    pending = EmailToken.objects.filter(selector=token.split('.', 1)[0], kind='pending_verify')
+    try:
+        accepted = (send_gmail_verification(verified_email, subject, text, html)
+                    if settings.GMAIL_API_ENABLED else send_alcpt_mail(subject, text, verified_email, html))
+        if not accepted:
+            return 0
+        with transaction.atomic():
+            current = User.objects.select_for_update().get(pk=verified_user.pk)
+            if (current.email, current.email_is_verified) != (verified_user.email, verified_user.email_is_verified):
+                return 0
+            if not pending.filter(used_at__isnull=True).update(kind='verify'):
+                return 0
+            current.email_tokens.filter(kind='verify', used_at__isnull=True).exclude(
+                selector=token.split('.', 1)[0]).update(used_at=timezone.now())
+        return accepted
+    finally:
+        pending.delete()
 
 
 class GmailError(RuntimeError):

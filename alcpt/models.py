@@ -5,6 +5,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager,User
 
+from simple_history.models import HistoricalRecords
 from alcpt.definitions import UserType, Level,ExamType
 
 
@@ -78,6 +79,12 @@ class UserManager(BaseUserManager):
 # created_time: user's registration time
 # update_time: user update its profile time
 class User(AbstractBaseUser):
+    history = HistoricalRecords(user_db_constraint=False, excluded_fields=[
+        'password', 'last_login', 'browser', 'mfa_totp_secret', 'mfa_backup_codes',
+        'mfa_confirmed_at', 'invitation_window', 'invitation_count', 'guide_enabled',
+        'guide_done', 'friend_alerts', 'photo', 'cover_photo', 'introduction',
+        'gender', 'level', 'experience', 'name', 'email',
+    ])
     cover_photo = models.ImageField(upload_to='covers', null=True, blank=True)
     photo = models.ImageField(upload_to='photos', null=True, default="default_propic/default_propic.png")
     reg_id = models.CharField(max_length=50, unique=True)
@@ -314,6 +321,7 @@ class Exam(models.Model):
 # faulted_reason: reason of the question fault
 # state: state of the question
 class Question(models.Model):
+    history = HistoricalRecords(user_db_constraint=False)
     q_type = models.PositiveSmallIntegerField()
     q_file = models.FileField(upload_to='question_files', null=True)
     q_content = models.TextField(blank=True, null=True)
@@ -359,6 +367,10 @@ class Question(models.Model):
 # question: this option is related to what question
 # is_answer: if value is False that this option can't answer; True is the opposite
 class Choice(models.Model):
+    history = HistoricalRecords(user_db_constraint=False)
+    class Meta:
+        ordering = ['pk']
+
     c_content = models.CharField(max_length=255)
     question = models.ForeignKey('Question', on_delete=models.CASCADE)
     is_answer = models.BooleanField(default=False)
@@ -387,6 +399,7 @@ class Forum(models.Model):
 # is_finished: if value is False that this answer sheet does not finish; True is the opposite
 # score: score of the answer sheet
 class AnswerSheet(models.Model):
+    history = HistoricalRecords(user_db_constraint=False)
     exam = models.ForeignKey('Exam', on_delete=models.CASCADE, blank=True)
     user = models.ForeignKey('User', on_delete=models.SET_NULL, null=True)      # Student -> User
     finish_time = models.DateTimeField(auto_now_add=True)

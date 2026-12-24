@@ -11,7 +11,7 @@
 <main class="form-page">
 <section class="form-page-card">
 {% if receipt %}
-  <div class="form-page-card-header">{{ '郵件寄送結果' if receipt.finished else '郵件處理中' }}</div>
+  <div class="form-page-card-header">{{ '寄送中止，部分結果未確認' if receipt.finished and unknown else ('郵件寄送結果' if receipt.finished else '郵件處理中') }}</div>
   <div class="form-page-card-body form-page-receipt">
     <p>預計寄送 {{ receipt.total }} 封，另略過 {{ receipt.skipped }} 個帳號。</p>
     <dl class="row form-page-receipt">

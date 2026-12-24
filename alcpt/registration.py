@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.contrib.auth.password_validation import validate_password
 from django.conf import settings
+from botocore.exceptions import BotoCoreError, ClientError
 from django.core.cache import cache
 
 from Online_Exam.settings import LOGIN_REDIRECT_URL, LOGOUT_REDIRECT_URL
@@ -130,7 +131,7 @@ class Register(View):
         OnlineStatus.objects.create(user=user, online_status=False)
 
         # ---------- 自動登入並強制設定 MFA ----------
-        auth_user = auth.authenticate(username=reg_id, password=password)
+        auth_user = auth.authenticate(request, username=reg_id, password=password)
         if auth_user is not None:
             messages.success(request, _('Welcome! Please enable multi-factor authentication.'))
             return complete_login(request, auth_user, 'mfa_setup', force_next=True)
@@ -147,7 +148,7 @@ def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False
 
     if user.last_login is None and not force_next:
         request.session[MFA_SESSION_VERIFIED] = user.mfa_enabled
-        auth.login(request, user)
+        auth.login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         user.browser = request.session.session_key
         user.save(update_fields=['browser'])
 
@@ -164,7 +165,7 @@ def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False
                            squadrons=squadrons))
 
     request.session[MFA_SESSION_VERIFIED] = user.mfa_enabled
-    auth.login(request, user)
+    auth.login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     user.browser = request.session.session_key
     user.save(update_fields=['browser'])
     messages.success(request, _('Login Success.'))
@@ -452,10 +453,11 @@ def mfa_remove_remembered_device(request, device_id):
 @login_required
 def logout(request, relogin=False):
     session_id = request.COOKIES.get('sessionid')
-    if session_id and request.user.browser == session_id:
-        request.user.browser = None
-        request.user.save()
-        OnlineStatus.objects.filter(user=request.user).update(online_status=False)
+    if session_id:
+        with transaction.atomic():
+            changed = User.objects.filter(pk=request.user.pk, browser=session_id).update(browser=None)
+            if changed:
+                OnlineStatus.objects.filter(user=request.user).update(online_status=False)
 
     auth.logout(request)
 
@@ -512,12 +514,17 @@ class EditProfile(View,OnlineUserStat):
         if profile_form.cleaned_data['cover_photo']:
             user.cover_photo = profile_form.cleaned_data['cover_photo']
 
-        with transaction.atomic():
-            systemmanager.update_user(
-                user=user, name=name, gender=gender, introduction=introduction, photo=photo
-            )
-            if is_student and 'stu_id' in request.POST:
-                profile_form.save_student()
+        try:
+            with transaction.atomic():
+                systemmanager.update_user(
+                    user=user, name=name, gender=gender, introduction=introduction, photo=photo
+                )
+                if is_student and 'stu_id' in request.POST:
+                    profile_form.save_student()
+
+        except (BotoCoreError, ClientError, OSError):
+            messages.error(request, '圖片儲存失敗，原有資料已保留，請稍後再試。')
+            return redirect('profile_edit')
 
         messages.success(request, _('Saved profile successfully.'))
         return redirect('profile')
@@ -633,7 +640,7 @@ class ChangePassword(View, OnlineUserStat):
 
         user.set_password(new_password)
         user.update_time = timezone.now()
-        user.save()
+        user.save(update_fields=['password', 'update_time'])
         clear_remembered_devices(user)
 
         messages.success(request, _('Password changed successfully. Please login again.'))
@@ -671,7 +678,7 @@ def reset_password(request, encode_reg_id):
             user = redeemed.user
 
             user.set_password(new_password)
-            user.save()
+            user.save(update_fields=['password', 'update_time'])
             clear_remembered_devices(user)
             messages.success(request, _("Reset password successfully, please login with new password."))
             return redirect('login')

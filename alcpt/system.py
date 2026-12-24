@@ -12,6 +12,8 @@ from django.http import FileResponse, HttpResponseBadRequest
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 from PIL import Image
+from botocore.exceptions import BotoCoreError, ClientError
+from contextlib import ExitStack
 from django.urls import reverse
 from .email import issue_token
 import re
@@ -103,12 +105,16 @@ def _profile_image(request, user_id, field):
 def _stored_image(field, fallback):
     # Never expose a client-supplied media path or serve arbitrary uploads as HTML.
     try:
-        with field.storage.open(field.name, 'rb') as source:
+        with ExitStack() as stack:
+            source = stack.enter_context(field.storage.open(field.name, 'rb'))
             with Image.open(source, formats=['PNG', 'JPEG', 'GIF', 'WEBP']) as image:
                 mime = Image.MIME[image.format]
                 image.verify()
-        return FileResponse(field.storage.open(field.name, 'rb'), content_type=mime)
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            source.seek(0)
+            response = FileResponse(source, content_type=mime)
+            stack.pop_all()  # FileResponse owns the handle until streaming completes.
+            return response
+    except (BotoCoreError, ClientError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return redirect(fallback)
 
 

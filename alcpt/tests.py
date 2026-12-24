@@ -497,6 +497,16 @@ class ComposeMailTests(TestCase):
         self.assertContains(result, '沒有可寄送', status_code=400)
         post.assert_not_called()
 
+    def test_interrupted_batch_is_not_reported_as_success(self, post):
+        preview = self.client.post(self.path, dict(self.data, action='preview'))
+        post.return_value.status = 200
+        post.return_value.json.side_effect = [{'access_token': 'test'}, {'id': '1'}, OSError()]
+        data = dict(self.data, action='send', token=self.field(preview, 'token'))
+        result = self.client.post(self.path, data, follow=True)
+        self.assertContains(result, '寄送中止，部分結果未確認')
+        self.client.post(self.path, data)
+        self.assertEqual(post.call_count, 3)
+
     def test_expired_grant(self, post):
         token = self.field(self.client.get(self.path), 'send_token')
         post.return_value.status = 400

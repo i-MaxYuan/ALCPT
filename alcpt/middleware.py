@@ -79,3 +79,15 @@ class EnglishExamSystemMiddleware(MiddlewareMixin):
             messages.error(request, exception.message)
             return redirect(exception.redirect_url or '/')
         return None
+
+
+def login_cooldown(request, response, credentials=None):
+    """Keep the existing login template and message area during cooldown."""
+    from django.utils.translation import get_language
+
+    if (get_language() or '').startswith('en'):
+        notice = 'Too many sign-in attempts. Please try again in 15 minutes.'
+    else:
+        notice = '登入失敗次數過多，請於 15 分鐘後再試。'
+    messages.error(request, notice)
+    return redirect('login')

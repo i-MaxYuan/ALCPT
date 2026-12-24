@@ -1,0 +1,46 @@
+# 116-1 部署與回復
+
+本版以 alcpt 0028 為升級起點。先備份正式資料庫並確認 R2 有原始圖片。Git 停止追蹤舊備份、憑證檔和使用者圖片，不會自動將舊圖傳到 R2。在其他舊版工作目錄更新分支前，先將要保留的檔案備份到版本庫外。另行確認舊憑證已撤銷。
+
+## 本機檢查
+
+使用乾淨的虛擬環境，在專案根目錄執行下列指令。測試使用 SQLite 記憶體資料庫及模擬郵件。
+
+```sh
+python -m pip install -r requirements-dev.txt
+ruff check alcpt Online_Exam
+python -m pytest -q
+python manage.py makemigrations --check --dry-run --settings=Online_Exam.test_settings
+```
+
+## Render 與 TiDB
+
+使用 alcpt-pip-requirement.txt 安裝正式依賴。Render 平台設定 RENDER=true 時，兩項需新增資料表的功能預設關閉。首次上線時保持 ALCPT_AXES_ENABLED 和 ALCPT_AUDIT_ENABLED 為 false。使用已設定正式 TiDB 連線的環境，先確認目標與待執行的變更。若計畫出現非預期的回退或其他應用程式變更，先停下查明原因。
+
+```sh
+python manage.py showmigrations alcpt axes
+python manage.py migrate alcpt 0029 --plan
+python manage.py migrate axes --plan
+```
+
+確認計畫後執行。若有 TiDB 驅動相容性錯誤，先核對已建立資料表及遷移紀錄，避免直接重跑或跳過遷移。
+
+```sh
+python manage.py migrate alcpt 0029
+python manage.py migrate axes
+python manage.py showmigrations alcpt axes
+python manage.py check
+```
+
+確認 0029 和 axes 的遷移均已套用，再將下列項目填入 Render Environment 並重新部署。
+
+```ini
+ALCPT_AXES_ENABLED=true
+ALCPT_AUDIT_ENABLED=true
+```
+
+同一帳號與來源 IP 連續失敗 5 次，暫停 15 分鐘。未額外信任代理轉送的 IP。歷史紀錄從啟用後的模型儲存開始，涵蓋帳號權限及驗證狀態、題目、選項、答案卷。批次更新和直接 SQL 不經一般 save 訊號，沒有完整異動歷程。未保存密碼、MFA 密鑰或信箱地址。限制歷史表的讀取權限，因其含題目和成績。
+
+如需錯誤監控，在 Render 設定 SENTRY_DSN，留空時不啟用。只傳例外類型及程式位置，關閉追蹤和日誌。驗證信沿用現有 Gmail API 設定，批次寄信仍同步處理。寄送中止時先核對已寄件資料再重寄。
+
+上線後以測試帳號驗證登入及 MFA、信箱連結、同分成績與頭貼。確認 R2 物件存在並於重新部署後仍可讀取。若新功能出錯，先將兩個開關改回 false 並移除 SENTRY_DSN，再重新部署。保留已建立的歷史資料表。
