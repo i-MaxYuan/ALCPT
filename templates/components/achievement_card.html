@@ -9,19 +9,16 @@
             <p class="achievement-title">{{ item.name }}</p>
             <p class="achievement-key">{{ item.key }}</p>
 
-            {% if status_class == "unreceived" %}
-            <div class="progress mt-2">
-                <div class="progress-bar" style="width: {{ progress }}%;">{{ progress }}%</div>
-            </div>
+            {% if item.completion %}
+            <p class="mt-2">{{ progress }} / {{ item.completion }}</p>
             {% endif %}
 
-            <div class="d-flex justify-content-center gap-2 mt-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm">{{ trans("View") }}</button>
-                {% if allow_accept and progress >= 70 %}
-                <button type="button" class="btn btn-outline-primary btn-sm"
-                    onclick="window.location.href='{{ url('accept_achievement', args=[item.id, item.category]) }}'">{{ trans("Accept") }}</button>
-                {% endif %}
-            </div>
+            {% if allow_accept %}
+            <form method="post" action="{{ url('accept_achievement', args=[item.id, item.category]) }}">
+                <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
+                <button type="submit" class="btn btn-outline-primary btn-sm">{{ trans("Accept") }}</button>
+            </form>
+            {% endif %}
         </div>
     </div>
 </div>

@@ -3,18 +3,10 @@ import time, datetime, json, ast
 from django.db import connection, models
 from django.templatetags.static import static
 from django.urls import reverse
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager,User
-
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from simple_history.models import HistoricalRecords
-from alcpt.definitions import UserType, Level,ExamType
 
-
-from django.db.models.signals import post_save
-from django.dispatch import receiver
-from django.core.validators import RegexValidator
-
-
-#from alcpt.managerfuncs import ListField  # 假設你有自定義 ListField
+from alcpt.definitions import UserType, ExamType
 
 
 class ListField(models.TextField):
@@ -70,7 +62,6 @@ class UserManager(BaseUserManager):
             **extra_fields
         )
         return user
-
 
 
 # 使用者
@@ -168,8 +159,6 @@ class EmailToken(models.Model):
     used_at = models.DateTimeField(null=True, blank=True)
 
 
-
-
 class Achievement(models.Model):
     """ These objects are what people are earning when contributing """
     trophy = models.ImageField(upload_to='photos', default="default_trophy/default_trophy.png")
@@ -194,7 +183,6 @@ class Achievement(models.Model):
         return self.name
 
 
-
 class UserAchievement(models.Model):
     user = models.ForeignKey('User', on_delete=models.CASCADE)
     achievement = models.ForeignKey('Achievement', on_delete=models.PROTECT, related_name="userachievements")
@@ -202,11 +190,11 @@ class UserAchievement(models.Model):
     unlock = models.BooleanField(default=False)
     registered_at = models.DateTimeField(auto_now_add=True)
 
-# @receiver(post_save, sender=UserAchievement)
-# def update_userachievement(sender, instance, created, **kwargs):
-#     if created == False:
-#         if instance.unlock == True:
-#             print("achievement unlock!")
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'achievement'], name='unique_user_achievement'),
+        ]
+
 
 # 學系
 # department is ordered by id
@@ -302,8 +290,23 @@ class Exam(models.Model):
 
     @property
     def correct_rate(self):
-        return self.modified_times / self.use_freq * 100
+        if self.pk is None:
+            return 0
+        return self.answersheet_set.filter(
+            is_tested=True, is_finished=True, score__isnull=False,
+        ).aggregate(value=models.Avg('score'))['value'] or 0
 
+
+class QuestionQuerySet(models.QuerySet):
+    def with_valid_answer(self):
+        """Single-choice questions need all four options and exactly one answer."""
+        return self.alias(
+            option_count=models.Count('choice'),
+            answer_count=models.Count('choice', filter=models.Q(choice__is_answer=True)),
+        ).filter(option_count=4, answer_count=1)
+
+    def ready_for_use(self):
+        return self.filter(state=1).with_valid_answer()
 
 
 # 題目
@@ -322,6 +325,8 @@ class Exam(models.Model):
 # state: state of the question
 class Question(models.Model):
     history = HistoricalRecords(user_db_constraint=False)
+    objects = QuestionQuerySet.as_manager()
+
     q_type = models.PositiveSmallIntegerField()
     q_file = models.FileField(upload_to='question_files', null=True)
     q_content = models.TextField(blank=True, null=True)
@@ -356,7 +361,12 @@ class Question(models.Model):
 
     @property
     def correct_rate(self):
-        return self.correct_freq / self.issued_freq * 100
+        return 100 * self.q_correct_time / self.q_time if self.q_time else 0
+
+    def choice_at(self, position):
+        """Answer.selected is a one-based position in the displayed option order."""
+        choices = list(self.choice_set.all())
+        return choices[position - 1] if 1 <= position <= len(choices) else None
 
     def __str__(self):
         return self.q_content
@@ -368,12 +378,12 @@ class Question(models.Model):
 # is_answer: if value is False that this option can't answer; True is the opposite
 class Choice(models.Model):
     history = HistoricalRecords(user_db_constraint=False)
-    class Meta:
-        ordering = ['pk']
-
     c_content = models.CharField(max_length=255)
     question = models.ForeignKey('Question', on_delete=models.CASCADE)
     is_answer = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ('id',)
 
     def __str__(self):
         return self.c_content
@@ -415,7 +425,7 @@ class AnswerSheet(models.Model):
 # 單題答題內容
 # answer_sheet: this answer is related to what answer sheet
 # question: this answer is related to what question
-# selected: selected option id this question
+# selected 從 1 起算，依選項建立順序排列。-1 表示未作答。
 class Answer(models.Model):
     answer_sheet = models.ForeignKey('AnswerSheet', on_delete=models.CASCADE)
     question = models.ForeignKey('Question', on_delete=models.CASCADE)
@@ -566,7 +576,6 @@ class Reply(models.Model):
         return json.loads(self.content)
 
 
-
 class Word_library(models.Model):
     words = models.CharField(max_length=255, unique=True)
     translations = models.CharField(max_length=255)
@@ -685,6 +694,7 @@ class ChatRoom(models.Model):
     code = models.CharField(max_length=6, unique=True, null=True, blank=True)
     name = models.CharField(max_length=60, blank=True)
     members = models.ManyToManyField(User, related_name='chat_groups', blank=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
 
 
 class RoomMessage(models.Model):

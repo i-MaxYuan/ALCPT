@@ -22,7 +22,10 @@
 
                 <div class="text-right mb-3">
                     <a class="btn btn-success" href="{{ export_excel_url | default('#') }}">
-                        <i class="fa fa-file-excel-o"></i> 匯出完整成績
+                        <i class="fa fa-file-excel-o"></i> {{ 'Export scores' if nav_en else '匯出成績' }} Excel
+                    </a>
+                    <a class="btn btn-outline-danger" href="{{ export_pdf_url }}">
+                        <i class="fa fa-file-pdf-o"></i> {{ 'Export scores' if nav_en else '匯出成績' }} PDF
                     </a>
                 </div>
 
@@ -101,6 +104,7 @@
                 </table>
 
                 <!-- 圓餅圖 & 長條圖 -->
+                <script src="{{ url('plotly_js') }}"></script>
                 {% if pie_chart %}
                     {% autoescape off %}{{ pie_chart }}{% endautoescape %}
                 {% endif %}

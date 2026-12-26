@@ -1,39 +1,32 @@
-import os
-import time
-from datetime import datetime
-from django.core import management
-from django.conf import settings
-from alcpt.mfa import cleanup_expired_remembered_devices
-#from django_cron import CronJobBase, Schedule
+import logging
 
-#from Online_Exam import urls
-#
-#from .models import DbBackupTime  # django.core.exceptions.AppRegistryNotReady: Apps aren't loaded yet.
+from django.conf import settings
+from django.core import management
+
+from alcpt.email import send_account_mail
+from alcpt.mfa import cleanup_expired_remembered_devices
+
+logger = logging.getLogger(__name__)
 
 
 def backup():
     try:
-        print("printed from crontab"+str(datetime.now()))
-        management.call_command("dbbackup")
-    except Exception as e:
-        print(e)
-    finally:
-        print("\n")
+        management.call_command('dbbackup', clean=settings.DBBACKUP_AUTO_CLEAN)
+    except Exception:
+        logger.exception('Database backup failed')
+        if settings.DBBACKUP_ALERT_EMAIL:
+            try:
+                send_account_mail(settings.DBBACKUP_ALERT_EMAIL, 'ALCPT 資料庫備份失敗',
+                                  '請查看主機排程紀錄，並確認最近一次成功備份的時間。')
+            except Exception:
+                logger.error('Backup notification could not be delivered.')
+        raise
+
 
 def restore():
-    management.call_command("dbrestore")
+    management.call_command('dbrestore')
 
 
 def cleanup_expired_mfa_devices():
     deleted, _ = cleanup_expired_remembered_devices()
-    print("removed {} expired MFA remembered device(s)".format(deleted))
-
-'''
-def cron_time(): #unused
-    min = "/10"
-    hour = ""
-    day_of_month = ""
-    month = ""
-    day_of_week = ""
-    return(f"*{min} *{hour} *{day_of_month} *{month} *{day_of_week}")
-'''
+    print('removed {} expired MFA remembered device(s)'.format(deleted))

@@ -10,18 +10,11 @@ class UserType(Enum):
     Viewer = (0b10, 'Viewer', _('Viewer'))
     Testee = (0b1, 'Testee', _('Testee'))
 
-    # @staticmethod
-    # def type_value(privilege: str):
-    #     return UserType.__members__.get(privilege).value[0]
-
 
 # Various types of questions
 class QuestionType(Enum):
-    # QA = (1, '聽力／問答')
-    # ShortConversation = (2, '聽力／簡短對話')
-    # Grammar = (3, '閱讀／文法')
-    # Phrase = (4, '閱讀／名詞片語')
-    # ParagraphUnderstanding = (5, '閱讀／段落理解')
+
+
     QA = (1, _('Listening/QA'))
     ShortConversation = (2, _('Listening/Conversation'))
     Grammar = (3, _('Reading/Grammar'))

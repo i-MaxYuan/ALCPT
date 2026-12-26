@@ -16,7 +16,15 @@
     <div class="container py-5">
         <h2 class="mb-4">{{ trans("Achievement List") }}</h2>
 
-        {% import "components/achievement_card.html" as cards %}
+        {% import "components/achievement_card.html" as cards with context %}
+        {% if unreceived_achievements %}
+        <h4 class="mt-4">{{ 'Available achievements' if nav_en else '可領取的成就' }}</h4>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+            {% for achievement in unreceived_achievements %}
+                {{ cards.card(achievement, allow_accept=True) }}
+            {% endfor %}
+        </div>
+        {% endif %}
 
         {# === Completed === #}
         <h4 class="mt-4">{{ trans("Completed Achievements") }}</h4>
@@ -29,7 +37,7 @@
                     "badge-success completed-badge",
                     trans("Completed"),
                     False,
-                    achievement.completion
+                    achievement.progress
                 ) }}
             {% else %}
                 <p class="text-muted">{{ trans("No completed achievements yet.") }}</p>
@@ -47,7 +55,7 @@
                     "badge-secondary",
                     trans("Unfinished"),
                     False,
-                    achievement.completion
+                    achievement.progress
                 ) }}
             {% else %}
                 <p class="text-muted">{{ trans("No unfinished achievements yet.") }}</p>

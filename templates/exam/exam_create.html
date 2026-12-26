@@ -1,9 +1,7 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Exam Create") }}{% endblock %}
 
-{% block scripts %}
-<!-- <script src="{{ static('/javascript/exam/exam_create.js') }}"></script> -->
-{% endblock %} {% block path %}
+{% block path %}
 <li class="breadcrumb-item" aria-current="page">
     <a href="{{ url('exam_list') }}">{{trans("Exam List")}}</a>
 </li>
@@ -23,10 +21,10 @@
                         <div class="card-body">
                             <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">
 
-                                {{trans("Exam Name")}}<span id="name_invalid" class="name_invalid"></span>
+                                {{trans("Exam Name")}}
                             </h5>
                             <p class="card-text">
-                                <input class="form-control" type="text" onkeyup="unique_name({{ exam_names }}, this)" name="exam_name" required />
+                                <input class="form-control" type="text" maxlength="100" name="exam_name" required />
                             </p>
 
                             <div class="dropdown-divider"></div>
@@ -34,14 +32,12 @@
                             <br>
                             <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">
 
-                                {{trans("Test Paper")}}<a href="{{ url('testpaper_create') }}"><i class="fa fa-plus-circle"></i></a><span id="group_invalid" class="group_invalid"></span>
+                                {{trans("Test Paper")}}<a href="{{ url('testpaper_create') }}"><i class="fa fa-plus-circle"></i></a>
                             </h5>
 
 
 
                             <select class="custom-select custom-select-sm" name="selected_testpaper" id="selected_testpaper" required style="font-size:18px;">
-                                <p class="card-text" >
-
                                     <option value="" disabled selected>
                                         {{trans("Choose Test Paper")}}
                                     </option>
@@ -50,7 +46,6 @@
                                         {{ testpaper.name }}
                                     </option>
                                     {% endfor %}
-                                </p>
                             </select>
 
                             <div class="dropdown-divider"></div>
@@ -58,13 +53,12 @@
                             <br>
                             <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">
 
-                                {{trans("Group")}}<a href="{{ url('testee_group_create') }}"><i class="fa fa-plus-circle"></i></a><span id="group_invalid" class="group_invalid"></span>
+                                {{trans("Group")}}<a href="{{ url('testee_group_create') }}"><i class="fa fa-plus-circle"></i></a>
                             </h5>
 
 
 
                             <select class="custom-select custom-select-sm" name="selected_group" id="selected_group" required style="font-size:18px;">
-                                <p class="card-text" >
                                     <option value="" disabled selected  >
 
                                         {{trans("Choose Testee Group")}}
@@ -72,18 +66,7 @@
                                     {% for group in groups %}
                                     <option value="{{ group.id }}">{{ group.name }}</option>
                                     {% endfor %}
-                                </p>
                             </select>
-                            <!-- <select class="custom-select custom-select-sm" name="achievement" id="achievement" required>
-                                <p class="card-text">
-                                    <option value="" disabled selected>
-                                        {{trans("Choose Achievement")}}
-                                    </option>
-                                    {% for achievement in special_exam_achievements %}
-                                    <option value="{{ achievement.id }}">{{ achievement.name }}</option>
-                                    {% endfor %}
-                                </p>
-                            </select> -->
 
                             <div class="dropdown-divider"></div>
 
@@ -102,22 +85,22 @@
                                 {{trans("Time")}}:
                                 <select name="start_time_hour" required>
                                     {% for hour in hourList %}
-                                    <option value="{{ hour }}">{{ hour }}</option>
+                                    <option value="{{ hour }}">{{ "%02d"|format(hour) }}</option>
                                     {% endfor %}
                                 </select>
                                 <select name="start_time_minute" required>
                                     {% for minute in minuteList %}
-                                    <option value="{{ minute }}">{{ minute }}</option>
+                                    <option value="{{ minute }}">{{ "%02d"|format(minute) }}</option>
                                     {% endfor %}
                                 </select>
                             </p>
                             <br>
                             <h5 class="card-subtitle mb-2 text-muted" style="font-size:25px;">
-                                {{trans("Duration")}}({{trans("min")}})<span id="duration_invalid" class="duration_invalid"></span>
+                                {{trans("Duration")}}({{trans("min")}})
                             </h5>
                             <p class="card-text">
 
-                                <input class="form-control" type="text" name="duration" value="40" required />
+                                <input class="form-control" type="number" min="1" max="32767" name="duration" value="40" required />
                             </p>
 
                             <div class="float-right">

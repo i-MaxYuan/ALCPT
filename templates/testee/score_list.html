@@ -10,18 +10,14 @@
 <main class="score-record">
     <div class="container">
         <ul class="nav nav-tabs">
-        <!--<ul class="nav nav-tabs" id="newTab" role="tablist">-->
             <li class="nav-item">
                 <a class="nav-link activate" id="exam-list-tab" href="{{url ('testee_score_list', args=[1])}}">{{trans("Exam Score")}}</a>
-                <!--<a class="nav-link activate" id="exam-list-tab" data-toggle="tab" href="#exam-data-list" role="tab" aria-controls="data-list" aria-selected="true">{{trans("Exam Score")}}</a>-->
             </li>
             <li class="nav-item">
                 <a class="nav-link" id="reading-list-tab" href="{{url ('testee_score_list', args=[4])}}">{{trans("Reading Practice Score")}}</a>
-                <!--<a class="nav-link" id="reading-list-tab" data-toggle="tab" href="#reading-data-list" role="tab" aria-controls="data-list" aria-selected="false">{{trans("Reading Practice Score")}}</a>--> 
                 </li>
             <li class="nav-item">
                 <a class="nav-link" id="listening-list-tab" href="{{url ('testee_score_list', args=[3])}}">{{trans("Listening Practice Score")}}</a>
-                <!--<a class="nav-link" id="listening-list-tab" data-toggle="tab" href="#listening-data-list" role="tab" aria-controls="data-list" aria-selected="false">{{trans("Listening Practice Score")}}</a>-->
             </li>
         </ul>
 
@@ -46,15 +42,7 @@
                                         {% for answersheet in answer_sheets_exam %}
                                         <tr style="cursor: pointer" onclick="window.location.href='{{ url('view_answersheet_content', args=[answersheet.id]) }}'">
                                             <td class="text-center" data-title="Name">{{ answersheet.exam }}</td>
-                                            {% if answersheet.is_tested == False %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">未進行測驗</td>
-                                            {% elif answersheet.is_finished == False and answersheet.is_tested == True %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">考試尚未結束</td>
-                                            {% elif answersheet.is_finished == True and answersheet.score  < 60 %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">{{ answersheet.score }}</td>
-                                            {% else %}
-                                            <td class="text-center" data-title="Type" style="color: #00A600">{{ answersheet.score }}</td>
-                                            {% endif %}
+                                            <td class="text-center" data-title="Type" style="color: {{ '#c12e2a' if answersheet.score < 60 else '#00A600' }}">{{ answersheet.score }}</td>
                                             <td class=" text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
                                         </tr>
                                         {% else %}
@@ -67,6 +55,7 @@
                             </div>
                         </div>
                         <div class="col-md-8">
+                            <script src="{{ url('plotly_js') }}"></script>
                             {% autoescape off %}
                             {{ exam_line_chart }}
                             {% endautoescape %}
@@ -78,116 +67,9 @@
 
                 </div>
             </div>
-
-
-
-        <!--    <div class="tab-pane fade show" id="reading-data-list" role="tabpanel" aria-labelledby="reading-list-tab">
-                <div class="container">
-                    <div class="row justify-content-center" style="padding-top: 40px">
-                        <div class="col-md-6">
-                            <h3>{{trans("Reading Practice Score")}}</h3>
-
-                            <div class="table-responsive-md">
-                                <table class="table table-hover table-bordered table-striped table-mc-light-blue">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th class="text-center">{{trans("Name")}}</th>
-                                            <th class="text-center">{{trans("Score")}}</th>
-                                            <th class="text-center">{{trans("Finish Time")}}</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {% for answersheet in answer_sheets_reading %}
-                                        <tr style="cursor: pointer" onclick="window.location.href='{{ url('view_answersheet_content', args=[answersheet.id]) }}'">
-                                            <td class="text-center" data-title="Name">{{ answersheet.exam }}</td>
-                                            {% if answersheet.is_finished == False and answersheet.is_tested == True %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">尚未答題結束</td>
-                                            {% elif answersheet.is_finished == True and answersheet.score  < 60 %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">{{ answersheet.score }}</td>
-                                            {% else %}
-                                            <td class="text-center" data-title="Type">{{ answersheet.score }}</td>
-                                            {% endif %}
-                                            <td class="text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
-                                        </tr>
-                                        {% else %}
-                                        <tr style="cursor: pointer" onclick="window.location.href='{{ url('testee_practice_create', args=['reading']) }}'">
-                                            <td class="text-center" colspan="5">{{trans("No Data")}}... <a href=" {{ url('testee_practice_create', args=['reading']) }}" style="color:#70a8e0">{{trans("Start your first reading practice!")}}</a></td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            {% autoescape off %}
-                            {{ reading_line_chart }}
-                            {% endautoescape %}
-                            {% autoescape off %}
-                            {{ reading_pie_chart }}
-                            {% endautoescape %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="tab-pane fade show" id="listening-data-list" role="tabpanel" aria-labelledby="listening-list-tab">
-                <div class="container">
-                    <div class="row justify-content-center" style="padding-top: 40px">
-                        <div class="col-md-6">
-                            <h3>{{trans("Listening Practice Score")}}</h3>
-                            <div class="table-responsive-md">
-                                <table class="table table-hover table-bordered table-striped table-mc-light-blue">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th class="text-center">{{trans("Name")}}</th>
-                                            <th class="text-center">{{trans("Score")}}</th>
-                                            <th class="text-center">{{trans("Finish Time")}}</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {% for answersheet in answer_sheets_listening %}
-                                        <tr style="cursor: pointer" onclick="window.location.href='{{ url('view_answersheet_content', args=[answersheet.id]) }}'">
-                                            <td class="text-center" data-title="Name">{{ answersheet.exam }}</td>
-                                            {% if answersheet.is_finished == False and answersheet.is_tested == True %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">尚未答題結束</td>
-                                            {% elif answersheet.is_finished == True and answersheet.score  < 60 %}
-                                            <td class="text-center" data-title="Type" style="color: #c12e2a">{{ answersheet.score }}</td>
-                                            {% else %}
-                                            <td class="text-center" data-title="Type">{{ answersheet.score }}</td>
-                                            {% endif %}
-                                            <td class="text-center" data-title="Finish Time">{{ (answersheet.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
-                                        </tr>
-                                        {% else %}
-                                        <tr style="cursor: pointer" onclick="window.location.href='{{ url('testee_practice_create', args=['listening']) }}'">
-                                            <td class="text-center" colspan="5">{{trans("No Data")}}... <a href=" {{ url('testee_practice_create', args=['listening']) }}" style="color:#70a8e0">{{trans("Start your first listening practice!")}}</a>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            {% autoescape off %}
-                            {{ listening_line_chart }}
-                            {% endautoescape %}
-                            {% autoescape off %}
-                            {{ listening_pie_chart }}
-                            {% endautoescape %}
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </main>
-<style>
-    .exam-record .container #tabContent table>tbody>tr>td {
-        vertical-align: middle;
-    }
-</style>-->
 {% endblock %}
 
 {% block navbarFocused %}

@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 from botocore.exceptions import ClientError
 from django.contrib import auth
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
@@ -76,6 +76,9 @@ class StabilityTests(TestCase):
         Answer.objects.create(answer_sheet=sheet, question=question, selected=1)
         self.assertEqual(calculate_score(exam.pk, sheet), 100)
         self.assertEqual(sheet.history.first().score, 100)
+        # The sheet has no participation flag, so it cannot contribute to the exam average.
+        exam.refresh_from_db()
+        self.assertEqual(exam.average_score, 0)
 
     def test_history_excludes_credentials(self):
         names = {f.name for f in User.history.model._meta.fields}
@@ -98,25 +101,6 @@ class StabilityTests(TestCase):
         send.return_value = 1
         self.assertTrue(email_verified(self.user, self.user.email))
         self.assertIsNone(inspect_token(old, "verify"))
-
-    def test_image_stream_reused(self):
-        buf = BytesIO()
-        Image.new("RGB", (3, 3)).save(buf, "PNG")
-        data = buf.getvalue()
-        field = Mock()
-        field.storage.open.return_value = BytesIO(data)
-        result = _stored_image(field, "/default")
-        self.assertEqual(b"".join(result.streaming_content), data)
-        result.close()
-        self.assertTrue(field.storage.open.return_value.closed)
-        field.storage.open.assert_called_once()
-
-    def test_storage_failure_falls_back(self):
-        field = Mock()
-        field.storage.open.side_effect = ClientError(
-            {"Error": {"Code": "503"}}, "GetObject"
-        )
-        self.assertEqual(_stored_image(field, "/default").url, "/default")
 
     def test_monitoring_drops_content(self):
         event = {
@@ -150,3 +134,26 @@ class StabilityTests(TestCase):
             self.assertIsNone(attempt(self.user, "incorrect"))
         self.assertIsNone(attempt(self.user, "example"))
         self.assertEqual(attempt(other, "example"), other)
+
+
+class ImageStorageTests(TransactionTestCase):
+    # FileResponse.close() sends request_finished. Keep this stream-only check
+    # outside the database transaction shared by the account tests.
+    def test_image_stream_reused(self):
+        buf = BytesIO()
+        Image.new("RGB", (3, 3)).save(buf, "PNG")
+        data = buf.getvalue()
+        field = Mock()
+        field.storage.open.return_value = BytesIO(data)
+        result = _stored_image(field, "/default")
+        self.assertEqual(b"".join(result.streaming_content), data)
+        result.close()
+        self.assertTrue(field.storage.open.return_value.closed)
+        field.storage.open.assert_called_once()
+
+    def test_storage_failure_falls_back(self):
+        field = Mock()
+        field.storage.open.side_effect = ClientError(
+            {"Error": {"Code": "503"}}, "GetObject"
+        )
+        self.assertEqual(_stored_image(field, "/default").url, "/default")

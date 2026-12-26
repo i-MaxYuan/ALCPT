@@ -9,11 +9,9 @@
 {% block scripts %}
 <script>
     function file_not_empty() {
-        if (document.getElementById('questions_file')) {
-            document.getElementById('submit').disabled = false;
-        } else {
-            document.getElementById('submit').disabled = true;
-        }
+        const input = document.getElementById('questions_file');
+        document.getElementById('submit').disabled = !input.files.length;
+        input.nextElementSibling.textContent = input.files[0]?.name || '';
     }
 </script>
 {% endblock %}
@@ -47,16 +45,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <script>
-                                // to change the label, the selected file name will display
-                                $(".custom-file-input").on("change", function() {
-                                    var fileName = $(this).val().split("\\").pop();
-                                    $(this)
-                                        .siblings(".custom-file-label")
-                                        .addClass("selected")
-                                        .html(fileName);
-                                });
-                            </script>
+                            <p>{{ 'Use row 1 for headers. Enter questions from row 2 and select the answer by number (1–4).' if nav_en else '請在第一列填標題，從第二列輸入題目。正解請填選項編號（1–4）。' }}</p>
 
                             <p class="card-text"></p>
 
@@ -70,9 +59,9 @@
                             <h5 class="card-subtitle mb-2 text-muted">{{trans("Tips")}}</h5>
                             <p class="card-text mark">
                                 <strong>{{trans("Type")}}</strong><br />
-                                1 -> {{trans("Grammar")}}<br />
-                                2 -> {{trans("Phrase")}}<br />
-                                3 -> {{trans("Paragraph Understanding")}}<br />
+                                3 -> {{trans("Grammar")}}<br />
+                                4 -> {{trans("Phrase")}}<br />
+                                5 -> {{trans("Paragraph Understanding")}}<br />
                             </p>
                             <hr />
                             <p class="card-text mark">

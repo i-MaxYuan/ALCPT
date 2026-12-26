@@ -1,8 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
-from django.http import HttpResponseRedirect
-from .exceptions import PermissionWrongError
 from . import registration
 
 
@@ -26,13 +24,3 @@ def permission_check(required_privilege, *alternatives):
             return view(request, *args, **kwargs)
         return check
     return decorator
-
-
-
-# customized redirect
-def custom_redirect(url_name, *args, **kwargs):
-    from django.urls import reverse
-    from urllib.parse import urlencode
-    url = reverse(url_name, args=args)
-    params = urlencode(kwargs)
-    return HttpResponseRedirect(url + "?%s" % params)

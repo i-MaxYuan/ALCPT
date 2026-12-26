@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/1.8/ref/settings/
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 import os
+import shlex
 from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -71,21 +72,17 @@ INSTALLED_APPS = (
     'dbbackup',#資料庫備份
 )
 
+CRONTAB_LOCK_JOBS = True
+_cron_log = os.environ.get('CRON_LOG_PATH', os.path.join(BASE_DIR, 'logs', 'crontab.log'))
+_cron_output = f'>> {shlex.quote(_cron_log)} 2>&1'
 CRONJOBS = [
-    ('*/1 * * * *', 'alcpt.cron.backup', '>>' + os.environ.get(
-        'CRON_LOG_PATH', os.path.join(BASE_DIR, 'logs', 'crontab.log')
-    )),
-    ('15 3 * * *', 'alcpt.cron.cleanup_expired_mfa_devices', '>>' + os.environ.get(
-        'CRON_LOG_PATH', os.path.join(BASE_DIR, 'logs', 'crontab.log')
-    )),
+    (os.getenv('DBBACKUP_CRON', '5 * * * *'), 'alcpt.cron.backup', _cron_output),
+    ('15 3 * * *', 'alcpt.cron.cleanup_expired_mfa_devices', _cron_output),
 ]
-
-#備份路徑,記得設定為自己的路徑
-DBBACKUP_STORAGE = 'django.core.files.storage.FileSystemStorage'
-DBBACKUP_STORAGE_OPTIONS = {
-    'location': os.environ.get('DBBACKUP_LOCATION', os.path.join(BASE_DIR, 'backup_files'))
-}
-#備份主設定
+DBBACKUP_CONNECTOR_MAPPING = {'mysql.connector.django': 'dbbackup.db.mysql.MysqlDumpConnector'}
+DBBACKUP_AUTO_CLEAN = env_flag('DBBACKUP_AUTO_CLEAN', False)
+DBBACKUP_CLEANUP_KEEP = max(1, int(os.getenv('DBBACKUP_CLEANUP_KEEP', '168')))
+DBBACKUP_ALERT_EMAIL = os.getenv('DBBACKUP_ALERT_EMAIL', '').strip()
 
 MIDDLEWARE = (
     'django.middleware.security.SecurityMiddleware',
@@ -210,6 +207,7 @@ CAPTCHA_BACKGROUND_COLOR = 'white'  # 驗證碼顏色
 # https://docs.djangoproject.com/en/1.8/topics/i18n/
 
 TIME_ZONE = 'Asia/Taipei'
+PDF_CJK_FONT = os.environ.get('PDF_CJK_FONT', '')
 
 # 國際化
 USE_I18N = True
@@ -260,6 +258,15 @@ if MEDIA_S3_ENABLED:
         },
         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
     }
+else:
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
+STORAGES['dbbackup'] = {
+    'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    'OPTIONS': {'location': os.environ.get('DBBACKUP_LOCATION', os.path.join(BASE_DIR, 'backup_files'))},
+}
 
 
 LOGIN_REDIRECT_URL = '/zh/proclamation'   #夜面跳轉至公告(主葉面)完全中文化   zh改為en-us會變成完全英文化
@@ -273,7 +280,9 @@ SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_flag('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS')
 SECURE_HSTS_PRELOAD = env_flag('DJANGO_SECURE_HSTS_PRELOAD')
 SESSION_COOKIE_AGE = int(os.environ.get('DJANGO_SESSION_COOKIE_AGE', '1800'))
-SESSION_SAVE_EVERY_REQUEST = env_flag('DJANGO_SESSION_SAVE_EVERY_REQUEST', True)
+# Only interactive requests should extend a session. See EnglishExamSystemMiddleware.
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_REFRESH_ON_ACTIVITY = env_flag('DJANGO_SESSION_SAVE_EVERY_REQUEST', True)
 
 # MFA challenge controls. Keep these configurable for deployments with different
 # threat models or clock-drift requirements.

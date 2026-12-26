@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -15,6 +16,10 @@ from .mfa import (
 
 
 class EnglishExamSystemMiddleware(MiddlewareMixin):
+    BACKGROUND_READS = {
+        'chat_alerts', 'friend_presence', 'friend_chat', 'room_chat',
+        'user_avatar', 'user_cover', 'achievement_image', 'health', 'plotly_js',
+    }
     MFA_SETUP_EXEMPT_PREFIXES = (
         '/static/',
         '/media/',
@@ -46,6 +51,11 @@ class EnglishExamSystemMiddleware(MiddlewareMixin):
 
         resolver_match = getattr(request, 'resolver_match', None)
         url_name = getattr(resolver_match, 'url_name', None)
+        polling = request.method in ('GET', 'HEAD') and url_name in self.BACKGROUND_READS
+        # The chat poller can also acknowledge incoming messages without a user action.
+        auto_seen = url_name == 'friend_chat' and request.method == 'POST' and 'seen' in request.POST
+        if settings.SESSION_REFRESH_ON_ACTIVITY and not (polling or auto_seen):
+            request.session.modified = True
         if url_name in self.MFA_SETUP_EXEMPT_NAMES:
             return None
 

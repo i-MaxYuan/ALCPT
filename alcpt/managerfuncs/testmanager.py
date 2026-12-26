@@ -1,122 +1,75 @@
-from django.db.models import Avg, Q
-from django.utils import timezone
 import random
+from bisect import bisect_right
+from collections import Counter
+
+from django.db.models import Avg
+from django.utils import timezone
+
+from alcpt.definitions import QuestionTypeCounts
+from alcpt.models import AnswerSheet, Exam, Question, TestPaper, User
 
 
-from alcpt.models import User, TestPaper, Question, Exam, AnswerSheet
-from alcpt.definitions import QuestionType, ExamType, QuestionTypeCounts
-
-
-# testmanager create a testpaper in db
 def create_testpaper(name: str, created_by: User, is_testpaper: int):
-    testpaper = TestPaper.objects.create(name=name,
-                                         created_by_id=created_by.id,
-                                         is_testpaper=is_testpaper)
-    testpaper.valid = False
-    testpaper.save()
-
-    return testpaper
+    return TestPaper.objects.create(name=name, created_by=created_by, is_testpaper=is_testpaper)
 
 
-def edit_testpaper(testpaper: TestPaper, name: str):
-    testpaper.name = name
-    testpaper.save()
-
-    return testpaper
-
-
-# use random.shuffle to change order of list
 def random_select(types_counts: list, difficulty=0):
-    passed_questions = Question.objects.filter(state=1)
-
+    """Draw only requested types, retaining the exam's section order."""
+    pools = {kind: [] for kind, count in enumerate(types_counts, start=1) if count > 0}
+    candidates = Question.objects.ready_for_use().filter(q_type__in=list(pools))
     if difficulty:
-        passed_questions = passed_questions.filter(difficulty=difficulty)
-    qaList = list(passed_questions.filter(q_type=1))
-    shortConversationList = list(passed_questions.filter(q_type=2))
-    grammarList = list(passed_questions.filter(q_type=3))
-    phraseList = list(passed_questions.filter(q_type=4))
-    paragraphUnderstandingList = list(passed_questions.filter(q_type=5))
-
-    random.shuffle(qaList)
-    random.shuffle(shortConversationList)
-    random.shuffle(grammarList)
-    random.shuffle(phraseList)
-    random.shuffle(paragraphUnderstandingList)
+        candidates = candidates.filter(difficulty=difficulty)
+    for question in candidates.order_by():
+        pools[question.q_type].append(question)
 
     questions = []
-    questions.extend(qaList[:types_counts[0]])
-    questions.extend(shortConversationList[:types_counts[1]])
-    questions.extend(grammarList[:types_counts[2]])
-    questions.extend(phraseList[:types_counts[3]])
-    questions.extend(paragraphUnderstandingList[:types_counts[4]])
-
+    for kind, pool in pools.items():
+        questions.extend(random.sample(pool, min(types_counts[kind - 1], len(pool))))
     return questions
 
 
 def quantity_confirmation(testpaper: TestPaper):
-    confirmation_list = [False, False, False, False, False]
-    question_types = list(QuestionType.__members__.values())
-    question_type_counts = QuestionTypeCounts.Exam.value[0]
-
-    questionData = zip(range(5), question_types, question_type_counts)
-
-    for x, question_type, question_type_count in questionData:
-        if len(testpaper.question_list.filter(q_type=question_type.value[0])) == question_type_count:
-            confirmation_list[x] = True
-        else:
-            pass
-
-    if False in confirmation_list:
-        return False
-    else:
-        return True
+    counts = Counter(testpaper.question_list.values_list('q_type', flat=True))
+    return counts == dict(enumerate(QuestionTypeCounts.Exam.value[0], start=1))
 
 
 def auto_pick(testpaper: TestPaper, question_type: int, difficulty: int):
-    if difficulty != 0:
-        Q_type_all_passed_questions = set(Question.objects.filter(state=1).filter(q_type=question_type).filter(difficulty=difficulty))
-    else:
-        Q_type_all_passed_questions = set(Question.objects.filter(state=1).filter(q_type=question_type))
-
-    Q_type_selected_questions = set(testpaper.question_list.all().filter(q_type=question_type))
-    Q_type_not_used_questions = list(Q_type_all_passed_questions.difference(Q_type_selected_questions))
-
-    existed_num = len(testpaper.question_list.all().filter(q_type=question_type))
-    necessary_num = QuestionTypeCounts.Exam.value[0][question_type-1]
-    missing = max(0, necessary_num - existed_num)
-
-    random.shuffle(Q_type_not_used_questions)
-
-    for question in Q_type_not_used_questions[:missing]:
-        testpaper.question_list.add(question)
-
-    testpaper.save()
-
-    return min(missing, len(Q_type_not_used_questions))
+    selected = list(testpaper.question_list.filter(q_type=question_type).values_list('pk', flat=True))
+    missing = QuestionTypeCounts.Exam.value[0][question_type - 1] - len(selected)
+    if missing <= 0:
+        return 0
+    candidates = Question.objects.ready_for_use().filter(q_type=question_type).exclude(pk__in=selected)
+    if difficulty:
+        candidates = candidates.filter(difficulty=difficulty)
+    ids = list(candidates.order_by().values_list('pk', flat=True))
+    picked = random.sample(ids, min(missing, len(ids)))
+    if picked:
+        testpaper.question_list.add(*picked)
+        testpaper.save(update_fields=['update_time'])
+    return len(picked)
 
 
-def manual_pick(question_type: int):
-    passed_questions = Question.objects.filter(state=1)
-    questions = []
-
-    if question_type == 1:
-        questions = list(passed_questions.filter(q_type=1))
-
-    if question_type == 2:
-        questions = list(passed_questions.filter(q_type=2))
-
-    if question_type == 3:
-        questions = list(passed_questions.filter(q_type=3))
-
-    if question_type == 4:
-        questions = list(passed_questions.filter(q_type=4))
-
-    if question_type == 5:
-        questions = list(passed_questions.filter(q_type=5))
-
-    return questions
+def graded_sheets():
+    return AnswerSheet.objects.filter(is_finished=True, is_tested=True, score__isnull=False)
 
 
+def exam_summary(exam, roster_ids):
+    """Use the same roster order for persisted results and the teacher's score table."""
+    scores = dict(graded_sheets().filter(exam=exam).order_by('pk').values_list('user_id', 'score'))
+    ordered = [scores.get(user_id) for user_id in roster_ids]
+    graded = [score for score in ordered if score is not None]
+    buckets = [0] * 10
+    for score in graded:
+        buckets[min(score // 10, 9)] += 1
+    passed = sum(score >= 60 for score in graded)
+    return dict(
+        testee_num=len(ordered), tested=len(graded), not_tested_num=len(ordered) - len(graded),
+        qualified_num=passed, unqualified_num=len(graded) - passed, range_times=buckets,
+        testee_score=ordered, testee_grade=[
+            'FDCBA'[bisect_right((60, 70, 80, 90), score)] if score is not None else None
+            for score in ordered
+        ],
+    )
 
 
 def calculate_score(exam_id: int, answer_sheet: AnswerSheet):
@@ -131,9 +84,9 @@ def calculate_score(exam_id: int, answer_sheet: AnswerSheet):
     changed = []
     for answer in answers:
         question = questions[answer.question_id]
-        choices = list(question.choice_set.all())
-        if 1 <= answer.selected <= len(choices):
-            correct = int(choices[answer.selected-1].is_answer)
+        choice = question.choice_at(answer.selected)
+        if choice is not None:
+            correct = int(choice.is_answer)
             score += correct
             question.q_correct_time += correct
             question.q_time += 1
@@ -144,6 +97,6 @@ def calculate_score(exam_id: int, answer_sheet: AnswerSheet):
     answer_sheet.finish_time = timezone.now()
     answer_sheet.is_finished = True
     answer_sheet.save(update_fields=['score', 'finish_time', 'is_finished'])
-    average = AnswerSheet.objects.filter(exam_id=exam_id, is_finished=True).aggregate(value=Avg('score'))['value']
+    average = graded_sheets().filter(exam_id=exam_id).aggregate(value=Avg('score', default=0))['value']
     Exam.objects.filter(pk=exam_id).update(average_score=average)
     return answer_sheet.score

@@ -1,6 +1,6 @@
 # 116-1 部署與回復
 
-本版以 alcpt 0028 為升級起點。先備份正式資料庫並確認 R2 有原始圖片。Git 停止追蹤舊備份、憑證檔和使用者圖片，不會自動將舊圖傳到 R2。在其他舊版工作目錄更新分支前，先將要保留的檔案備份到版本庫外。另行確認舊憑證已撤銷。
+本版可從 alcpt 0028、0029_audit_and_choice_order 或 0030_choice_order_and_chat_archive 升級。先備份正式資料庫並確認 R2 有原始圖片。Git 停止追蹤舊備份、憑證檔和使用者圖片，不會自動將舊圖傳到 R2。在其他舊版工作目錄更新分支前，先將要保留的檔案備份到版本庫外。另行確認舊憑證已撤銷。
 
 ## 本機檢查
 
@@ -15,24 +15,28 @@ python manage.py makemigrations --check --dry-run --settings=Online_Exam.test_se
 
 ## Render 與 TiDB
 
+`0031_merge_audit_and_chat` 整合兩條遷移路徑。兩個 `0029` 都要保留，指令請使用 `0031` 或完整名稱。未套用的遷移可能會合併同一人重複的成就紀錄、封存無成員的私人群組及新增歷史紀錄表。封存保留訊息，回退遷移無法拆回已合併的成就。先在備份副本演練還原和升級，完成資料庫遷移再讓新版本接收流量。
+
 使用 alcpt-pip-requirement.txt 安裝正式依賴。Render 平台設定 RENDER=true 時，兩項需新增資料表的功能預設關閉。首次上線時保持 ALCPT_AXES_ENABLED 和 ALCPT_AUDIT_ENABLED 為 false。使用已設定正式 TiDB 連線的環境，先確認目標與待執行的變更。若計畫出現非預期的回退或其他應用程式變更，先停下查明原因。
 
 ```sh
 python manage.py showmigrations alcpt axes
-python manage.py migrate alcpt 0029 --plan
+python manage.py migrate alcpt 0031 --plan
 python manage.py migrate axes --plan
 ```
 
 確認計畫後執行。若有 TiDB 驅動相容性錯誤，先核對已建立資料表及遷移紀錄，避免直接重跑或跳過遷移。
 
 ```sh
-python manage.py migrate alcpt 0029
+python manage.py migrate alcpt 0031
 python manage.py migrate axes
+python manage.py createcachetable
+python manage.py collectstatic --noinput
 python manage.py showmigrations alcpt axes
 python manage.py check
 ```
 
-確認 0029 和 axes 的遷移均已套用，再將下列項目填入 Render Environment 並重新部署。
+確認兩支 0029、0030、0031 和 axes 的遷移均已套用，再將下列項目填入 Render Environment 並重新部署。
 
 ```ini
 ALCPT_AXES_ENABLED=true

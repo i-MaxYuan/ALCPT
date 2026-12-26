@@ -5,7 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from alcpt.models import User, Student, Question, ReportCategory, Exam, Report
 from alcpt.utility import set_query_parameter
-from alcpt.exceptions import IllegalArgumentError, ObjectNotFoundError
+from alcpt.exceptions import IllegalArgumentError
 from alcpt.definitions import UserType, QuestionType, ExamType
 from django.utils.translation import gettext as _
 

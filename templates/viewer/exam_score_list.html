@@ -25,23 +25,32 @@
                 <!-- Title + Export buttons -->
                 <div class="d-flex justify-content-end align-items-center mb-3 list-page-action-group">
                     <div>
-                        <a href="{{ url('export_exam_list_excel') }}" class="btn list-page-icon-button is-primary" aria-label="{{ trans('Export Excel') }}">
+                        <a href="{{ url('export_exam_list_excel') }}{% if filter_query %}?{{ filter_query }}{% endif %}" class="btn list-page-icon-button is-primary" aria-label="{{ trans('Export Excel') }}">
                             <i class="fa fa-file-excel-o" aria-hidden="true"></i><span class="sr-only">{{ trans("Export Excel") }}</span>
                         </a>
-                        <a href="{{ url('export_exam_list_pdf') }}" class="btn list-page-icon-button is-danger" aria-label="{{ trans('Export PDF') }}">
+                        <a href="{{ url('export_exam_list_pdf') }}{% if filter_query %}?{{ filter_query }}{% endif %}" class="btn list-page-icon-button is-danger" aria-label="{{ trans('Export PDF') }}">
                             <i class="fa fa-file-pdf-o" aria-hidden="true"></i><span class="sr-only">{{ trans("Export PDF") }}</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- Search / Filter form -->
+                {% if filter_error %}<p class="alert alert-danger" role="alert">{{ filter_error }}</p>{% endif %}
                 <form method="get" class="form-inline mb-3 list-page-toolbar">
                     <input type="text" name="q" value="{{ request.GET.q|default('') }}"
                            class="form-control mr-2" placeholder="{{ trans('Search by Name') }}">
                     <input type="date" name="date" value="{{ request.GET.date|default('') }}"
                            class="form-control mr-2">
+                    <select name="sort" class="form-control mr-2" aria-label="{{ trans('Sort') }}">
+                        {% for key, label in [('', 'Latest first' if nav_en else '最新建立'),
+                            ('avg_desc', 'Average ↓' if nav_en else '平均分數 ↓'), ('avg_asc', 'Average ↑' if nav_en else '平均分數 ↑'),
+                            ('start_desc', 'Start ↓' if nav_en else '開始時間 ↓'), ('start_asc', 'Start ↑' if nav_en else '開始時間 ↑'),
+                            ('count_desc', 'Students ↓' if nav_en else '考生人數 ↓'), ('count_asc', 'Students ↑' if nav_en else '考生人數 ↑')] %}
+                            <option value="{{ key }}" {% if request.GET.get('sort', '') == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
                     <button type="submit" class="btn btn-primary">{{ trans("Search") }}</button>
-                    {% if request.GET.q or request.GET.date %}
+                    {% if filter_query %}
                         <a href="{{ url('exam_score_list') }}" class="btn btn-secondary ml-2">
                             {{ trans("Clear") }}
                         </a>
@@ -68,12 +77,12 @@
                             onclick="window.location.href='{{ url('exam_score_detail', args=[exam.id]) }}'">
                             <td class="text-center" data-label="{{ trans('Name') }}">{{ exam.name }}</td>
                             <td class="text-center" data-label="{{ trans('Average') }}">{{ exam.average_score }}</td>
-                            <td class="text-center" data-label="{{ trans('Testee') }}">{{ exam.testeeList.count() }}</td>
-                            <td class="text-center" data-label="{{ trans('Start Time') }}">{{ (exam.start_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
-                            <td class="text-center" data-label="{{ trans('Finish Time') }}">{{ (exam.finish_time|localtime).strftime('%Y/%m/%d %H:%M') }}</td>
+                            <td class="text-center" data-label="{{ trans('Testee') }}">{{ exam.testee_count }}</td>
+                            <td class="text-center" data-label="{{ trans('Start Time') }}">{{ (exam.start_time|localtime).strftime('%Y/%m/%d %H:%M') if exam.start_time else '—' }}</td>
+                            <td class="text-center" data-label="{{ trans('Finish Time') }}">{{ (exam.finish_time|localtime).strftime('%Y/%m/%d %H:%M') if exam.finish_time else '—' }}</td>
                             <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }}</td>
                             <td class="text-center" data-label="{{ trans('Status') }}">
-                                {% if exam.testee_not_tested == 0 %}
+                                {% if exam.testee_count and not exam.has_pending %}
                                     <span style="color: green">✔</span>
                                 {% else %}
                                     <span style="color: red">{{ trans("Unfinished") }}</span>
@@ -92,23 +101,23 @@
                 <!-- Pagination -->
                 <nav aria-label="{{ trans('Pagination') }}">
                     <ul class="pagination justify-content-center">
-                        {% if exams.has_previous %}
+                        {% if exams.has_previous() %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ exams.previous_page_number }}&q={{ request.GET.q|default('') }}&date={{ request.GET.date|default('') }}">&laquo;</a>
+                            <a class="page-link" href="?page={{ exams.previous_page_number() }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">&laquo;</a>
                         </li>
                         {% endif %}
 
                         {% for num in exams.paginator.page_range %}
                         <li class="page-item {% if exams.number == num %}active{% endif %}">
-                            <a class="page-link" href="?page={{ num }}&q={{ request.GET.q|default('') }}&date={{ request.GET.date|default('') }}">
+                            <a class="page-link" href="?page={{ num }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">
                                 {{ num }}
                             </a>
                         </li>
                         {% endfor %}
 
-                        {% if exams.has_next %}
+                        {% if exams.has_next() %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ exams.next_page_number }}&q={{ request.GET.q|default('') }}&date={{ request.GET.date|default('') }}">&raquo;</a>
+                            <a class="page-link" href="?page={{ exams.next_page_number() }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">&raquo;</a>
                         </li>
                         {% endif %}
                     </ul>

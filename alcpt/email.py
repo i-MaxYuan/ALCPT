@@ -78,8 +78,7 @@ def email_verified(verified_user, verified_email, request_user=None):
     # Keep the previous link usable if delivery fails. Never hold a lock during I/O.
     pending = EmailToken.objects.filter(selector=token.split('.', 1)[0], kind='pending_verify')
     try:
-        accepted = (send_gmail_verification(verified_email, subject, text, html)
-                    if settings.GMAIL_API_ENABLED else send_alcpt_mail(subject, text, verified_email, html))
+        accepted = send_account_mail(verified_email, subject, text, html)
         if not accepted:
             return 0
         with transaction.atomic():
@@ -93,6 +92,15 @@ def email_verified(verified_user, verified_email, request_user=None):
         return accepted
     finally:
         pending.delete()
+
+
+def send_account_mail(recipient, subject, text, html=None):
+    if settings.GMAIL_API_ENABLED:
+        return send_gmail_verification(recipient, subject, text, html)
+    if settings.EMAIL_BACKEND in ('django.core.mail.backends.console.EmailBackend',
+                                  'django.core.mail.backends.dummy.EmailBackend'):
+        raise RuntimeError('No delivery backend configured for account mail.')
+    return send_alcpt_mail(subject, text, recipient, html)
 
 
 class GmailError(RuntimeError):
@@ -166,4 +174,6 @@ def reset_password_mail(reg_id, email):
     user = User.objects.get(reg_id=reg_id, email=email)
     token = issue_token(user, 'reset')
     context = {'reg_id': reg_id, 'url': settings.SITE_URL + '/accounts/password/reset/' + token}
-    return send_alcpt_mail('ALCPT Reset Password', render_to_string('email/reset_password.txt', context), email, render_to_string('email/reset_password.html', context))
+    return send_account_mail(email, 'ALCPT Reset Password',
+                             render_to_string('email/reset_password.txt', context),
+                             render_to_string('email/reset_password.html', context))

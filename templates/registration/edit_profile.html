@@ -64,7 +64,9 @@
                     <option value="2" {% if user.gender == 2 %}selected{% endif %}>{{ trans("Female") }}</option>
                     <option value="3" {% if user.gender == 3 %}selected{% endif %}>{{ trans("Privacy") }}</option>
                 </select></dd></div>
-                <div><dt>{{ trans("Email") }}</dt><dd><input type="email" name="email" value="{{ user.email|default('', true) }}" aria-label="{{ trans('Email') }}"></dd></div>
+                <div><dt>{{ trans("Email") }}</dt><dd>{{ user.email|default(trans("Unset"), true) }}
+                    <a class="ml-2" href="{{ url('email_setting') }}">{{ 'Change email' if nav_en else '變更信箱' }}</a>
+                </dd></div>
                 <div class="profile-permissions"><dt>{{ trans("Privilege") }}</dt><dd>
                     {% if user|has_perms(privileges.SystemManager) %}<span class="permission-badge permission-system">{{ privileges.SystemManager.value.2 }}</span>{% endif %}
                     {% if user|has_perms(privileges.TestManager) %}<span class="permission-badge permission-test">{{ privileges.TestManager.value.2 }}</span>{% endif %}

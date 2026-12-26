@@ -121,8 +121,7 @@
                                         <th>{{trans("Comment")}}</th>
                                         <th></th>
                                     </tr>
-                                    {% for forum_comment in forum_comment_search %}
-                                        {% if forum_comment.f_question.id == forum_question.id %}
+                                    {% for forum_comment in forum_question.comments %}
                                             <tr>
                                                 <td>{{forum_comment.f_creator.name}}</td>
                                                 <td>{{ (forum_comment.data_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if forum_comment.data_time else '—' }}</td>
@@ -133,7 +132,6 @@
                                                     {% endif %}
                                                 </td>
                                             </tr>
-                                        {% endif %}
                                     {% endfor %}
                                 </tbody>
                                 
@@ -160,4 +158,3 @@
 </main>
 
 {% endblock %}
-

@@ -1,9 +1,6 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Exam Edit") }}{% endblock %}
 
-{% block scripts %}
-<!-- <script src="{{ static('/javascript/exam/exam_edit.js') }}"></script> -->
-{% endblock %}
 {% block path %}
 <li class="breadcrumb-item" aria-current="page">
     <a href="{{ url('exam_list') }}">{{trans("Exam List")}}</a>
@@ -21,47 +18,38 @@
 
                         <div class="card-body">
                             <h5 class="card-subtitle mb-2 text-muted">
-                                {{trans("Exam Name")}}<span id="name_invalid" class="name_invalid"></span>
+                                {{trans("Exam Name")}}
                             </h5>
                             <p class="card-text">
-                                <input class="form-control" type="text" onkeyup="unique_name({{ exam_names }}, this)" name="exam_name" value="{{ exam.name }}" required />
+                                <input class="form-control" type="text" maxlength="100" name="exam_name" value="{{ exam.name }}" required />
                             </p>
 
                             <div class="dropdown-divider"></div>
 
                             <h5 class="card-subtitle mb-2 text-muted">
-                                {{trans("Test Paper")}}<span id="name_invalid" class="name_invalid"></span>
+                                {{trans("Test Paper")}}
                             </h5>
-                            {#
-              <select class="custom-select custom-select-sm" name="selected_testpaper" id="selected_testpaper" onchange="is_selected(document.getElementById('selected_testpaper'), 'testpaper')" required>#}
                             <select class="custom-select custom-select-sm" name="selected_testpaper" id="selected_testpaper" required>
-                                <p class="card-text">
-                                    <option value="" disabled selected>
+                                    <option value="" disabled>
                                         {{trans("Choose Test Paper")}}
                                     </option>
                                     {% for testpaper in testpapers %}
-                                    <option value="{{ testpaper.id }}" {% if exam.testpaper.name == testpaper.name %}selected{% endif %}>{{ testpaper.name }}</option>
+                                    <option value="{{ testpaper.id }}" {% if exam.testpaper_id == testpaper.id %}selected{% endif %}>{{ testpaper.name }}</option>
                                     {% endfor %}
-                                </p>
                             </select>
 
                             <div class="dropdown-divider"></div>
 
                             <h5 class="card-subtitle mb-2 text-muted">
-                                {{trans("Group")}}<span id="group_invalid" class="group_invalid"></span>
+                                {{trans("Group")}}
                             </h5>
-                            {#
-                <select class="custom-select custom-select-sm" name="selected_group" id="selected_group" onchange="is_selected(document.getElementById('selected_group'), 'group')" required >
-                  #}
                             <select class="custom-select custom-select-sm" name="selected_group" id="selected_group">
-                                <p class="card-text">
-                                    <option value="" disabled selected>
-                                        {{trans("Choose Testee Group")}}
+                                    <option value="" selected>
+                                        {{ 'Keep current testees' if nav_en else '保留目前受測名單' }}
                                     </option>
                                     {% for group in groups %}
                                     <option value="{{ group.id }}">{{ group.name }}</option>
                                     {% endfor %}
-                                </p>
                             </select>
 
                             <div class="dropdown-divider"></div>
@@ -77,21 +65,21 @@
                                 {{trans("Time")}}:
                                 <select name="start_time_hour" required>
                                     {% for hour in hourList %}
-                                    <option value="{{ hour }}" {% if hour == original_hour %}selected{% endif %}>{{ hour }}</option>
+                                    <option value="{{ hour }}" {% if hour == original_hour %}selected{% endif %}>{{ "%02d"|format(hour) }}</option>
                                     {% endfor %}
                                 </select>
                                 <select name="start_time_minute" required>
                                     {% for minute in minuteList %}
-                                    <option value="{{ minute }}" {% if minute == original_minute %}selected{% endif %}>{{ minute }}</option>
+                                    <option value="{{ minute }}" {% if minute == original_minute %}selected{% endif %}>{{ "%02d"|format(minute) }}</option>
                                     {% endfor %}
                                 </select>
                             </p>
 
                             <h5 class="card-subtitle mb-2 text-muted">
-                                {{trans("Duration")}}({{trans("min")}})<span id="duration_invalid" class="duration_invalid"></span>
+                                {{trans("Duration")}}({{trans("min")}})
                             </h5>
                             <p class="card-text">
-                                <input class="form-control" type="text" name="duration" value="{{ exam.duration }}" required />
+                                <input class="form-control" type="number" min="1" max="32767" name="duration" value="{{ exam.duration }}" required />
                             </p>
 
                             <div class="float-right">
@@ -103,8 +91,6 @@
                                 </button> -->
                             </div>
 
-                            </select>
-                            </select>
                         </div>
                     </div>
                 </form>

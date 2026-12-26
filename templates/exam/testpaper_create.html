@@ -19,7 +19,7 @@
                                 {{trans("TestPaper Name")}}<span class="invalid" id="invalid"></span>
                             </h5>
                             <p class="card-text">
-                                <input class="form-control" type="text" name="testpaper_name" onkeyup="data_unique({{ testpaper_names }}, this)" required />
+                                <input class="form-control" type="text" name="testpaper_name" maxlength="100" required />
                             </p>
 
                             <div class="float-right">

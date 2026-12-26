@@ -19,6 +19,9 @@
         <div class="row justify-content-center">
             <div class="col-lg-11 table-responsive">
                 <h2>{{trans("All Testees List")}}</h2>
+                {% if groupList.has_other_pages() %}
+                    <p>{{ "Changes apply to this page only. Save before changing pages." if request.LANGUAGE_CODE.startswith('en') else "只會更新本頁勾選的變更，換頁前請先儲存。" }}</p>
+                {% endif %}
                 <div class="text-right">
                     <button class="btn fa fa-check-square-o" type="button" title="Select All" onclick="selectAll();" style="font-size: 24px"></button>
                     <button class="btn fa fa-exchange" type="button" title="Reverse" onclick="reverseSelect();" style="font-size: 24px"></button>
@@ -37,29 +40,33 @@
                         </thead>
 
                         <tbody>
-                            {% for testee in testees %}
+                            {% for testee in groupList %}
                             <tr style="cursor: pointer" class="data-row" onclick="selectRow(this)">
                                 <td class="text-center">
-                                    <input type="checkbox" name="testee" value="{{ testee.id }}" {% if testee in group_members %}checked{% endif %} />
+                                    <input type="checkbox" name="testee" value="{{ testee.id }}" {% if testee.id in member_ids %}checked{% endif %}
+                                           aria-label="{{ testee.name or testee.reg_id }}" onclick="event.stopPropagation()" />
+                                    {% if testee.id in member_ids %}
+                                        <input type="hidden" name="initial_testee" value="{{ testee.id }}" />
+                                    {% endif %}
                                 </td>
-                                <td class="text-center">{{ testee.name }}</td>
+                                <td class="text-center">{{ testee.name or testee.reg_id }}</td>
                                 <td class="text-center">
-                                    {% if testee.identity == 2 %}
-                                        {{ testee.department or "N/A" }}
+                                    {% if testee.identity == 2 and testee.student %}
+                                        {{ testee.student.department or "N/A" }}
                                     {% else %}
                                         -
                                     {% endif %}
                                 </td>
                                 <td class="text-center">
-                                    {% if testee.identity == 2 %}
-                                        {{ testee.squadron or "N/A" }}
+                                    {% if testee.identity == 2 and testee.student %}
+                                        {{ testee.student.squadron or "N/A" }}
                                     {% else %}
                                         -
                                     {% endif %}
                                 </td>
                                 <td class="text-center">
-                                    {% if testee.identity == 2 %}
-                                        {{ testee.level or "N/A" }}
+                                    {% if testee.identity == 2 and testee.student %}
+                                        {{ testee.student.year_level or "N/A" }}
                                     {% else %}
                                         -
                                     {% endif %}

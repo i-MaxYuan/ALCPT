@@ -2,10 +2,6 @@
 {% block title %}ALCPT - {{ trans("Answersheet Content") }}{% endblock %}
 
 
-{% block stylesheets %}
-<!-- <link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answersheet_content.css') }}" /> -->
-{% endblock %}
-
 {% block scripts %}
 <script src="{{ static('/javascript/toggle.js') }}"></script>
 {% endblock %}
@@ -88,7 +84,7 @@
                         </thead>
 
                         <tbody>
-                            {% for answer, question_correction, favorite, all_questions in answers_correction_favorites %}
+                            {% for answer, question_correction, favorite in answers_correction_favorites %}
                             <tr id="mainData{{ loop.index }}">
                                 <td id="angle_right_btn_{{ loop.index }}" onclick="toggle('{{ loop.index }}')" style="cursor: pointer;"><i class="fa fa-angle-right"></i></td>
                                 <td>{{ loop.index }}</td>
@@ -207,8 +203,7 @@
                                     <th></th>
                                 </tr>
                                 {% if answer.question.in_forum == 1 %}
-                                    {% for forum_comment in forum_comment_search %}
-                                        {% if forum_comment.f_question.id == answer.question.id %}
+                                    {% for forum_comment in answer.question.comments %}
                                         <tr>
                                             <td>{{forum_comment.f_creator.name}}</td>
                                             <td>{{ (forum_comment.data_time|localtime).strftime('%Y/%m/%d %H:%M:%S') if forum_comment.data_time else '—' }}</td>
@@ -219,7 +214,6 @@
                                             {% endif %}
                                             </td>
                                         </tr>
-                                        {% endif %}
                                     {% endfor %}
                                 {% else %}
                                     <tr>
@@ -279,10 +273,8 @@
             </div>
             <div class="col-md-6">
                 {% if correction_bar_chart %}
-                {% autoescape off %}
-                {{ correction_bar_chart }}
-                {% endautoescape %}
-                {% else %}
+                <script src="{{ url('plotly_js') }}"></script>
+                {{ correction_bar_chart|safe }}
                 {% endif %}
             </div>
             <div class="text-center">

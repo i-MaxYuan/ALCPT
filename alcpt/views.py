@@ -1,27 +1,26 @@
-from django.shortcuts import render
-from django.http import HttpResponseBase
-from django.db.models import F
-from django.http import FileResponse
-from django.http import HttpResponse
-from django.http import JsonResponse
-from django.utils.translation import gettext as _ #translation
-import datetime
-
-
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-
-from .definitions import Identity
-from .models import Proclamation, User, Exam, AnswerSheet, OnlineStatus, LocationUrl
-
-from django.views.generic import View
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.db.models import F
+from django.http import FileResponse, HttpResponse, HttpResponseBase, JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import render
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_safe
+from django.views.generic import View
+from plotly.offline import get_plotlyjs
 
-from django.utils import timezone
+from .models import LocationUrl, Proclamation, User
 from .online_status import online_counts, users_with_online_status
-import datetime
 
-# Create your views here.
+
+@require_safe
+@cache_control(public=True, max_age=86400)
+def plotly_js(request):
+    """Serve the installed Plotly bundle locally, once per browser cache."""
+    return HttpResponse(get_plotlyjs(), content_type='text/javascript; charset=utf-8')
+
 
 def health(request):
     """健康檢查端點：網頁正常運行回傳 200 ok，服務沒起來自然就是 404/無法連線"""
@@ -123,8 +122,6 @@ class ProclamationCenter(View,OnlineUserStat):
         return dict(pros=pros, paginator=paginator, supports_pin=state == "ready")
 
 
-def about(request):
-    return render(request, 'SystemDocument/About.html', locals())
 class About(View,OnlineUserStat): 
 
     template_name = 'SystemDocument/About.html'
@@ -138,15 +135,8 @@ class ProjectHistory(View,OnlineUserStat):
     def do_content_works(self,request):
         return {}
 
-# def project_history(request):
-#     return render(request, 'SystemDocument/about/project_history.html', locals())
 
 # Email 設定頁面
-from django.contrib import messages
-from django.shortcuts import redirect
-from django.middleware.csrf import get_token
-
-
 @method_decorator(login_required, name='dispatch')
 class EmailSettingView(View):
     template_name = "registration/email_setting.html"
@@ -289,7 +279,3 @@ def OM_Viewer(request):
 
 def OM_Testee(request):
     return render(request, 'SystemDocument/OperationManual/OM_Testee.html')
-
-
-
-    

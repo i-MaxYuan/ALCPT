@@ -22,10 +22,10 @@
 
                                 <label for="p_title" class="col-md-4 col-form-label text-md-right" style="font-size:23px;">{{trans("Report Category")}}</label>
                                 <div class="col-md-6">
-                                    <select class="custom-select custom-select-sm" name="category" type="hidden" style="height: 50px;width: 330px;">
-
+                                    <select class="custom-select custom-select-sm" name="category" required style="height: 50px;width: 330px;">
+                                        <option value="" disabled>{{ trans("Report Category") }}</option>
                                         {% for category in categories %}
-                                        <option value="{{ category.id }}" {% if category.id == 3 %}selected{% else %} disabled{% endif %}>{{ category }}</option>
+                                        <option value="{{ category.id }}" {% if (form and form.data.get('category') == category.id|string) or (not form and category.id == 3) %}selected{% endif %}>{{ category }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -34,7 +34,8 @@
                             <div class="form-group row">
 
                                 <div class="col-md-6">
-                                    <textarea class="form-control" name="supplement_note" cols="100" rows="8" placeholder="{{trans("Describe your situation what happened")}}..." required></textarea>
+                                    <textarea class="form-control" name="supplement_note" cols="100" rows="8" placeholder="{{trans("Describe your situation what happened")}}..." required>{{ form.data.get('supplement_note', '') if form else '' }}</textarea>
+                                    {% if form %}<div role="alert" class="text-danger">{{ form.errors.as_text() }}</div>{% endif %}
                                 </div>
                             </div>
 

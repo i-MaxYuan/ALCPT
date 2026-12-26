@@ -21,7 +21,6 @@ from django.db.models import Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
-from django.utils.translation import gettext as _
 from django.views.generic import View
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -275,7 +274,6 @@ def notify(title: str, text: str, is_read: bool, is_public: bool, exam_id: int, 
                                                        exam_id=exam_id,
                                                        report_id=report_id,
                                                        created_by=announcer) for user in users])
-
 
 
 @login_required

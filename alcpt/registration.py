@@ -27,7 +27,6 @@ from django.utils.translation import gettext as _
 from django.views.generic import View
 from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
-from django.contrib.auth import login, authenticate
 from alcpt.mfa import (
     MFA_NEW_BACKUP_CODES,
     MFA_PENDING_NEXT,
@@ -42,7 +41,6 @@ from alcpt.mfa import (
     encode_backup_codes,
     generate_backup_codes,
     generate_totp_secret,
-    get_totp,
     get_provisioning_uri,
     get_qr_data_uri,
     remember_device_cookie_value,
@@ -140,7 +138,6 @@ class Register(View):
         return redirect('login')
 
 
-
 def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False):
     login_user, created = OnlineStatus.objects.get_or_create(user=user)
     login_user.online_status = True
@@ -219,7 +216,7 @@ class Login(View,OnlineUserStat):
                 if user is None or not user_is_active(user):
                     messages.error(request, _('Wrong Password or User unexist.'))
                     return redirect('login')
-                    #return render(request,self.template_name,dict(captcha=captcha))
+
 
                 # Every successful password login must pass the MFA challenge.
                 # The remember-device option is still available after verification
@@ -469,7 +466,6 @@ def logout(request, relogin=False):
     return redirect(LOGOUT_REDIRECT_URL)
 
 
-
 # 檢視個人資料
 @method_decorator(login_required, name='dispatch')
 class Profile(View, OnlineUserStat):
@@ -483,7 +479,6 @@ class Profile(View, OnlineUserStat):
         return dict(user=user, privileges=privileges)
 
 
-
 # 編輯個人資料
 @method_decorator(login_required,name='dispatch')
 class EditProfile(View,OnlineUserStat):
@@ -493,7 +488,6 @@ class EditProfile(View,OnlineUserStat):
     def do_content_works(self,request):
         user = request.user
         privileges = UserType.__members__
-        identities = Identity.__members__.values()
         departments = Department.objects.all()
         squadrons = Squadron.objects.all()
         
@@ -529,84 +523,6 @@ class EditProfile(View,OnlineUserStat):
         messages.success(request, _('Saved profile successfully.'))
         return redirect('profile')
 
-# 編輯個人資料
-#@method_decorator(login_required, name='dispatch')
-#class EditProfile(View):
-    #template_name = 'registration/edit_profile.html'
-
-  #  def get(self, request):
-       # context = self.do_content_works(request)
-      # return render(request, self.template_name, context)
-
-    #def do_content_works(self, request):
-        #user = request.user
-       # departments = Department.objects.all()
-      #  squadrons = Squadron.objects.all()
-
-        # 建立 privileges list，判斷每個是否被勾選
-        #privileges_list = []
-        #for name, enum in UserType.__members__.items():
-         #   privileges_list.append({
-          #      "name": name,
-           #     "label": name,  # 如果 enum 有 label 可以改成 enum.value[1]
-            #    "checked": bool(user.privilege & enum.value[0])
-           # })
-
-        #return {
-         #   "user": user,
-          #  "privileges": privileges_list,
-           # "departments": departments,
-            #"squadrons": squadrons,
-       # }
-
-    #def post(self, request):
-     #   user = request.user
-
-        # ---- 更新基本資料 ----
-        #user.name = request.POST.get('name', user.name)
-        #try:
-       #     user.gender = int(request.POST.get('gender', user.gender))
-      #  except (ValueError, TypeError):
-     #       pass
-    #    user.introduction = request.POST.get('introduction', user.introduction)
-   #     photo = request.FILES.get('photo_file')
-  #      if photo:
- #           user.photo = photo
-#        user.save()
-
-        # ---- 更新權限 ----
-        #privileges_selected = request.POST.getlist('privileges')  # list of privilege names
-        #privilege_value = 0
-        #for name in privileges_selected:
-        #    if name in UserType.__members__:
-        #        privilege_value |= UserType[name].value[0]  # 將選中的 bitmask 加到 privilege_value
-        #user.privilege = privilege_value
-        #user.save()
-
-        # ---- 更新學生資料 ----
- #       if user.identity == 2:  # 身分是學生
-#            student, _ = Student.objects.get_or_create(user=user)
-
-      #      grade = request.POST.get('grade')
-     #       if grade:
-    #            try:
-   #                 student.grade = int(grade)
-  #              except ValueError:
- #                   pass
-#
-   #         department_id = request.POST.get('department')
-  #          if department_id:
- #               student.department = Department.objects.filter(id=department_id).first()
-#
-   #         squadron_id = request.POST.get('squadron')
-  #          if squadron_id:
- #               student.squadron = Squadron.objects.filter(id=squadron_id).first()
-#
- #           student.save()
-#
-#        messages.success(request, ("Saved profile successfully."))
-#        return redirect('profile')  # 導向自己的個人資料頁
-    
 
 @method_decorator(login_required, name='dispatch')
 class ChangePassword(View, OnlineUserStat):
@@ -645,7 +561,6 @@ class ChangePassword(View, OnlineUserStat):
 
         messages.success(request, _('Password changed successfully. Please login again.'))
         return redirect('login')
-
 
 
 @transaction.atomic
@@ -743,7 +658,6 @@ def forget_password(request):
         reg_id = request.POST.get('reg_id')
         email = request.POST.get('email')
 
-        from django.core.cache import cache
         import hashlib
         key = 'email-ratelimit:' + hashlib.sha256((request.META.get('REMOTE_ADDR', '') + ':' + str(reg_id)).encode()).hexdigest()
         if cache.get(key, 0) < 5:
@@ -752,7 +666,8 @@ def forget_password(request):
                 try:
                     reset_password_mail(reg_id, email)
                 except Exception:
-                    pass
+                    import logging
+                    logging.getLogger(__name__).error('Password reset email delivery failed.')
         messages.success(request, _("If the account matches, a reset link will be sent."))
         return redirect('login')
     else:
@@ -802,7 +717,7 @@ class ReportDetail(View, OnlineUserStat):
             return redirect('report_list')
 
         reply = request.POST.get('reply')
-        new_reply = Reply.objects.create(source=viewed_report, content=reply, created_by=request.user)
+        Reply.objects.create(source=viewed_report, content=reply, created_by=request.user)
         viewed_report.user_notification = False
         viewed_report.staff_notification = True
         viewed_report.save()

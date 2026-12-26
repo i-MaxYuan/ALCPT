@@ -1,13 +1,5 @@
 from urllib.parse import urlsplit, parse_qs, urlencode, urlunsplit
 
-from django.core.files.storage import FileSystemStorage
-
-
-def save_file(*, file, path: str):
-    file_system = FileSystemStorage()
-    filename = file_system.save(path, file)
-    return file_system.url(filename)
-
 
 def set_query_parameter(url, param_name, param_value):
     """

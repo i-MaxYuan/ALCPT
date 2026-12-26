@@ -1,18 +1,18 @@
 from django.views.decorators.http import require_POST
-from string import punctuation
 
-from django.shortcuts import render, redirect
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, render, redirect
 
 from django.views.decorators.http import require_http_methods
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist, MultipleObjectsReturned
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
-from alcpt.managerfuncs import testmanager
 from alcpt.decorators import permission_check
-from alcpt.definitions import UserType, QuestionType, QuestionTypeCounts
-from alcpt.models import Exam, TestPaper, Group, Student, User
-from alcpt.exceptions import *
+from alcpt.definitions import UserType
+from alcpt.models import Group, User
 
 from django.views.generic import View
 from alcpt.views import OnlineUserStat
@@ -45,28 +45,6 @@ class GroupList(View,OnlineUserStat):
         return dict(groupList=groupList, paginator=paginator)
 
 
-# @permission_check(UserType.TestManager)
-# @require_http_methods(["GET"])
-# def group_list(request):
-#     group_name = request.GET.get('group_name')
-
-#     if group_name:
-#         groups = Group.objects.filter(name__contains=group_name)
-#     else:
-#         groups = Group.objects.all()
-
-#     page = request.GET.get('page', 1)
-#     paginator = Paginator(groups, 10)
-
-#     try:
-#         groupList = paginator.page(page)
-#     except PageNotAnInteger:
-#         groupList = paginator.page(1)
-#     except EmptyPage:
-#         groupList = paginator.page(paginator.num_pages)
-
-#     return render(request, 'group/testee_group_list.html', locals())
-
 @method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class GroupCreate(View,OnlineUserStat):
 
@@ -76,117 +54,57 @@ class GroupCreate(View,OnlineUserStat):
         return {}
 
     def post(self,request):
-        group_name = request.POST.get('group_name',)
-
+        group_name = request.POST.get('group_name', '').strip()
+        if not group_name or len(group_name) > 255:
+            return HttpResponseBadRequest('請輸入 1 到 255 字的群組名稱。')
         try:
-            group = Group.objects.create(name=group_name, created_by=request.user)
-        except:
+            with transaction.atomic():
+                group = Group.objects.create(name=group_name, created_by=request.user)
+        except IntegrityError:
+            if not Group.objects.filter(name=group_name).exists():
+                raise
             messages.error(request, "Failed created, this name has existed.")
-            return render(request,self.template_name)
+            return render(request, self.template_name)
 
         messages.success(request, 'Successfully created.')
         return redirect('testee_group_edit', group_id=group.id)
 
-
-# @permission_check(UserType.TestManager)
-# def group_create(request):
-#     if request.method == 'POST':
-#         group_name = request.POST.get('group_name',)
-
-#         try:
-#             group = Group.objects.create(name=group_name, created_by=request.user)
-#         except:
-#             messages.error(request, "Failed created, this name has existed.")
-#             return render(request, 'group/testee_group_create.html', locals())
-
-#         messages.success(request, 'Successfully created.')
-#         return redirect('testee_group_edit', group_id=group.id)
-
-#     else:
-#         return render(request, 'group/testee_group_create.html', locals())
 
 @method_decorator(permission_check(UserType.TestManager),name='dispatch')
 class GroupEdit(View, OnlineUserStat):
 
     template_name = 'group/testee_group_edit.html'
 
-    def do_content_works(self,request,group_id):
-        try:
-            group = Group.objects.get(id=group_id)
-            group_members = group.member.order_by('pk')
-            page = request.GET.get('page', 1)
-            paginator = Paginator(group_members, 10)
-            groupList = paginator.page(page)
-            testees = []
-            for user in User.objects.all().filter(name__contains=''):
-                if user.has_perm(UserType.Testee):
-                    testees.append(user)
-                else:
-                    pass
-            
-        except PageNotAnInteger:
-            groupList = paginator.page(1)
-        except EmptyPage:
-            groupList = paginator.page(paginator.num_pages)
-        except ObjectDoesNotExist:
-            messages.error(request, 'Group does not exist, group id: {}'.format(group_id))
-            return redirect('testee_group_list')
-        
-        return dict(group=group, testees=testees,groupList=groupList,paginator=paginator)
+    @staticmethod
+    def testees():
+        flag = UserType.Testee.value[0]
+        return User.objects.alias(testee_flag=F('privilege').bitand(flag)).filter(testee_flag=flag)
 
-    def post(self,request,group_id):
-        selected_testees = request.POST.getlist('testee',)
-        group = Group.objects.get(id=group_id)
+    def do_content_works(self, request, group_id):
+        group = get_object_or_404(Group, pk=group_id)
+        paginator = Paginator(self.testees().select_related('student').order_by('pk'), 10)
+        page = paginator.get_page(request.GET.get('page', 1))
+        member_ids = set(group.member.filter(pk__in=[u.pk for u in page]).values_list('pk', flat=True))
+        return dict(group=group, groupList=page, paginator=paginator, member_ids=member_ids)
 
-        selected_testee_list = []
-        for selected_testee in selected_testees:
-            selected_testee_list.append(User.objects.get(id=selected_testee))
-        for selected_student in selected_testee_list: 
-            group.member.add(selected_student)
-
-        for member in group.member.all():               # check those who were unselected, and remove from the group
-            if member not in selected_testee_list:
-                group.member.remove(member)
-        group.save()
+    @transaction.atomic
+    def post(self, request, group_id):
+        group = get_object_or_404(Group.objects.select_for_update(), pk=group_id)
+        initial = set(request.POST.getlist('initial_testee'))
+        selected = set(request.POST.getlist('testee'))
+        # Apply only changes from the rendered page. Other pages and concurrent additions stay intact.
+        changed = initial ^ selected
+        if any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in changed):
+            return HttpResponseBadRequest('受測者編號無效。')
+        eligible = {str(pk) for pk in self.testees().filter(pk__in=changed).values_list('pk', flat=True)}
+        if eligible != changed:
+            return HttpResponseBadRequest('受測資格已變更，請重新載入名單。')
+        if changed:
+            group.member.remove(*(initial - selected))
+            group.member.add(*(selected - initial))
+            group.save(update_fields=['update_time'])
         messages.success(request, 'Update group member successfully.')
         return redirect('testee_group_list')
-
-
-# @permission_check(UserType.TestManager)
-# def group_edit(request, group_id):
-#     try:
-#         group = Group.objects.get(id=group_id)
-#         group_members = group.member.all()
-#         testees = []
-#         for user in User.objects.all().filter(name__contains=''):
-#             if user.has_perm(UserType.Testee):
-#                 testees.append(user)
-#             else:
-#                 pass
-
-#     except ObjectDoesNotExist:
-#         messages.error(request, 'Group does not exist, group id: {}'.format(group_id))
-#         return redirect('testee_group_list')
-
-#     if request.method == 'POST':
-#         selected_testees = request.POST.getlist('testee',)
-
-#         selected_testee_list = []
-#         for selected_testee in selected_testees:
-#             selected_testee_list.append(User.objects.get(id=selected_testee))
-
-#         for selected_student in selected_testee_list:  # add all selected students into group
-#             group.member.add(selected_student)
-#         for member in group.member.all():               # check those who were unselected, and remove from the group
-#             if member not in selected_testee_list:
-#                 group.member.remove(member)
-
-#         group.save()
-
-#         messages.success(request, 'Update group member successfully.')
-#         return redirect('testee_group_list')
-#     else:
-#         return render(request, 'group/testee_group_edit.html', locals())
 
 
 @permission_check(UserType.TestManager)
@@ -211,28 +129,9 @@ class GroupContent(View,OnlineUserStat):
     def do_content_works(self,request,group_id):
         try:
             group = Group.objects.get(id=group_id)
-            group_members = group.member.order_by('pk')
-            
-            page = request.GET.get('page', 1)
-            paginator = Paginator(group_members, 10)
-            groupList = paginator.page(page)
-            return dict(group_members=group_members,groupList=groupList,paginator=paginator)
-        except PageNotAnInteger:
-            groupList = paginator.page(1)
-        except EmptyPage:
-            groupList = paginator.page(paginator.num_pages)
+            paginator = Paginator(group.member.order_by('pk'), 10)
+            page = paginator.get_page(request.GET.get('page', 1))
+            return dict(group_members=page, groupList=page, paginator=paginator)
         except ObjectDoesNotExist:
             messages.error(request, 'Group does not exist, group id: {}'.format(group_id))
-            return redirect('testee_group_list') 
-
-
-# @permission_check(UserType.TestManager)
-# def group_content(request, group_id):
-#     try:
-#         group = Group.objects.get(id=group_id)
-#         group_members = group.member.all()
-#         return render(request, 'group/testee_group_member_list.html', locals())
-
-#     except ObjectDoesNotExist:
-#         messages.error(request, 'Group does not exist, group id: {}'.format(group_id))
-#         return redirect('testee_group_list')
+            return redirect('testee_group_list')

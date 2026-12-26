@@ -1,787 +1,482 @@
-<div align="center">
+# ALCPT 線上英語文能力測驗系統
 
-# 🎯 ALCPT 線上英語文能力測驗系統
+空軍英語測驗網站，提供聽力與閱讀練習、模擬鑑測、題庫審核、成績查詢、公告、班級與好友功能。維護分支為 [`116-1`](https://github.com/i-MaxYuan/ALCPT/tree/116-1)，使用 Django 5.2、Jinja2 和 MySQL。
 
-**116 年版** · 空軍線上英測網站：模擬鑑測、聽力／閱讀練習、題庫與成績管理，新增 MFA、班級與好友、安全郵件驗證
+**第一次接手，先完成一份 10 題的閱讀練習。** 下方教學使用本機 SQLite 和測試信箱。準備好手機驗證器，就能從註冊一路做到查成績，無須取得正式帳密、匯入歷屆資料或寄出真信。
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.2.20-092E20?logo=django&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?logo=mysql&logoColor=white)
-![Branch](https://img.shields.io/badge/branch-116--1-blue)
-![Platform](https://img.shields.io/badge/OS-macOS%20%7C%20Ubuntu-lightgrey)
+| 你現在要做什麼 | 從這裡開始 |
+| --- | --- |
+| 第一次架站 | [安裝工具與專案](#第一次安裝) → [啟動網站](#每天啟動) → [註冊與驗證](#註冊與驗證) → [完成閱讀練習](#完成閱讀練習) |
+| 電腦已經裝好 | [每天啟動](#每天啟動) · [疑難排解](#疑難排解) |
+| 接手題庫、排考或管理帳號 | [角色與操作流程](#角色與操作流程) |
+| 接到修改需求 | [從網址找程式](#從網址找程式) · [更新與測試](#更新與測試) · [切換到本機 MySQL](#切換到本機-mysql) |
+| 接管正式站或準備交接 | [正式站維護](#正式站維護) · [交接清單](#交接清單) · [歷屆文件](#歷屆文件) |
 
-> 這份 README 只為一件事而生：**讓零基礎的人，不用任何交接，照著做就装得起來。**
+> **接手舊電腦時先確認資料庫。** 請先核對 `.env` 和終端機裡的 `DB_HOST`、`DB_NAME`、`SITE_URL`。如果指向正式站，另開一份乾淨的專案練習。不要在正式站執行下方的建帳號、加題或測試指令。
 
-</div>
+## 第一次安裝
 
-| 📦 原始碼倉庫 | <https://github.com/i-MaxYuan/ALCPT.git>（分支 `116-1`，本目錄即是） |
-|---|---|
-| 💻 開發／測試環境 | macOS + Python 3.14 + MySQL 8+（Linux/Ubuntu 通用） |
+### 1. 準備工具
 
-### 你要去哪裡？
+本機教學使用 Python 3.12 至 3.14。依作業系統選一組指令。即使使用 SQLite，安裝 `mysqlclient` 時仍可能需要 MySQL 開發工具。這一步只裝用戶端，先不用開資料庫伺服器。
 
-| 情境 | 直接跳 |
-|---|---|
-| ✅ 電腦已裝好，只想開網站 | [3 行啟動](#3-行啟動已裝好只看這裡) |
-| 🧍 第一次安裝，完全不懂 | [安裝主線（每步都有指令）](#安裝主線指令全部寫好照著複製貼上) |
-| 🧯 出現錯誤訊息 | [疑難排解 FAQ](#疑難排解-faq裝不起來先看這裡) |
-| 🏗 要部署上正式機 | [正式機部署](#正式機部署nginx--uwsgi) |
-| 🆕 想知道 116-1 版改了什麼 | [116-1 版新功能](#參考手冊要查了再點)（參考手冊第一欄） |
-| 🔤 看不懂名詞（.env、資料庫…） | [新手術語註解](#新手術語註解點選查閱) |
-
----
-
-## 3 行啟動（已裝好只看這裡）
+**macOS**　開啟「終端機」。若沒有 `brew`，先照 [Homebrew 安裝說明](https://brew.sh/index_zh-tw) 安裝。若系統提示安裝命令列開發工具，請先完成安裝。
 
 ```bash
-cd ~/Desktop/ALCPT116
+brew install python@3.14 mysql-client pkg-config gettext git
+export PATH="$(brew --prefix gettext)/bin:$(brew --prefix mysql-client)/bin:$PATH"
+export PKG_CONFIG_PATH="$(brew --prefix mysql-client)/lib/pkgconfig:$PKG_CONFIG_PATH"
+python3.14 --version
+pkg-config --modversion mysqlclient
+```
+
+**Windows**　在系統管理員 PowerShell 執行下方指令。依提示重新開機，開啟 Ubuntu 並建立 Linux 帳號。從下一段起，所有指令都在 Ubuntu 終端機執行。已裝 WSL 的人直接開 Ubuntu。
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+**Ubuntu 24.04、WSL 或 Ubuntu 虛擬機**　開啟終端機，執行以下指令。輸入 `sudo` 密碼時畫面不會顯示字元。
+
+```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv python3-dev python3-pip build-essential pkg-config libmysqlclient-dev gettext
+python3 --version
+pkg-config --modversion mysqlclient
+```
+
+### 2. 取得程式碼與安裝套件
+
+以下把專案放在家目錄的 `ALCPT116`。已有程式碼就直接進入含有 `manage.py` 的資料夾，略過下載。使用 ZIP 時，從 [116-1 分支](https://github.com/i-MaxYuan/ALCPT/tree/116-1) 選 **Code → Download ZIP**。要參與開發建議用 Git，方便同步和查看歷史。
+
+```bash
+cd ~
+git clone --branch 116-1 https://github.com/i-MaxYuan/ALCPT.git ALCPT116
+cd ~/ALCPT116
+ls manage.py alcpt-pip-requirement.txt .env.example
+```
+
+建立專案專用的 Python 環境 `.venv`，這一步只需做一次。
+
+| 平台 | 在專案根目錄執行 |
+| --- | --- |
+| macOS | `python3.14 -m venv .venv` |
+| Ubuntu／WSL | `python3 -m venv .venv` |
+
+接著啟用環境並安裝套件。
+
+```bash
+source .venv/bin/activate
+python --version
+python -m pip install -r alcpt-pip-requirement.txt
+python -m pip install aiosmtpd
+python -m pip check
+```
+
+最後應看到 `No broken requirements found.`。`aiosmtpd` 是本教學額外用來接收測試信的工具，只裝在開發環境。日後每開一個終端機，都要先進入專案並啟用 `.venv`。
+
+### 3. 建立本機設定
+
+在專案根目錄貼上整段，包含最後一行 `PY`。它會產生隨機金鑰並建立 `.env`。如果檔案已存在，會停止並保留原檔。
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from secrets import token_urlsafe
+
+if not Path('manage.py').is_file():
+    raise SystemExit('請先進入有 manage.py 的專案資料夾')
+if Path('.env').exists():
+    raise SystemExit('已有 .env，已保留原檔。請對照 README 核對本機設定。')
+with open('.env', 'x', encoding='utf-8') as f:
+    f.write(f"""DJANGO_SECRET_KEY={token_urlsafe(48)}
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+DJANGO_SESSION_COOKIE_SECURE=False
+DJANGO_CSRF_COOKIE_SECURE=False
+DJANGO_SECURE_SSL_REDIRECT=False
+DJANGO_SECURE_HSTS_SECONDS=0
+SITE_URL=http://127.0.0.1:8000
+DB_ENGINE=django.db.backends.sqlite3
+DB_NAME=db.sqlite3
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=127.0.0.1
+EMAIL_PORT=8025
+EMAIL_USE_TLS=False
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+""")
+PY
+```
+
+[`.env.example`](.env.example) 列出更多選項，其中有正式站的 HTTPS 設定。本機用 HTTP 時請以上方設定為準。[設定載入程式](Online_Exam/settings.py) 優先採用系統環境變數，同名欄位只讀第一次出現的值。直接修改原有那一行，註解另起一行，存檔後重啟網站。
+
+### 4. 建立資料表與編譯翻譯
+
+```bash
+python manage.py migrate
+python manage.py createcachetable
+python manage.py compilemessages -l zh --ignore=.venv
+python manage.py check
+```
+
+`migrate` 依照 [遷移檔](alcpt/migrations/) 建立資料表。`createcachetable` 另外建立 `alcpt_cache`，忘記密碼等功能會用到。最後應看到 `System check identified no issues`。這時資料庫還沒有帳號與題目。
+
+## 每天啟動
+
+**終端機 A 開網站。** 若專案在桌面，第一行改成 `cd ~/Desktop/ALCPT116`。使用 MySQL 的人先確認本機資料庫已啟動。
+
+```bash
+cd ~/ALCPT116
 source .venv/bin/activate
 python manage.py runserver
 ```
 
-✅ 瀏覽器打開 <http://127.0.0.1:8000/> 出現系統首頁＝成功。
-👉 跑不起來或還沒裝？往下照「安裝主線」走一遍。
+| 用瀏覽器開啟 | 預期結果 |
+| --- | --- |
+| [健康檢查](http://127.0.0.1:8000/health) | 回傳 `{"status": "ok"}`，只確認 Django 有回應 |
+| [首頁](http://127.0.0.1:8000/) | 顯示公告區，會讀取資料庫。新站沒有公告也正常 |
+| [登入](http://127.0.0.1:8000/accounts/login/) | 顯示帳號、密碼與圖形驗證碼 |
 
----
+**終端機 B 收測試信。** 首次註冊、驗證信箱或測試重設密碼時，另開一個視窗執行以下指令，保持視窗開啟。測試信會直接印在這個視窗，不會送到外部信箱。
 
-## 安裝流程總覽
-
-```mermaid
-flowchart LR
-    A["① 選路線"] --> B["② 裝軟體"] --> C["③ 下載專案"] --> D["④ 裝 Python 套件"]
-    D --> E["⑤ 設定 .env"] --> F["⑥ 匯入資料庫"] --> G["⑦ 編譯翻譯"] --> H["⑧ 啟動 🎉"]
-```
-
-> **遊戲規則**：每一步都有 ✅「完成憑證」欄位。做完一步先核對再往下，出錯時才找得到是哪裡斷了。
-> 大概需要：Mac 約 30～60 分鐘（含下載）、虛擬機多抓 1 小時建機。
-
----
-
-## 先選你的路線
-
-| 你的電腦 | 路線 | 特徵 |
-|---|---|---|
-| 🍎 Mac | [**Route A：macOS**](#route-a-macos-全流程安裝a1-到-a10-照抄) | 本專案開發機，照做最不會出錯 |
-| 🪟 Windows 10/11 | [**Route B：WSL2**](#route-b-windows-全流程安裝b1-到-b3然後接續-route-c) | 在 Windows 裡跑一個真正的 Ubuntu。⚠️ 不要用 .exe 原生裝 Python/MySQL，對新手最坎坷 |
-| 🐧 虛擬機 | [**Route C：VirtualBox + Ubuntu**](#route-c-ubuntu-全流程安裝c1-到-c8-照抄) | 從零建一台 Ubuntu（含教學）。建機後指令與路線 B 完全相同 |
-
-> 文中 **⧉ Ubuntu／WSL** ＝路線 B、C 共用的指令（都在 Ubuntu 終端機執行）；**🍎** ＝ Mac 專用。
-
----
-
-## 安裝主線（指令全部寫好，照著複製貼上）
-
-> 三條路線各有**獨立完整的指令清單**：找到自己那條，從第一步照抄到最後一步，中途不用看別人那條。
-> ⚠️ 本專案是 **`116-1` 分支**（116 年度版）——下面的 git 指令已內含 `-b 116-1`，直接複製就不會錯；不會用 git 的看 [ZIP 下載法](#zip-下載116-1-分支)。
-
-### Route A macOS 全流程安裝（A1 到 A10 照抄）
-
-**A1 · 打開終端機**
-`Cmd + 空白鍵` → 輸入 `terminal` → Enter。✅ 出現可打字的視窗。
-
-**A2 · 安裝 Homebrew**（先打 `brew --version`，已有版本號就跳 A3）
-到 <https://brew.sh/index_zh-tw> 複製首頁那行安裝指令貼進去；或：
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+cd ~/ALCPT116
+source .venv/bin/activate
+python -m aiosmtpd -n -l 127.0.0.1:8025
 ```
-問 `Press RETURN/ENTER to continue` → 按 Enter；要密碼 → 輸入開機密碼（**螢幕不顯示字是正常**）。
+
+用完在各視窗按 `Ctrl+C` 停止。要執行其他 `manage.py` 指令，可暫停 A 或另開已啟用 `.venv` 的終端機。
+
+## 註冊與驗證
+
+1. 在[註冊頁](http://127.0.0.1:8000/accounts/register/)選 **訪客**，用 `reader01` 和 `reader01@example.test` 等測試資料註冊。新資料庫還沒有中隊和系別，選學生會缺少必填選項。
+2. 用支援 TOTP 的驗證器掃描 QR Code，輸入 6 位數動態驗證碼，完成多因子驗證（MFA）。保存一次性備用碼後按「已妥善保存，進入首頁」。
+3. **看你現在停在哪個畫面。** 啟用強制驗證的版本會自動帶你到「信箱設定」。如果看到公告首頁，請自行開啟[信箱設定](http://127.0.0.1:8000/email_setting)。兩種情況都按「寄送驗證信到目前信箱」。
+4. 在**終端機 B** 找到最新一封信，把含 `email_verification_done/` 的完整純文字網址貼到**剛才登入的同一個瀏覽器**。全程使用 `127.0.0.1`，避免切換到 `localhost` 後遺失登入狀態。
+5. 確認能開啟[閱讀練習](http://127.0.0.1:8000/testee/practice/reading)。下次用密碼登入仍要完成 MFA。每個動態碼只能成功使用一次。
+
+信箱驗證連結有效 48 小時，重設密碼連結有效 24 小時。同類連結重新申請後，舊連結就會失效。請勿把 QR Code、備用碼或信件連結貼到群組或 Issue。
+
+## 完成閱讀練習
+
+在專案根目錄、已啟用 `.venv` 的終端機執行一次。下方只會在上述本機 SQLite 設定建立 10 題已審核的文法題，重跑會略過相同題目。
+
 ```bash
-brew --version        # ✅ 出現 Homebrew 4.x.x
+python manage.py shell <<'PY'
+from django.conf import settings
+from django.db import transaction
+from alcpt.models import Question, Choice
+
+db = settings.DATABASES['default']
+if not (settings.DEBUG and db['ENGINE'] == 'django.db.backends.sqlite3' and db['NAME'] == 'db.sqlite3'):
+    raise SystemExit('只適用於本機的 db.sqlite3')
+examples = [
+    ('Amy', 'is'), ('They', 'are'), ('Tom', 'is'), ('We', 'are'), ('She', 'is'),
+    ('You', 'are'), ('He', 'is'), ('My friends', 'are'), ('Iris', 'is'), ('The students', 'are'),
+]
+with transaction.atomic():
+    for subject, correct in examples:
+        question, created = Question.objects.get_or_create(
+            q_content=f'[DEMO] {subject} ___ ready.', q_type=3, difficulty=1, state=1)
+        if created:
+            for word in ['is', 'are', 'am', 'be']:
+                Choice.objects.create(question=question, c_content=word, is_answer=(word == correct))
+print('示範題已備妥')
+PY
 ```
 
-**A3 · 安裝必要軟體**（跑幾分鐘到十幾分鐘）
-```bash
-brew install python@3.14 mysql gettext pkg-config
-```
-```bash
-python3 --version && mysql --version && msgfmt --version   # ✅ 三行都有版本號
-```
+1. 開啟[閱讀練習](http://127.0.0.1:8000/testee/practice/reading)，只勾 **文法**，選 **10 題、簡單**，時間留白，送出。
+2. 在[練習清單](http://127.0.0.1:8000/testee/exam/list/4)按「開始」，作答後交卷。單數人名及 He、She 選 `is`，They、We、You 和複數主詞選 `are`。
+3. 到[閱讀成績](http://127.0.0.1:8000/testee/4)確認多了一筆紀錄。全答對應為 **100 分**，重整後仍應看得到。
 
-**A4 · 啟動 MySQL 背景服務**
-```bash
-brew services start mysql    # ✅ Successfully started "mysql"
-```
+這代表註冊、驗證、選題、作答、計分和成績查詢都跑過一次了。示範題只供本機練習，聽力與正式模擬鑑測另需題庫與音檔。
 
-**A5 · 下載專案（116-1 分支）** ⭐
-```bash
-cd ~/Desktop
-git clone -b 116-1 https://github.com/i-MaxYuan/ALCPT.git ALCPT116
-cd ALCPT116
-```
-> 第一次打 `git` 若彈出「命令列開發工具」視窗 → 按【安裝】，跑完重做一次 A5。
-```bash
-ls manage.py Online_Exam alcpt templates .env.example Dump20241223.sql   # ✅ 全部列出、無 No such file
-```
-💡 不想用 git → [ZIP 下載法（116-1 分支）](#zip-下載116-1-分支)
+## 角色與操作流程
 
-**A6 · 建立 Python 虛擬環境並安裝套件**
-```bash
-cd ~/Desktop/ALCPT116
-python3 -m venv .venv                # 只需第一次
-source .venv/bin/activate            # ✅ 提示字元出現 (.venv)
-python -m pip install --upgrade pip
-pip install -r alcpt-pip-requirement.txt
-```
-✅ 結尾出現 `Successfully installed Django-5.2.20 ...`
-💡 之後**每開新終端機**都要先跑 `source .venv/bin/activate`（🔰 [註解 2](#新手術語註解點選查閱)）
+系統用 `User.privilege` 記錄角色，一人可兼任多個角色。註冊選訪客或學生會取得受測者權限，選老師會取得成績檢閱者權限。角色定義見 [`UserType`](alcpt/definitions.py)，選單見 [`ROLE_TASKS`](alcpt/jinja2.py)。
 
-**A7 · 建立並編輯 `.env`**（🔰 [註解 1](#新手術語註解點選查閱)）
-```bash
-cp .env.example .env
-open -e .env                          # 用「文字編輯」打開
-```
-把以下四項改成這樣（其他不動）：
-```ini
-DJANGO_SECRET_KEY=貼上亂碼            # 用下面指令產生，整串複製貼上
-DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,[::1]
-DB_PASSWORD=                          # 留空（brew 的 MySQL root 預設無密碼）
-```
-```bash
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
-✅ `Cmd + S` 存檔、關視窗。
+| 角色 | 權限值 | 主要操作與網址 |
+| --- | ---: | --- |
+| 受測者 `Testee` | 1 | `/testee/exam/list/1` 參加鑑測，`/testee/practice/reading` 閱讀練習 |
+| 成績檢閱者 `Viewer` | 2 | `/viewer` 查詢與匯出成績 |
+| 題目操作員 `TBOperator` | 4 | `/operator` 新增、修改與送審題目 |
+| 題庫管理員 `TBManager` | 8 | `/question/review` 審核，`/question` 查看題庫 |
+| 考試管理員 `TestManager` | 16 | `/exam/testpaper/list` 組卷，`/exam/testee_group` 編組，`/exam` 排考 |
+| 系統管理員 `SystemManager` | 32 | `/user/list` 管理帳號，`/user/unit_list/` 維護單位，`/proclamation/manage` 管理公告 |
 
-**A8 · 建資料庫＋匯入資料**（⚠️ `--one-database` 一個字都不能少）
-```bash
-mysql -h 127.0.0.1 -u root            # 進 MySQL；有設過密碼才加 -p
-```
-在 `mysql>` 提示字元依序打這兩行（打完 Enter）：
-```sql
-CREATE DATABASE alcpt CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-exit;
-```
-回到終端機跑匯入與驗證：
-```bash
-mysql -h 127.0.0.1 -u root --one-database alcpt < Dump20241223.sql   # 等幾十秒
-mysql -h 127.0.0.1 -u root -e "USE alcpt; SHOW TABLES;" | head       # ✅ 列出 alcpt_user 等資料表
-```
+**本機需要管理員時**，在開發資料庫執行 `python manage.py createsuperuser`，依提示輸入新的 `reg_id` 和密碼。從一般登入頁完成 MFA，再到信箱設定輸入另一個測試地址（如 `admin01@example.test`），從終端機 B 取得驗證連結。
 
-**A9 · 編譯中英文翻譯**
-```bash
-python manage.py compilemessages      # ✅ 沒報錯即可
-```
+這個專案的 [`create_superuser`](alcpt/models.py) 會給六種角色（合計 63）。日常管理請用網站的「系統管理員」選單。保留普通受測者帳號，方便核對不同角色看見的功能。
 
-**A10 · 啟動並驗證** 🎉
-```bash
-python manage.py runserver
-```
-| 瀏覽器打開 | 應該看到 |
-|---|---|
-| <http://127.0.0.1:8000/health> | `{"status": "ok"}` |
-| <http://127.0.0.1:8000/> | 系統首頁（有顯示＝MySQL 通了） |
-| <http://127.0.0.1:8000/zh/> | 登入／註冊頁，可以開始用了 |
+### 題目怎麼變成一場考試
 
-> 停止網站：終端機按 `Ctrl-C`。8000 被佔用：`python manage.py runserver 8080`。
-> 下次再開只要 3 行 → [3 行啟動](#3-行啟動已裝好只看這裡)
-
-### Route B Windows 全流程安裝（B1 到 B3，然後接續 Route C）
-
-**B1 · 開 PowerShell（系統管理員）**
-開始選單搜 `PowerShell` → 右鍵 →【以系統管理員身分執行】。
-
-**B2 · 安裝 WSL2（Windows 裡的真正 Ubuntu）**
-```powershell
-wsl --install
-```
-跑完 → **重新開機** → 開機後自動出現 Ubuntu 安裝視窗（沒跳出就從開始選單打開 Ubuntu）等幾分鐘。
-
-**B3 · 建立 Ubuntu 帳號與密碼**
-依提示輸入：帳號（小寫英文名）、密碼（**輸入時不顯示字＝正常**）。這是 Linux 那边的帳號，跟 Windows 密碼無關。
-✅ 打開 Ubuntu 視窗、提示字元結尾是 `$`。
-
-**B4 · 跳去 [Route C](#route-c-ubuntu-全流程安裝c1-到-c8-照抄) 從 C2 開始照抄到 C8**（C1 是建虛擬機，B 路線跳過）。
-
-> ❌ 三個常見失敗：訊息有「虛擬化」→ 進 BIOS 開 Intel VT-x／AMD-V 後重試；有「更新」→ 打 `wsl --update` 再重試；公司安全軟體攔截 → 改走路線 C 虛擬機。
-
-### Route C Ubuntu 全流程安裝（C1 到 C8 照抄）
-
-**C1 ·（已有 Ubuntu 跳過）用 VirtualBox 建一台 Ubuntu**
-1. 裝 VirtualBox：<https://www.virtualbox.org/wiki/Downloads>（一路下一步）
-2. 下載 ISO：<https://ubuntu.com/download/desktop> 取 **Ubuntu 24.04 LTS Desktop**（約 6GB）
-3. VirtualBox【新增】：名稱 `ALCPT`、記憶體 **≥4096 MB**、磁碟 **40 GB**，其餘預設
-4.【設定值】→【儲存】→ 光碟圖示 →【選擇一個儲存檔案】選 ISO → 確定
-5.【開始】→ 選 `Try or Install Ubuntu` → 安裝精靈全程建議值（**記得設定開機密碼**，之後 sudo 一直要用）
-6. 裝完重開機、【機器】→【光碟】移除 ISO；進桌面後按 `Ctrl + Alt + T` 開終端機
-✅ Ubuntu 桌面＋終端機開著。
-
-**C2 · 安裝必要軟體**（`sudo` 要求密碼＝剛建機設的密碼，不顯示字＝正常）
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip mysql-server gettext pkg-config git
-sudo apt install -y python3-dev build-essential libssl-dev libmysqlclient-dev
-sudo systemctl start mysql && sudo systemctl enable mysql
-```
-```bash
-python3 --version && mysql --version && msgfmt --version   # ✅ 三行都有版本號
-```
-
-**C3 · 下載專案（116-1 分支）** ⭐
-```bash
-cd ~/Desktop                          # 中文版 Ubuntu 可能叫 ~/桌面
-git clone -b 116-1 https://github.com/i-MaxYuan/ALCPT.git ALCPT116
-cd ALCPT116
-```
-```bash
-ls manage.py Online_Exam alcpt templates .env.example Dump20241223.sql   # ✅ 同 A5 檢查
-```
-💡 不會 git → [ZIP 下載法](#zip-下載116-1-分支)
-
-**C4 · 建立 Python 虛擬環境並安裝套件**（指令同 A6）
-```bash
-cd ~/Desktop/ALCPT116
-python3 -m venv .venv
-source .venv/bin/activate             # ✅ 出現 (.venv)
-python -m pip install --upgrade pip
-pip install -r alcpt-pip-requirement.txt
-```
-
-**C5 · 建立並編輯 `.env`**
-```bash
-cp .env.example .env
-nano .env                             # 編輯模式；改完 Ctrl-O 按 Enter 存檔、Ctrl-X 離開
-```
-改四項同 A7：`DJANGO_SECRET_KEY`（亂碼）、`DJANGO_DEBUG=True`、`DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,[::1]`、`DB_PASSWORD=` 先留空（C6 完成後再改）。
-
-**C6 · 建資料庫＋匯入＋建網站帳號**（⧉ 一律 `sudo mysql`，Ubuntu 的 root 不給密碼登入）
-```bash
-sudo mysql -e "CREATE DATABASE alcpt CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-sudo mysql --one-database alcpt < Dump20241223.sql
-sudo mysql -e "CREATE USER IF NOT EXISTS 'alcpt'@'127.0.0.1' IDENTIFIED BY 'alcpt123'; GRANT ALL PRIVILEGES ON alcpt.* TO 'alcpt'@'127.0.0.1'; FLUSH PRIVILEGES;"
-sudo mysql -e "USE alcpt; SHOW TABLES;" | head        # ✅ 列出資料表
-```
-然後 `nano .env` 把資料庫三行改成：
-```ini
-DB_USER=alcpt
-DB_PASSWORD=alcpt123
-DB_HOST=127.0.0.1
-```
-
-**C7 · 編譯中英文翻譯**
-```bash
-python manage.py compilemessages      # ✅ 沒報錯即可
-```
-
-**C8 · 啟動並驗證** 🎉
-```bash
-python manage.py runserver
-```
-✅ 驗證同 A10 那張表，在**虛擬機內的瀏覽器**開 <http://127.0.0.1:8000/>。
-> 💡 想在外面 Windows/Mac 的瀏覽器看？見 [FAQ Q23](#疑難排解-faq裝不起來先看這裡)。
-
-### ZIP 下載（116-1 分支）
-
-不會用 git 的人用這個，0 指令：
-1. 瀏覽器開 **<https://github.com/i-MaxYuan/ALCPT/tree/116-1>**（網址已鎖定 `116-1` 分支）
-2. 按綠色按鈕 **`<> Code` → `Download ZIP`**，等下載完成
-3. 到「下載」資料夾把 `ALCPT-116-1.zip` **按兩下解壓縮**
-4. 移到桌面、重新命名成 **`ALCPT116`**
-5. ⚠️ 打開 `ALCPT116` 要**直接看到** `manage.py`；若多一層同名資料夾，把裡層拖出來
-6. ⚠️ ZIP 不含 `.env` 和 `.venv` → 之後步驟（A6～A10／C4～C8）**一步都不能跳**
+1. **題目操作員**新增題目與選項，從「我的題目與送審」送出。`Question.state` 會從暫存（6）變成待審（3）。
+2. **題庫管理員**核對題幹、答案、難度和聽力音檔。通過（1）的題目才能抽題，退回（2）的題目要修正後再送。
+3. **考試管理員**建立試卷並選題。依 [`QuestionTypeCounts`](alcpt/definitions.py)，問答、簡短對話、文法、片語、段落理解依序需 **40、20、15、15、10 題**。數量符合且全部通過審核後才可啟用。
+4. 建立有成員的**受測群組**，選擇已啟用的試卷、群組、開始時間與時長。排考會建立每人的答案卷。`/community/` 的社群班級和排考用的受測群組分開管理。
+5. **受測者**在考試時間內作答、交卷，**成績檢閱者**核對結果。網站採臺北時間，登入續期不會延後考試截止時間。
+6. **下載成績**時，清單頁會依搜尋、日期和排序匯出所有符合條件的公開考試，包含其他分頁。單場明細頁只列該場名單，零分和未交卷會分開顯示。兩頁都提供 Excel（`.xlsx`）和 PDF。
 
 <details>
-<summary><b>✅ 安裝完成自我檢查表（8 項全過＝以後不用再碰安裝）</b></summary>
+<summary>批次匯入帳號與閱讀題時，第一列怎麼填？</summary>
 
-- [ ] 環境工具就緒：🍎 `brew --version`／🪟 能開 Ubuntu 終端機／🐧 虛擬機可開終端機
-- [ ] `python3 --version`、`mysql --version` 都有版本號
-- [ ] MySQL 背景執行中：🍎 `brew services list`＝`started`／⧉ `sudo systemctl status mysql`＝`active (running)`
-- [ ] `ls` 看得到 `manage.py`、`alcpt`、`templates`、`Dump20241223.sql`
-- [ ] 提示字元有 `(.venv)`
-- [ ] 曾出現 `Successfully installed`
-- [ ] `.env` 存在且金鑰非 `change-me`、`DJANGO_DEBUG=True`
-- [ ] `SHOW TABLES` 列得出資料表；瀏覽器看得到首頁
+- [帳號匯入](alcpt/system.py)支援 `.xls` 和 `.xlsx`，第一列就放資料。依序填帳號、姓名、身分（1 訪客、2 學生、3 老師）、學號（學生必填）。單次最多 500 列、5 MB。選擇角色、核對預覽，再確認匯入，將各自的啟用連結個別交給本人。
+- [閱讀題匯入](alcpt/question.py)支援 `.xls` 和 `.xlsx` 的第一張工作表，**第一列放標題**。從第二列開始，依序填題幹、四個選項、正解序號（1–4）、題型（3 文法、4 片語、5 段落理解）、難度（1–3）。有任何一列不合規時，整批都不會寫入。依畫面提示修正該列後重新上傳，成功匯入的題目會存成草稿。
 
 </details>
 
----
+## 從網址找程式
 
-## 參考手冊（要查了再點）
+接到問題先記下**網址、使用角色、操作步驟、預期結果和實際結果**。從 [`Online_Exam/urls.py`](Online_Exam/urls.py) 找到處理該網址的函式或類別，再查資料表與畫面。`/zh/` 和 `/en-us/` 是語系前綴，搜尋路由時先去掉。首頁是 `/`，單獨開 `/zh/` 會轉到中文版「關於系統」。
 
-<details>
-<summary><b>🆕 116-1 版新功能</b></summary>
+| 要改哪裡 | 後端入口 | 畫面或相關檔案 |
+| --- | --- | --- |
+| 註冊、登入、個資、驗證 | [registration.py](alcpt/registration.py)、[middleware.py](alcpt/middleware.py)、[mfa.py](alcpt/mfa.py)、[email.py](alcpt/email.py) | [registration](templates/registration/)、[email](templates/email/) |
+| 首頁、公告、統一寄信 | [views.py](alcpt/views.py)、[proclamation.py](alcpt/proclamation.py) | [proclamation](templates/proclamation/)、[compose.html](templates/email/compose.html) |
+| 使用者、單位、問題回報 | [system.py](alcpt/system.py)、[registration.py](alcpt/registration.py) | [user](templates/user/)、[report](templates/report/) |
+| 題庫、試卷、排考 | [question.py](alcpt/question.py)、[exam.py](alcpt/exam.py)、[group.py](alcpt/group.py) | [question](templates/question/)、[exam](templates/exam/)、[group](templates/group/) |
+| 練習、作答、計分、成績 | [testee.py](alcpt/testee.py)、[managerfuncs](alcpt/managerfuncs/)、[viewer.py](alcpt/viewer.py) | [practice](templates/practice/)、[testee](templates/testee/)、[viewer](templates/viewer/) |
+| 班級、好友、聊天 | [community.py](alcpt/community.py) | [community.html](templates/community.html)、[friend-chat.js](static/javascript/friend-chat.js) |
+| 選單、版面、共用樣式 | [jinja2.py](alcpt/jinja2.py)、[decorators.py](alcpt/decorators.py) | [layout](templates/layout/)、[CSS](static/css/)、[JavaScript](static/javascript/) |
 
-| 功能 | 說明 | 相關 |
-|---|---|---|
-| 安全郵件驗證／重設密碼 | 驗證信與重設密碼連結改為**一次性安全代幣**（selector＋雜湊存放、有效期、用過即失效），不再用可解碼的舊連結 | `alcpt/email.py`、`EmailToken` 表（遷移 0020）、`templates/email/` |
-| 班級與好友頁 | 新頁面 **`/community/`**（登入後可達）：好友搜尋／邀請／接受／移除／封鎖、班級（Classroom）建立與成員管理；班級由系統管理員或班級管理者維護，好友**不**附帶成績權限 | `alcpt/community.py`、`Friendship`／`Classroom` 表（遷移 0021） |
-| 新手操作引導 | 首次進入公告頁自動顯示導覽，可在個人設定開關（`guide_enabled`／`guide_done`），社群頁可重播 | `templates/components/guide.html` |
-| 帳號啟用／匯入預覽 | 管理員新增或批次匯入帳號後顯示匯入預覽與**啟用連結頁**，本人自行設定密碼 | `alcpt/system.py`、`templates/user/activation.html` |
-| MFA 嘗試鎖定入庫 | 連錯計數與鎖定的來源改為資料庫（不再只靠記憶體／行程內狀態），uwsgi 多程序下仍有效 | `MfaAttempt` 表（遷移 0022）、`alcpt/mfa.py` |
-| 歷史遷移自動修復 | 兩支 `0002` 遷移重複建表改為「表已存在就跳過」；`0021` 另相容舊 dump 的 `user.id` INT 欄位，全新庫與舊庫都能 `migrate` | `alcpt/migrations/0002_*.py`、`0021_*.py` |
+### 為什麼題庫有題目，卻抽不到 10 題？
 
-> 完成 `git pull` 後記得跑 `python manage.py migrate`（0020～0022 是新表），否則社群頁與郵件驗證會報資料表不存在。
+從 `/testee/practice/reading` 找到 [`PracticeCreateView.post`](alcpt/testee.py)，接著看 [`create_practice`](alcpt/managerfuncs/practicemanager.py) 如何分配各題型數量，最後看 [`random_select`](alcpt/managerfuncs/testmanager.py) 如何篩選。只勾文法、選簡單時，可在 `python manage.py shell` 執行以下查詢。
 
-</details>
-
-<details>
-<summary><b>🧾 .env 全變數速查表</b></summary>
-
-讀取順序：系統環境變數 > `.env`。格式 `KEY=value`，`#` 開頭是註解。
-
-**必要**
-
-| 變數 | 範例 | 說明 | 不設會怎樣 |
-|---|---|---|---|
-| `DJANGO_SECRET_KEY` | 50 字隨機字串 | 簽名金鑰（session/CSRF）；正式機禁用 `change-me` | DEBUG=True 用內設不安全金鑰；False 直接啟動失敗 |
-| `DJANGO_DEBUG` | 本機 `True`／正式 `False` | True＝顯示錯誤細節＋Django 服務靜態檔 | 預設 False |
-| `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | 允許的網域（逗號分隔）；正式機加網域/IP | DEBUG=False 沒設會一直 400 DisallowedHost |
-
-**資料庫**
-
-| 變數 | 範例 | 說明 |
-|---|---|---|
-| `DB_ENGINE` | `mysql.connector.django` | 驅動，一般不改 |
-| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `alcpt`／`root` 或 `alcpt`／密碼 | 帳密見路線 A（A7）／路線 C（C6） |
-| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | 同機 MySQL 就用預設 |
-
-**郵件（註冊驗證／重設密碼信）**
-
-| 變數 | 範例 | 說明 |
-|---|---|---|
-| `GMAIL_USER` / `GMAIL_APP_PASSWORD` | xxx@gmail.com / 16 碼 | Gmail 要先開兩步驟驗證，再到「應用程式密碼」產生 16 碼（不是登入密碼！） |
-| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USE_TLS` | `smtp.gmail.com` / `587` / `True` | 用 Gmail 不用改 |
-| `SITE_URL` | `http://127.0.0.1:8000` | 郵件內連結前綴；正式機改 https 網域 |
-| `EMAIL_BACKEND` | 選填 | 本機不想真發信：設 `django.core.mail.backends.console.EmailBackend`，信會印在終端機 |
-| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | 選填 | 有設就覆蓋 `GMAIL_USER`／`GMAIL_APP_PASSWORD`，用於發信帳號與一般帳號不同的場合 |
-
-**排程與備份**
-
-| 變數 | 說明 |
-|---|---|
-| `CRON_LOG_PATH` | cron 日誌路徑，**目錄必須先存在**；不設寫到專案 `logs/crontab.log` |
-| `DBBACKUP_LOCATION` | 備份存放目錄；不設寫到 `backup_files/` |
-| `CACHE_TABLE` | 資料庫快取表名（預設 `alcpt_cache`，供線上人數等快取用） |
-
-**MFA 微調（都有預設值）**
-
-| 變數 | 預設 | 說明 |
-|---|---|---|
-| `MFA_TOTP_VALID_WINDOW` | 1 | 驗證碼寬容幾個 30 秒週期 |
-| `MFA_CHALLENGE_TIMEOUT_SECONDS` | 600 | 登入後 MFA 挑戰有效秒數 |
-| `MFA_SETUP_TIMEOUT_SECONDS` | 600 | 設定頁 QR Code 有效秒數 |
-| `MFA_MAX_VERIFY_ATTEMPTS` / `MFA_VERIFY_LOCKOUT_SECONDS` | 5 / 900 | 錯 5 次鎖 15 分鐘（按使用者+IP 計） |
-
-**正式機 HTTPS（本機用 http 全部保持 False／0！）**
-
-| 變數 | 注意 |
-|---|---|
-| `DJANGO_SESSION_COOKIE_SECURE` / `DJANGO_CSRF_COOKIE_SECURE` | DEBUG=False 自動 True。⚠️ 本機 http 誤設 True＝登入後馬上變未登入 |
-| `DJANGO_SECURE_SSL_REDIRECT` | True＝http 全導向 https；本機開會導向失敗 |
-| `DJANGO_SECURE_HSTS_SECONDS` 等 HSTS 組 | 正式機 https 穩定了才開；先確認所有子網域都支援 https |
-| `DJANGO_SESSION_COOKIE_AGE` / `DJANGO_SESSION_SAVE_EVERY_REQUEST` | 預設 1800 秒，True 時每次請求續期 |
-
-</details>
-
-<details>
-<summary><b>👤 角色權限與管理員帳號怎麼建</b></summary>
-
-權限是**位元相加制**（欄位 `privilege`）：
-
-| 角色 | 權限值 | 角色 | 權限值 |
-|---|---:|---|---:|
-| Testee 受測者 | 1 | TBManager 題庫審核 | 8 |
-| Viewer 成績檢閱 | 2 | TestManager 考試管理 | 16 |
-| TBOperator 題目錄入 | 4 | SystemManager 系統管理 | 32 |
-
-全部角色＝63；註冊的人預設只有 1（受測者）。⚠️ 本專案 `/admin/` 沒註冊自有資料表，**改權限要用指令不是開網頁**：
-
-```bash
-python manage.py shell
-```
 ```python
-from alcpt.models import User
-u = User.objects.get(reg_id='你的帳號ID')
-u.privilege = 63
-u.save()
-exit()
+from alcpt.models import Question
+print(Question.objects.filter(state=1, q_type=3, difficulty=1).count())
 ```
 
-或 SQL：`UPDATE alcpt.alcpt_user SET privilege = 63 WHERE reg_id = '你的帳號ID';`
-想登入 dump 裡的舊帳號（如 `Maxium1997`）？密碼雜湊沒人知道，用 `u.set_password('新密碼'); u.save()` 改密碼即可。
+少於 10 題就先檢查審核狀態、題型與難度。若同時勾選多個題型，每種題型都要有足夠的題目。改計分時請一併核對 [`calculate_score`](alcpt/managerfuncs/testmanager.py) 和 [`AnswerSheet`、`Answer`](alcpt/models.py)。
 
-</details>
+作答、批改和檢討都依 `Choice.id` 由小到大顯示選項。`Answer.selected` 記錄的是位置，從 1 開始，未作答為 `-1`。已有人作答的題目若刪除或重建選項，舊答案可能對到另一個選項。需要調整選項時，請另建新題並保留原題。
 
-<details>
-<summary><b>🔐 MFA 多因子認證（116 版新增，第一次登入必遇）</b></summary>
+## 更新與測試
 
-- 註冊／登入後若未綁定 MFA，會被**強制導向設定頁** → 手機裝 Google Authenticator／Authy 掃 QR Code，輸入 6 碼完成。
-- 完成時給一組**備用碼**——存好！手機不見時用（每個只能用一次）。
-- 之後每次登入多輸入一組 6 碼；可勾「信任此裝置」；驗證碼連錯 5 次鎖 15 分鐘（計數存資料庫 `MfaAttempt` 表，正式機多程序也可靠）。
-- 換手機／忘碼：備用碼登入，或請管理員 `u.mfa_enabled=False; u.save()` 重設。
-- 改密碼也要 MFA，且會撤銷所有信任裝置。設計細節見 `修改內容新增補包/ALCPT116功能與更改需求整合報告.md` 帳號與多因子章節。
+### 同步程式碼
 
-</details>
+舊版專案更新時可能移除先前由 Git 追蹤的帳密檔、資料庫備份和上傳照片。請先確認已在專案以外安全備份，再更新分支。
 
-<details>
-<summary><b>💾 自動備份與排程（cron）</b></summary>
-
-| 頻率 | 工作 |
-|---|---|
-| 每 1 分鐘 | 全庫備份到 `DBBACKUP_LOCATION`（預設 `backup_files/`）——正式機行為，開發機建議關 |
-| 每日 03:15 | 清理過期 MFA 信任裝置 |
+在專案根目錄啟用 `.venv`，先執行 `git status -sb`。`M` 表示檔案有修改，`??` 表示檔案還沒加入版本控制。先跟移交人確認尚未提交的內容，等工作目錄乾淨後再更新 `116-1`。
 
 ```bash
-python manage.py crontab add / show / remove   # 啟用／查看／移除排程
-python manage.py dbbackup                       # 手動備份
-python manage.py dbrestore [--input-file=xxx.gz]  # 手動還原（⚠️ 直接覆蓋現有資料）
-```
-> ⚠️ 每分鐘備份很吃磁碟空間；開發機建議 `crontab remove`。
-
-</details>
-
-<details>
-<summary><b>🌐 中英文語系切換</b></summary>
-
-- 網址前綴 `/zh/`（繁中）、`/en-us/`（英文）；根網址依瀏覽器語言自動導向。
-- 翻譯檔在 `alcpt/locale/zh/LC_MESSAGES/django.po`；**改完一定要** `python manage.py compilemessages`（Django 只讀編譯後的 .mo）。
-- 登入後預設落地頁：`settings.py` 的 `LOGIN_REDIRECT_URL = '/zh/proclamation'`；改成 `en-us` 即「登入後進英文介面」。
-
-</details>
-
-<details>
-<summary><b>📁 目錄結構與檔案意義</b></summary>
-
-```
-ALCPT116/
-├── manage.py                  # 所有指令的入口（runserver/migrate...）
-├── Online_Exam/               # 設定層
-│   ├── settings.py            # 全部設定（先讀這個）
-│   ├── urls.py                # 網址路由總表
-│   └── wsgi.py                # 正式機進入點
-├── alcpt/                     # 核心 App（業務邏輯 90%）
-│   ├── models.py              # 資料表定義
-│   ├── views.py registration.py exam.py question.py ... # 各領域頁面
-│   ├── mfa.py middleware.py   # ★ MFA 與攔截中介層
-│   ├── email.py               # ★ 一次性安全代幣：郵件驗證／重設密碼
-│   ├── community.py           # ★ 班級與好友（/community/）
-│   ├── definitions.py decorators.py  # 權限常數與檢查
-│   ├── migrations/            # 資料庫結構版本紀錄
-│   └── locale/zh/             # 中翻英翻譯檔
-├── templates/                 # 124 支 HTML 模板（layout/ 為共用版面）
-├── static/  media/            # 靜態檔／上傳檔（頭像、音檔）
-├── backup_files/              # cron 自動備份輸出
-├── alcpt-pip-requirement.txt  # 套件清單（Django 5.2.20 LTS 安全版）
-├── .env.example → .env        # 設定範本 → 你的設定（不上傳）
-├── Dump20241223.sql           # 完整資料庫備份
-├── ALCPT_nginx.conf ALCPT_uwsgi.ini uwsgi_params  # 正式機部署範本
-└── 修改內容新增補包/           # ★ 116 版功能整合／資安／郵件修復報告，接手必讀
+git switch 116-1
+git pull --ff-only
+python -m pip install -r alcpt-pip-requirement.txt
+python manage.py migrate --plan
 ```
 
-</details>
+核對計畫和目標資料庫，再執行 `python manage.py migrate`、`python manage.py createcachetable`。用 `python manage.py showmigrations alcpt` 查看進度，`[X]` 代表已套用。以手上版本的遷移檔為準，不用逐號指定。
 
-<details>
-<summary><b>⌨️ 常用指令 Cheat Sheet（先 activate 再執行）</b></summary>
+| 遷移編號 | 對應功能 |
+| --- | --- |
+| `0019`–`0022` | MFA、信箱驗證、班級與好友、驗證嘗試紀錄 |
+| `0023`–`0025` | 公告對象、寄送紀錄、公告置頂 |
+| `0026`–`0027` | 好友聊天、個人封面與學生年級 |
+| `0028`（有群聊的版本） | 群組與班級聊天室 |
+| [`0029_audit_and_choice_order`](alcpt/migrations/0029_audit_and_choice_order.py) | 建立歷史紀錄表，按選項主鍵排序 |
+| [`0029_unique_user_achievement`](alcpt/migrations/0029_unique_user_achievement.py) | 每人每項成就限一筆。重複紀錄合併到最早的一筆，保留最高進度與已解鎖狀態，不調整既有經驗值 |
+| [`0030`](alcpt/migrations/0030_choice_order_and_chat_archive.py) | 固定選項順序，保留歷史答案。封存既有的空私人群組，之後最後一人離開也會封存。訊息保留，班級聊天室不受影響 |
+| [`0031`](alcpt/migrations/0031_merge_audit_and_chat.py) | 整合稽核和成就、群組兩條遷移路徑，統一選項排序設定 |
 
-| 我想… | 指令 |
-|---|---|
-| 啟動網站 | `python manage.py runserver`（換 port：`runserver 8080`） |
-| 給手機同 WiFi 測 | `python manage.py runserver 0.0.0.0:8000` |
-| 環境健檢 | `python manage.py check` |
-| 改完 models 產生遷移 | `python manage.py makemigrations && python manage.py migrate` |
-| 直接操作資料庫 | `python manage.py dbshell` |
-| 改權限/改密碼 | `python manage.py shell` |
-| 備份／還原 | `python manage.py dbbackup`／`dbrestore` |
-| 排程增卸 | `python manage.py crontab add`／`remove` |
-| 重新編譯翻譯 | `python manage.py compilemessages` |
-| 收集靜態檔（正式機） | `python manage.py collectstatic` |
-| 跑測試 | `python manage.py test`（⚠️ 見已知問題 #1） |
+已有資料的站台請先備份並驗證還原，再套用尚未執行的遷移。有兩個遷移以 `0029` 開頭，請使用 `python manage.py migrate` 套用所有待執行的遷移，避免單獨指定 `0029`。回退 `0029_unique_user_achievement` 只會移除唯一性限制，無法還原合併前的重複紀錄。
 
-</details>
+### 修改與驗收
 
----
+用 `git switch -c fix/reading-practice` 這類分支名稱描述要做的事。先重現問題，再修改。常見變更要一起檢查的地方如下。
 
-## 正式機部署（nginx + uwsgi）
+- **資料表**　改 [models.py](alcpt/models.py) 後跑 `python manage.py makemigrations alcpt`，閱讀產生的檔案，再跑 `python manage.py migrate`。模型和遷移檔一起提交。只同步別人的更新時，直接套用既有遷移。
+- **畫面**　從模板的 `extends`、`include` 追到共用版面。共用腳本和樣式集中在 [static](static/)，用 `python manage.py findstatic javascript/header.js --first` 查實際載入位置。`staticfiles/` 是收集結果，改原始檔才會保留。
+- **成績圖表**　個人成績、答案檢討與教師成績明細共用 [本機 Plotly 腳本](alcpt/views.py)。圖表空白時，先在瀏覽器的「網路」面板確認 `/charts/plotly.js` 載入成功。瀏覽器可快取一天。
+- **翻譯**　修改 [django.po](alcpt/locale/zh/LC_MESSAGES/django.po) 後跑 `python manage.py compilemessages -l zh --ignore=.venv`。專案也追蹤編譯後的 `django.mo`。用 `/zh/about` 和 `/en-us/about` 分別檢查。
+- **權限**　用一般受測者和管理員分別驗證畫面與送出操作。修改考試時，另測截止時間、重複交卷和成績是否只算一次。
 
-> 參考官方 Wiki《景睿_在Ubuntu 20.04.01建置開發用環境(ALCPT 112)》更新至 116 版。
-> 架構：**瀏覽器 → nginx（門警：收 http/https、發靜態檔）→ uwsgi（總機：12 個程序跑 Django）→ MySQL**。`runserver` 只給開發用。
+提交前在本機跑以下檢查。帳號、社群和公告測試在 [tests.py](alcpt/tests.py)，排考、題庫與計分在 [test_exam_workflows.py](alcpt/test_exam_workflows.py)，匯入匯出、回報、成就、表單、登入續期與備份在 [test_maintenance.py](alcpt/test_maintenance.py)。[test_cleanup.py](alcpt/test_cleanup.py) 涵蓋選項順序、重送與同時交卷、檢討頁查詢次數、題庫搜尋、群組封存和靜態檔。SQLite 會略過需要資料列鎖定的同時交卷測試，請用本機 MySQL 執行 `python manage.py test alcpt.test_cleanup` 驗證。[test_stability.py](alcpt/test_stability.py) 檢查登入限制、稽核、檔案讀取和成績排序。只查信件連結時可先跑 `python manage.py test alcpt.tests.EmailTokenTests`。
 
-<details>
-<summary><b>部署六步（每步含指令與預期結果）</b></summary>
-
-**① 前置**：Ubuntu 22/24，照安裝主線先跑通一次；`.env` 改正式值（`DEBUG=False`、真金鑰、`ALLOWED_HOSTS=網域`、HTTPS 組照[參考手冊速查表](#參考手冊要查了再點)）。
-
-**② 裝 nginx＋uwsgi**
 ```bash
-sudo apt install -y nginx
-curl http://127.0.0.1/            # ✅ 出現 Welcome to nginx
-source .venv/bin/activate && pip install uwsgi && uwsgi --version
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test alcpt
+git diff --check
+git status --short
 ```
-> 80 埠不是 nginx？可能是 apache：`sudo systemctl disable --now apache2 && sudo systemctl restart nginx`
 
-**③ 改 `ALCPT_uwsgi.ini`**——只需補一行 `home`（虛擬環境**絕對路徑**，不能用 `~`；查路徑 `realpath .venv`）：
-```ini
-home = /home/你的帳號/ALCPT116/.venv
-```
-> ⚠️ `socket = /tmp/ALCPT.sock` 要與 nginx 的 upstream 一字不差，差一個字就 502。
+測試結果看最後的 `OK` 或 `FAILED`。確認差異後用 `git add 檔名` 逐一加入，再看 `git diff --cached`。提交說明寫清楚重現步驟、修正結果和測過哪些角色。不要把 `.env`、`credentials.csv`、匯出的 SQL、備份、個人照片、學生名冊或成績一起提交。
 
-**④ 改 `ALCPT_nginx.conf` 4 個必改處**
+## 切換到本機 MySQL
 
-| 位置 | 改成 |
-|---|---|
-| `server_name` | 你的網域或 IP |
-| `location /media { alias ... }` | 專案 `media/` 絕對路徑 |
-| `location /static { alias ... }` | 專案靜態檔絕對路徑 |
-| `include ... uwsgi_params` | 專案 `uwsgi_params` 絕對路徑 |
+修改資料表、查詢、多人同時作答或準備部署時，在 MySQL 再驗一次。SQLite 適合單機練習，無法驗證 MySQL 的資料列鎖定與舊資料表相容性。**切換資料庫後，原本的 SQLite 帳號和示範題會留在 `db.sqlite3`。**
 
-> `upstream` 已是 `/tmp/ALCPT.sock` 不用動；順手刪掉範本 `alias` 上方殘留的孤立 `<` 字元，否則 `nginx -t` 報語法錯。
+1. 停止開發伺服器。已有本機 MySQL 8 以上版本可直接使用。若尚未安裝，依平台選一組指令。
 
-**⑤ 啟用並啟動**
+   | 平台 | 安裝與啟動 | 進入 MySQL 管理介面 |
+   | --- | --- | --- |
+   | macOS | `brew install mysql`，再執行 `brew services start mysql` | `mysql -h 127.0.0.1 -u root -p` |
+   | Ubuntu／WSL | `sudo apt install -y mysql-server`，再執行 `sudo service mysql start` | `sudo mysql` |
+
+2. 確認是自己的本機伺服器，把下方密碼換成自行產生的值，在 `mysql>` 執行。`test_alcptdev` 供 Django 建立及移除測試資料庫。
+
+   ```sql
+   CREATE DATABASE alcptdev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   CREATE USER 'alcptdev'@'127.0.0.1' IDENTIFIED BY '請換成本機專用密碼';
+   GRANT ALL PRIVILEGES ON alcptdev.* TO 'alcptdev'@'127.0.0.1';
+   GRANT ALL PRIVILEGES ON `test\_alcptdev`.* TO 'alcptdev'@'127.0.0.1';
+   ```
+
+3. 在 `mysql>` 按 `Ctrl+D` 回到終端機。把 `.env` 原有的 `DB_ENGINE`、`DB_NAME` 改成下方內容，補齊其餘欄位，填入上一步的密碼。
+
+   ```ini
+   DB_ENGINE=mysql.connector.django
+   DB_NAME=alcptdev
+   DB_USER=alcptdev
+   DB_PASSWORD=請換成本機專用密碼
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   ```
+
+4. 回到專案根目錄執行以下指令，通過後再啟動網站並建立本機帳號。
+
+   ```bash
+   python manage.py migrate
+   python manage.py createcachetable
+   python manage.py check --database default
+   python manage.py test alcpt
+   ```
+
+> **需要舊題庫時**，向移交人索取可供開發的去識別化資料和相符的聽力音檔。歷史檔 `Dump20241223.sql` 同時包含 `mysql` 系統庫與 `alcpt`，不要把整份檔案直接灌進現用伺服器。還原演練請用獨立環境，先核對資料庫名稱、備份日期和遷移紀錄，再套用後續遷移。空白建站不需要這個檔案。
+
+## 疑難排解
+
+| 現象 | 先做什麼 |
+| --- | --- |
+| 找不到 `manage.py` 或 `django` | 用 `pwd`、`ls manage.py` 核對位置，再跑 `source .venv/bin/activate` 和 `python -m pip check`。不要直接沿用另一台電腦的 `.venv` |
+| `mysqlclient` 安裝失敗 | 執行 `pkg-config --modversion mysqlclient`。macOS 重新執行安裝段的 `export`，Ubuntu 確認有 `libmysqlclient-dev`、`python3-dev` 和 `build-essential`，再安裝套件 |
+| 找不到 `msgfmt` | 確認已安裝 `gettext`。macOS 在同一個視窗執行 `export PATH="$(brew --prefix gettext)/bin:$PATH"` |
+| `8000` 已被占用 | 改用 `python manage.py runserver 8080`，同步改 `SITE_URL=http://127.0.0.1:8080` 並重啟。虛擬機使用者先在虛擬機內開瀏覽器 |
+| 被轉去 HTTPS、登入後又被登出、CSRF 錯誤 | 對照本機 `.env` 的 HTTPS、Cookie 和主機設定，確認沒有重複欄位，重啟後固定使用同一網址。也檢查同一帳號是否已在別處登入 |
+| `/health` 正常，首頁卻出錯 | 核對資料庫目標和 `python manage.py showmigrations alcpt`。若有未套用的遷移，在確認過的開發庫執行 `migrate`。缺 `alcpt_cache` 再跑 `createcachetable` |
+| MySQL 連線失敗、拒絕登入或無法建測試庫 | 先用 `mysql -h 127.0.0.1 -u alcptdev -p alcptdev` 測試連線，再核對 `DB_PORT`、密碼與 `test_alcptdev` 的權限 |
+| 卡在信箱驗證，終端機沒收到信 | 確認 B 還在執行，`EMAIL_HOST` 是 `127.0.0.1`，連接埠為 `8025`，TLS 關閉。本機不要設定 `RENDER` 或 Gmail API 憑證。驗證頁會拒絕 `console`、`dummy` 與 `locmem` 寄信模式 |
+| MFA 驗證失敗 | 檢查手機時間是否自動同步，等下一組碼。預設在 15 分鐘計數期間內失敗 5 次會暫停驗證。已綁定者也可使用未用過的備用碼 |
+| 學生註冊無法選系別或中隊 | 用本機管理員進「單位管理」建立資料。只要試作答，可先用訪客 |
+| 樣式不更新、聽力沒有聲音 | 用 `findstatic` 查 CSS／JS 來源並重新整理。聽力要比對 `Question.q_file` 和 `media/question_files/` 或物件儲存，`collectstatic` 不處理上傳檔 |
+
+## 正式站維護
+
+Render 與 TiDB 的更新步驟見[部署與回復](docs/116-1-rollout.md)。切換程式版本前，確認 `alcpt` 的 `0031` 和 `axes` 的資料表已套用，並核對登入限制及稽核開關。舊版 Git 曾追蹤部分備份和上傳檔，更新前請先將要保留的檔案另存到專案以外的受限位置。
+
+### 每次更新
+
+1. 跟負責人確認部署平台、實際分支、目前的 commit、排考時段和可維護時間。先在測試環境以相同資料庫引擎演練。
+2. **先備份資料庫與上傳檔**，記下備份位置、上一個可用版本與還原方式。若遷移會改資料，先在獨立資料庫確認備份能還原。
+3. 部署指定版本、安裝 [套件清單](alcpt-pip-requirement.txt)，在部署環境檢查設定和遷移計畫。
+
+   ```bash
+   python manage.py check --deploy
+   python manage.py migrate --plan
+   ```
+
+4. 確認部署警告已經處理，遷移內容符合預期後，套用更新並收集靜態檔。
+
+   ```bash
+   python manage.py migrate
+   python manage.py createcachetable
+   python manage.py collectstatic --noinput
+   ```
+
+5. 依平台流程重啟服務。用正式網域依序驗收 `/health`、首頁、登入、驗證、公告、靜態檔和聽力音檔，再以指定測試帳號檢查練習與成績。
+6. 若驗收失敗，記下錯誤、時間與版本，先停止後續發布。確認前一版能讀取目前的資料表後再回退程式。若資料結構不相容，依演練過的還原步驟處理，避免覆蓋更新後新增的作答紀錄。
+
+<details>
+<summary>部署環境變數與檔案位置</summary>
+
+正式值由部署環境管理。設定來源看 [settings.py](Online_Exam/settings.py)，[.env.example](.env.example) 未列出所有雲端選項。
+
+| 用途 | 交接時要核對的值 |
+| --- | --- |
+| 網站 | `DJANGO_DEBUG=False`、獨立的 `DJANGO_SECRET_KEY`、`DJANGO_ALLOWED_HOSTS` 填網域並以逗號分隔。`SITE_URL` 填含 `https://` 的正式網址，留空時會取 `RENDER_EXTERNAL_URL`，再退回本機網址 |
+| 資料庫與快取 | `DB_ENGINE`、`DB_NAME`、`DB_USER`、`DB_PASSWORD`、`DB_HOST`、`DB_PORT`。`CACHE_TABLE` 預設為 `alcpt_cache` |
+| HTTPS 與登入 | 核對 `DJANGO_SESSION_COOKIE_SECURE`、`DJANGO_CSRF_COOKIE_SECURE`、`DJANGO_SECURE_SSL_REDIRECT` 與 `DJANGO_SECURE_HSTS_SECONDS`。確認反向代理的 HTTPS 轉送設定，避免重導迴圈。`DJANGO_SESSION_COOKIE_AGE` 預設 1800 秒。`DJANGO_SESSION_SAVE_EVERY_REQUEST=True` 時，一般操作會續期，聊天輪詢、自動已讀與頭像載入不會續期 |
+| MFA | `MFA_SETUP_TIMEOUT_SECONDS` 和 `MFA_CHALLENGE_TIMEOUT_SECONDS` 預設各 600 秒，`MFA_MAX_VERIFY_ATTEMPTS` 預設 5，`MFA_VERIFY_LOCKOUT_SECONDS` 預設 900 秒 |
+| 上傳檔 | 預設存 `media/`。若使用 Render，確認重新部署後仍能讀到原有頭像與音檔。S3 相容儲存須備齊 `MEDIA_S3_BUCKET`、`MEDIA_S3_ENDPOINT`、`MEDIA_S3_ACCESS_KEY`、`MEDIA_S3_SECRET_KEY`，另可設 `MEDIA_S3_REGION`。四項齊全時預設啟用，也可用 `MEDIA_S3_ENABLED` 控制 |
+| 靜態檔 | `static/` 和各 app 的靜態檔收集至 `staticfiles/`，可由 WhiteNoise 或 nginx 提供 |
+| 成績 PDF | [匯出程式](alcpt/score_exports.py) 使用 `reportlab`。可將 `PDF_CJK_FONT` 設為主機上可讀、允許嵌入的繁體中文 TrueType 字型檔路徑。找不到本機字型時會使用 `MSung-Light`，顯示效果取決於閱讀器。上線前下載含中文姓名的範本檢查 |
+
+</details>
+
+<details>
+<summary>寄信服務、公告與統一寄信</summary>
+
+- **Gmail API**　設定 `RENDER=True` 或填入任一 Gmail API 欄位就會啟用。須備齊 `GMAIL_CLIENT_ID`、`GMAIL_CLIENT_SECRET`、`GMAIL_REFRESH_TOKEN`，並確認授權帳號與 [settings.py](Online_Exam/settings.py) 中的 `GMAIL_SENDER` 相符。
+- **SMTP**　未啟用 Gmail API 時，設定 `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`、`EMAIL_HOST`、`EMAIL_PORT`、`EMAIL_USE_TLS`、`EMAIL_HOST_USER`、`EMAIL_HOST_PASSWORD`。驗證信與重設密碼信共用 [send_account_mail](alcpt/email.py)。部署後用測試帳號分別確認兩封信都能收到，並核對連結網域和 `SITE_URL`。
+- **公告管理**　新增公告預設限登入者閱讀，發布不會自動寄信。上架後可預覽收件人數，確認後以密件副本分批寄出，每批最多 50 個地址。已有寄送紀錄的公告會阻止重送。
+- **統一寄送 Email**　`/mail/compose/` 可指定帳號或選擇全部使用者。系統排除未驗證、無效和重複地址，再逐封寄送。預覽後的確認期限為 10 分鐘，頁面也有「直接寄出信件」。確認對象後才送出。
+- **中途失敗**　先比對[寄送紀錄與服務端回應](alcpt/proclamation.py)。郵件服務接受後仍可能退信，若結果不明先查服務端日誌，避免重複寄送。
+
+</details>
+
+<details>
+<summary>自架 nginx、uWSGI 與備份排程</summary>
+
+- [ALCPT_uwsgi.ini](ALCPT_uwsgi.ini) 使用 `Online_Exam.wsgi`。確認 `chdir` 指向專案根目錄，`home` 指向虛擬環境的絕對路徑。uWSGI 需在自架環境另行安裝。
+- **nginx**　依主機修改 [ALCPT_nginx.conf](ALCPT_nginx.conf) 的 `listen`（範本為 8000）、`server_name`、`uwsgi_params` 和兩端 socket 路徑。核對 `/static/` 指向收集後的 `staticfiles/`，`/media/` 依實際儲存方式設定。確認 socket 存取權限後執行 `sudo nginx -t`，通過再重新載入。
+- **備份位置**　確認 `CRON_LOG_PATH` 的上層目錄和 `DBBACKUP_LOCATION` 存在且可寫。MySQL 主機的排程環境須找得到 `mysqldump`，還原環境須有 `mysql`。先用 `python manage.py dbbackup` 手動備份，到隔離環境核對目標為空的測試庫，再用 `python manage.py dbrestore --input-filename 檔名` 演練還原並核對筆數。上傳檔另行備份。
+- **排程**　[cron.py](alcpt/cron.py) 預設每小時第 5 分鐘備份（`DBBACKUP_CRON="5 * * * *"`），每天 03:15 清理過期 MFA 信任裝置，以主機時區為準。同一主機會鎖定同一工作，避免重疊。只在一台排程主機執行 `python manage.py crontab add`，更新排程後重新執行，再用 `python manage.py crontab show` 核對。開發機不需要安裝排程。
+- **通知與保留**　填入 `DBBACKUP_ALERT_EMAIL` 才會在備份失敗時寄信。定期檢查紀錄、最新備份時間與剩餘空間。預設 `DBBACKUP_AUTO_CLEAN=False`，不會自動刪除舊檔。確認保留政策後才開啟，`DBBACKUP_CLEANUP_KEEP` 預設保留最近 168 份。
+
+</details>
+
+## 交接清單
+
+交接時請原維護人員和接手者一起核對。把實際值記在團隊內部交接紀錄，密碼、金鑰與備用碼透過團隊指定的保管方式移交。
+
+### 先比對兩台電腦的版本
+
+雙方各自在專案根目錄啟用 `.venv`，執行以下指令。即使分支名稱相同，也要核對最新提交編號、未提交檔案與最後一個標記 `[X]` 的遷移。
+
 ```bash
-python manage.py collectstatic --noinput
-sudo ln -s /home/你的帳號/ALCPT116/ALCPT_nginx.conf /etc/nginx/sites-enabled/ALCPT_nginx.conf
-sudo nginx -t && sudo systemctl restart nginx     # ✅ syntax is ok
-uwsgi --ini ALCPT_uwsgi.ini                        # （於虛擬環境、專案根目錄執行）
-curl http://127.0.0.1/health                       # ✅ {"status": "ok"} 全鏈路通了
+git status -sb
+git log -1 --oneline
+python manage.py showmigrations alcpt
 ```
 
-**⑥ 收尾**：`python manage.py crontab add`；uwsgi 包進 systemd 開機自啟；HTTPS 用 `sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx`；防火牆 `sudo ufw allow 'Nginx Full'`。
+如果舊電腦能用、新電腦卻出錯，先確認交接版本是否包含下列功能，再逐項比對相關檔案。只有舊電腦上出現的 `??` 檔案不會隨 `git clone` 下載。
 
-**症狀速查**：502＝uwsgi 沒起/socket 不一致/home 錯｜靜態檔 404＝alias 指錯或沒 collectstatic｜500 DisallowedHost＝`ALLOWED_HOSTS` 沒加網域。
+| 交接的功能 | 容易漏掉的檔案 | 漏掉時可能看到的現象 |
+| --- | --- | --- |
+| 群組與班級聊天室 | `alcpt/migrations/0028_group_chat.py` | 程式有 `ChatRoom`，但資料庫缺少聊天室資料表 |
+| 強制信箱驗證 | `templates/registration/verify_required.html` | 新帳號完成 MFA 後出現 `TemplateNotFound` |
+| 個人圖片裁切 | `static/javascript/profile-crop.js`、`static/css/registration/image-crop.css` | 編輯個人資料時裁切視窗沒反應或版面異常 |
 
-</details>
+### 雙方一起驗收
 
-<details>
-<summary><b>📖 舊版 Wiki（112 版）與本 README 差異對照——以本 README 為準</b></summary>
-
-| 項目 | 舊 Wiki（112／Ubuntu 20.04） | 本 README（116 版） |
-|---|---|---|
-| Django | `pip install django==3.2`＋逐個裝套件 | `pip install -r alcpt-pip-requirement.txt`（5.2.20 LTS 安全版一次到位） |
-| 設定方式 | 直接改 settings.py | 全部走 `.env`（當時沒有這機制） |
-| MFA | 無 | 116 新增，需手機 TOTP App |
-| MySQL root | `ALTER USER ... mysql_native_password`（密碼 alcptalcpt） | 建專案專用帳號；`mysql_native_password` 在 MySQL 9+ 已移除 |
-| dump 檔 | `Dump20221218.sql` | `Dump20241223.sql`（加 `--one-database`） |
-| 虛擬環境 | pipenv／virtualenv | `.venv`（標準 venv） |
-| uwsgi ini | 手改 chdir | 現版 `%d` 自動定位，只補 `home` |
-| gettext | 第 8/11 點重複出現 | 已整合進安裝主線（做一次） |
-
-</details>
-
----
-
-## 疑難排解 FAQ（裝不起來先看這裡）
-
-**最常見 3 錯，先試這組：**
-
-| 錯誤 | 90% 的解法 |
-|---|---|
-| `Couldn't import Django...` | 沒啟用虛擬環境→ `source .venv/bin/activate` 再跑 |
-| 連不上資料庫（2003/1045/1049） | MySQL 沒啟動（🍎 `brew services start mysql`／⧉ `sudo systemctl start mysql`）或 `.env` 帳密不對 |
-| 登入後馬上被登出 | 本機 http 卻把 HTTPS 那組變數設了 True → 全部改 False |
+- [ ] **版本**　記下交接日期、負責人、Git 分支、提交編號、正式站實際版本與最後套用的遷移。確認這次要移交的新檔案和遷移已加入版本控制，接手者能從乾淨的目錄啟動。
+- [ ] **權限**　接手者用自己的帳號確認能存取程式庫、部署平台、網域、資料庫、寄信服務與檔案儲存。確認管理權移交後，依團隊流程調整離任者權限。
+- [ ] **資料**　記錄題庫與音檔來源、最近成功備份時間、備份存放位置、還原演練結果和出錯時的聯絡人。
+- [ ] **驗收**　接手者獨立完成註冊、MFA、信箱驗證和 10 題閱讀練習。再用測試環境示範送審、組卷、排考、交卷與查分。
+- [ ] **待辦**　列出下一場考試時間、尚未合併的修改、已知問題、重現步驟與下個負責人。若實作與文件有差異，同步更新這份 README。
 
 <details>
-<summary><b>🧨 安裝／環境類錯誤（Q1, Q8, Q16, Q21, Q23）</b></summary>
+<summary>可複製到團隊內部文件的交接紀錄表</summary>
 
-**Q1. `Couldn't import Django...`** → 虛擬環境沒啟用。`source .venv/bin/activate`（提示字元要有 `(.venv)`），或直接用 `.venv/bin/python manage.py ...`。
-
-**Q8. `pip install` 時 mysqlclient 編譯失敗（mysql_config not found）** → 🍎 `brew install mysql pkg-config`；⧉ `sudo apt install pkg-config libmysqlclient-dev python3-dev build-essential` 後重裝。本專案預設驅動其實是純 Python 的 `mysql-connector-python`，卡住可暫時把 requirements 裡 mysqlclient 那行註解掉，不影響本機開發。
-
-**Q16. `[Errno 48] Address already in use`** → 8000 被佔用：關掉另一個 runserver 或 `runserver 8080`；找佔用者 `lsof -i :8000`。
-
-**Q21. 🪟 `wsl --install` 失敗** → 提到「虛擬化」：BIOS 開 Intel VT-x/AMD-V 後重試；提到「更新」：`wsl --update` 再試；公司安全軟體攔截 → 改走路線 C 虛擬機。
-
-**Q23. 🐧 虛擬機裡正常、宿主機連不到 `127.0.0.1:8000`** → VirtualBox NAT 隔離所致。①【設定值】→【網路】→【進階】→【連接埠轉發】：主機 8000→來賓 8000；或 ② 改「橋接網卡」後用虛擬機 IP（`ip a` 查）連線。
-
-</details>
-
-<details>
-<summary><b>🗄 資料庫類錯誤（Q2～Q7, Q22）</b></summary>
-
-**Q2. `DJANGO_SECRET_KEY must be set when DEBUG is disabled`** → `.env` 不存在或金鑰還是 `change-me`。照路線 A 的 A7／路線 C 的 C5 補。
-
-**Q3. `(2003) Can't connect to MySQL server`** → MySQL 沒啟動或 host/port 錯。啟動：🍎 `brew services start mysql`／⧉ `sudo systemctl start mysql`；核對 `.env` 的 `DB_HOST/DB_PORT`。
-
-**Q4. `(1045) Access denied for user 'root'@'localhost'`** → `.env` 的 `DB_PASSWORD` 與實際不符（特殊字元注意引號）。測 `mysql -h 127.0.0.1 -u root -p` 能否登入。
-
-**Q5. `(1049) Unknown database 'alcpt'`** → 資料庫沒建。照路線 A 的 A8／路線 C 的 C6 做。
-
-**Q6. 匯入 dump 後 root 突然登不入／密碼變了** → 匯整份時忘了 `--one-database`，dump 的 `mysql.user` 蓋掉了你的帳號。用 `mysqld --skip-grant-tables` 免登入模式重設 root 密碼，重匯一次並加參數。
-
-**Q7. `Unknown collation: 'utf8mb4_0900_ai_ci'`** → MySQL 5.7 以下匯不進去，此 dump 需要 **8.0+**，升級。
-
-**Q22. ⧉ `mysql -u root -p` 出現 `(1698) Access denied`** → Ubuntu 預設 root 只准 sudo 登入，不是壞了。改用 `sudo mysql ...`，並確認 `.env` 已設 `DB_USER=alcpt`／`DB_PASSWORD=alcpt123`。
+| 項目 | 本次交接紀錄 |
+| --- | --- |
+| 日期、移交人、接手者 | |
+| 開發分支、提交編號、最後一筆遷移 | |
+| 正式站版本、部署平台、操作手冊位置 | |
+| 已移交權限、尚待開通項目及聯絡人 | |
+| 資料庫與音檔備份位置、最近還原演練日期 | |
+| 測試結果、下一場考試時間 | |
+| 未完成工作、重現步驟、負責人 | |
 
 </details>
 
-<details>
-<summary><b>🖥 網頁與功能類問題（Q9～Q15, Q17, Q20）</b></summary>
+## 歷屆文件
 
-**Q9. 登入成功馬上被登出／CSRF 錯誤** → 本機用 http 卻把 `DJANGO_SESSION_COOKIE_SECURE`／`DJANGO_CSRF_COOKIE_SECURE`／`DJANGO_SECURE_SSL_REDIRECT` 設了 True → 全改 False。
+- [系統操作手冊 PDF](static/document/ALCPT-Operation-Manual.pdf) · [歷屆系統文件](static/document/) · [GitHub Wiki](https://github.com/i-MaxYuan/ALCPT/wiki)
+- [116 版功能與更改需求](修改內容新增補包/ALCPT116功能與更改需求整合報告.md) · [架構摘要](修改內容新增補包/ALCPT116視覺化摘要.md)
+- [資安風險報告](修改內容新增補包/ALCPT116資安風險報告.md) · [Email 系統修復計畫](修改內容新增補包/ALCPT116Email系統修復計畫.md)
 
-**Q10. 樣式全跑掉、CSS/JS 404** → DEBUG=False 時 Django 不服務靜態檔（需 collectstatic＋nginx）；先確認 DEBUG=True，並硬重刷瀏覽器（Cmd-Shift-R）。
-
-**Q12. 中英文切換沒反應** → 沒跑 `python manage.py compilemessages`（或 gettext 沒裝）。
-
-**Q13. `manage.py test` 建測試庫失敗（duplicate alcpt_locationurl）** → 兩支 `0002` 重複建表的舊問題已在 `116-1` 修復（遷移改為偵測既有表就跳過）。若仍失敗：先 `git pull` 取最新遷移，再清掉殘留測試庫重跑（`DROP DATABASE test_alcpt;`）。
-
-**Q14. check 出現 `urls.W005: admin namespace isn't unique`** → 只是警告，可忽略。
-
-**Q15. 驗證碼圖片顯示不出來／500** → `pip install --force-reinstall Pillow==12.2.0`；空資料庫確認已 `migrate`。
-
-**Q17. 聽力練習沒聲音** → 音檔在 `media/`；空資料庫沒有音檔紀錄屬正常；正式機查 nginx alias 與 `media/` 權限。
-
-**Q20. `/admin/` 登不入或沒內容** → 本專案自訂 User 沒接 `is_staff`/`PermissionsMixin`、`admin.py` 未註冊模型；**管理走網站本身頁面**，`/admin/` 基本不使用。
-
-</details>
-
-<details>
-<summary><b>✉️ 郵件／排程／其他（Q11, Q18, Q19）</b></summary>
-
-**Q11. 註冊／重設密碼收不到信** → Gmail 要用「應用程式密碼」且先開兩步驟驗證；本機可設 `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` 讓信印在終端機；信裡的驗證／重設連結為**一次性且會過期**（申請新連結後舊連結失效）；手動測：`manage.py shell` → `from django.core.mail import send_mail; send_mail('t','b','a@gmail.com',['你的信箱'])`。
-
-**Q18. cron 沒跑／找不到日誌** → 本機先手動開過一次 `crontab -e`；`crontab show` 確認；`CRON_LOG_PATH` 目錄要先存在；macOS 可能要在「系統設定→隐私與安全性→完整磁碟存取權」給 cron 授權。
-
-**Q19. `backup_files/` 越來越大** → 正常（每分鐘備份）。設輪替刪除策略，或開發機 `crontab remove`。
-
-</details>
-
----
-
-## 新手術語註解（點選查閱）
-
-> 安裝主線只講「怎麼做」；所有「這是什麼／為什麼」都在這裡，**不看也能裝**。
-
-<details>
-<summary><b>註解 1｜.env 是什麼？為什麼要隱藏？為什麼要自己做一個？</b>（最多人問）</summary>
-
-**一句話**：`.env` 是一張「只有你電腦適用的設定表」——密碼、密鑰、郵件帳號等**不能跟著程式碼到處跑的機密**都寫在這裡。
-
-**它是什麼？** 專案的「程式碼」每台電腦都一樣；但「你這台的設定」人人不同：MySQL 密碼、發信 Gmail、存放位置……這些寫在 `.env`，一行一條 `名稱=值`，程式啟動時（`runserver`）第一句話就是讀它（`settings.py` 的 `load_env_file()`）。
-**類比**：程式碼＝全世界同一份的家具組裝說明書；`.env`＝你家的戶型圖與門鎖密碼。說明書再清楚，沒有你家的資料也組不起來。
-
-**為什麼要「隱藏」？三個原因：**
-1. **裡面有 secrets**：資料庫密碼、郵件密碼、SECRET_KEY 都在。GitHub 是半公開空間，所以 `.env` 從不上傳（仓库裡只有空白範本 `.env.example`）——程式碼公開，密碼不外洩。
-2. **每人電腦都不同**：寫死在程式碼裡，你改一下我改一下就會互相覆蓋；拆出來大家才能共用同一份程式碼。
-3. **防呆**：Mac/Linux 的慣例是「檔名以 `.` 開頭＝預設不顯示」，這就是隱藏檔的全部原理——只是顯示慣例，避免誤改誤刪。
-
-**想親眼看到它？** 終端機 `ls -la`；🍎 Finder 按 `Cmd + Shift + .` 切換顯示隱藏檔。別把 `.env` 傳给别人——那等於給門鎖鑰匙。
-
-**為什麼「先複製再修改」？** `.env` 要求一行一條 `名稱=值`，從空白手打易錯格式；`.env.example` 是已印好欄位的空白表格，`cp` 過來照步驟填 3 格就好。
-
-**改完何時生效？** `Ctrl-C` 停 runserver 再重啟才會重讀（執行中不會自動更新）。
-
-</details>
-
-<details>
-<summary><b>註解 2｜虛擬環境（.venv）是什麼？為什麼需要它</b></summary>
-
-**一句話**：`.venv` 是「這個專案專屬的套件抽屜」，避免不同專案的套件版本互相打架。
-
-一台電腦可能有多個 Python 專案：A 要 Django 3、B 要 Django 5，混裝就壞。虛擬環境幫每個專案開一個資料夾（這裡是 `.venv/`），套件各裝各的：
-- `python3 -m venv .venv`＝蓋新抽屜（一次）
-- `source .venv/bin/activate`＝宣告「接下來的 Python 指令都走這個抽屜」；提示字元出現 `(.venv)` 才生效
-- `pip install -r ...`＝把清單上的套件買進這個抽屜
-- 為什麼每開新終端機都要再 activate？「走哪個抽屜」只在當前視窗有效，關掉即重置——設計如此，不是壞了。
-
-`.venv` 開頭是 `.`（隱藏）且**不在 GitHub 上**（幾百 MB 套件不必進版控）——所以下載下來它不存在，必須自己建自己裝——這就是 ZIP 下載者「A6 起／C4 起不能跳」的原因。
-
-</details>
-
-<details>
-<summary><b>註解 3｜MySQL、資料庫、dump、匯入是什麼</b></summary>
-
-**一句話**：MySQL 是「專門存放與查找大量表格資料的背景軟體」；dump 是把整套資料備份成一個文字檔；匯入就是把備份裝回去。
-
-把資料庫想成超強化、多人同時存取、不會卡的 Excel：每張工作表叫「資料表」（table），本專案數十張（dump 內含 81 張），如 `alcpt_user`（帳號）、`alcpt_question`（題目）。MySQL 就是管理它們的背景軟體（所以要先啟動）。網頁每次顯示題目、存成績，都是透過 `.env` 裡的設定去「問」MySQL 要資料。
-
-- **dump**：`Dump20241223.sql`＝把整顆資料庫「拍照存檔」成 SQL 文字檔。
-- **匯入**：`mysql < Dump20241223.sql` 請 MySQL「照檔案重播一遍」，立刻擁有備份當下所有資料。
-- **migrate**：不想要舊資料時，讓 Django 照 `alcpt/migrations/` 的藍圖從空白蓋一套**空表**——結構一樣、裡面沒有任何資料。
-
-</details>
-
-<details>
-<summary><b>註解 4｜隨機密鑰（SECRET_KEY）是什麼，要用來幹嘛</b></summary>
-
-**一句話**：它是 Django 的「專屬印章」，驗證「你是你」，防偽造防竄改。
-
-登入後瀏覽器裡那張「已登入憑證」（session/cookie）是 Django 用 SECRET_KEY 蓋章簽名的。有人想自稱「我是管理員」，沒有印章就簽不出對得上的章，立刻失效。
-- **為什麼要隨機又保密**：`change-me` 是公開的範例值＝人人都拿得到這枚印章＝人人能偽造。自己產生一組別人猜不到的長亂碼，印章才只属于你。
-- **換了會怎樣**：舊憑證全失效，所有人重新登入一次（正常現象）。
-- 本機這組跟正式機那組不同沒關係，各用各的。
-
-</details>
-
-<details>
-<summary><b>註解 5｜GitHub、倉庫、分支、ZIP 有什麼不同</b></summary>
-
-**一句話**：GitHub＝程式碼的網路雲端（含完整歷史）；倉庫＝一個專案；分支＝同一專案的「不同版本」；ZIP＝某版本此刻的快照。
-
-- **倉庫（repo）**：專案在 GitHub 上的家：<https://github.com/i-MaxYuan/ALCPT>，存所有檔案＋每次修改的歷史，可回溯任何人任何時点的改動。
-- **分支（branch）**：平行版本。master 是舊學年度、`116-1` 是本年度版——所以 clone 要 `-b 116-1`、ZIP 要開對分支頁面。
-- **ZIP vs clone**：ZIP＝列印此刻樣子，無歷史，更新要整個重抓；clone＝接上雲端＋歷史，之後 `git pull` 一行更新。長期維護→clone；跑一次看看→ZIP。
-- 小知識：`.env`、`.venv` 被 `.gitignore` 標記，ZIP 與 clone 都抓不到——保密與減重的設計，不是檔案不見。
-
-</details>
-
-<details>
-<summary><b>註解 6｜為什麼網址是 http://127.0.0.1:8000</b></summary>
-
-**一句話**：`127.0.0.1`＝「這台電腦自己」的固定代號；`8000`＝runserver 開的門牌号（port）。
-
-`127.0.0.1` 是特殊的「迴環地址」——不管哪台電腦，打它都指「打這句話的這台自己」，資料不出電腦。`localhost` 是別名。一台電腦同時開很多網頁服務，靠埠號區分：本專案預設 8000，被佔用就改 8080（換個門牌）。
-**别人想看？** 同 WiFi 裝置把 `127.0.0.1` 換成這台的區網 IP，且 runserver 要改 `runserver 0.0.0.0:8000` 才聽得到外面；🐧 虛擬機情況見 [FAQ Q23](#疑難排解-faq裝不起來先看這裡)。
-
-</details>
-
-<details>
-<summary><b>註解 7｜brew、apt、pip、sudo 有什麼不同</b></summary>
-
-**一句話**：前三個都是「幫你裝東西的工具」，裝的層面不同；`sudo` 不是安裝器，是「借管理員權限執行指令」。
-
-| 指令 | 屬於 | 裝什麼／做什麼 | 用在哪 |
-|---|---|---|---|
-| `brew` | 🍎 macOS 軟體市集 | 系統軟體（Python、MySQL…） | 路線 A（A2～A4） |
-| `apt` | 🐧 Ubuntu 內建安裝器 | 同上（Ubuntu 版） | 路線 B／C（C2） |
-| `pip` | Python 的套件市集 | Python 程式庫（Django、plotly…） | A6／C4（裝進 `.venv` 抽屜） |
-| `python3` | Python 直譯器本身 | 執行 `manage.py` 等 | 步驟 3～7 全部 |
-| `sudo` | 所有 Mac/Linux | 「以系統管理員身分執行這條」，會要密碼（不顯示字是常態） | Ubuntu 裝套件、`sudo mysql` |
-
-層面關係：brew／apt 裝「電腦上大家共用的軟體」；pip 裝「某個專案要用的程式庫」——兩邊都會遇到，各管各的、不衝突。
-
-</details>
-
----
-
-## 已知問題與注意事項
-
-- **兩支 `0002` migration 重複建表**：已修復——遷移改為「表已存在就跳過」，`0021` 亦相容舊 dump 的使用者 ID 欄位；全新空白庫與舊庫都能 `migrate`（`manage.py test` 因此可正常建測試庫）
-- `permission_check` 多數只守 GET：二次開發新增 POST 路由請自行補權限檢查（報告 P0-4）
-- PDF 下載以 CWD 相對路徑開檔：`runserver` 要在專案根目錄執行（uwsgi 部署注意 P2-7）
-- 首頁「線上人數」無心跳會灌水（P2-5）；`/reg_online_list` 公開可見有個資疑慮
-- cron 每分鐘全庫備份：正式機注意磁碟空間與輪替
-- `credentials.csv`、`.env`、`backup_files/`、`Dump20241223.sql` 含敏感資訊／真實個資，外流時輪換密碼、交付前留意
-
-## 專案文件索引
-
-| 文件 | 內容 |
-|---|---|
-| `修改內容新增補包/ALCPT116功能與更改需求整合報告.md` | 全站功能盤點＋需求清單（P0×10/P1×20/P2×15/P3×12）＋修復路線圖＋引導/好友/班級新增需求 |
-| `修改內容新增補包/ALCPT116資安風險報告.md` | 資安風險盤點 |
-| `修改內容新增補包/ALCPT116Email系統修復計畫.md` | 郵件驗證／重設密碼一次性代幣修復計畫 |
-| `修改內容新增補包/ALCPT116視覺化摘要.md` | 全站架構與問題視覺化摘要 |
-| [GitHub Wiki](https://github.com/i-MaxYuan/ALCPT/wiki) | 歷史文件；《景睿_在Ubuntu 20.04.01建置開發用環境(ALCPT 112)》已被[部署節](#正式機部署nginx--uwsgi)吸收更新，兩版差異見該節摺疊表 |
-| `agent.md` | 給 AI 編碼助手的指南（跟安裝無關） |
-| 系統使用手冊／系統文件 PDF | 網站上線後頁尾下載（`static/document/`） |
-
----
-
-<div align="center">
-
-**🎉 装好了？** 每天啟動就是那 3 行：<br>
-`cd ~/Desktop/ALCPT116` → `source .venv/bin/activate` → `python manage.py runserver`
-
-</div>
-
-
-## Render 公告與登入設定
-
-部署新版前請備份資料庫，執行 `python manage.py migrate`，再啟動新版服務。遷移 0023 保留舊公開公告，加入收件範圍、上架狀態與郵件寄送紀錄。
-
-- 設定 `DJANGO_SESSION_COOKIE_AGE=1800` 和 `DJANGO_SESSION_SAVE_EVERY_REQUEST=True`。若已有舊值，請同步更新。閒置逾時前可按「繼續使用」，不影響考試截止時間。
-- 寄信需設定 `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`、`EMAIL_HOST`、`EMAIL_PORT`、`EMAIL_USE_TLS`、`EMAIL_HOST_USER`、`EMAIL_HOST_PASSWORD`。請在部署平台保管密碼，並確認服務可連線至指定 SMTP 主機。
-- 從「系統管理員 → 公告與統一寄信」新增站內公告，預設限登入者閱覽。指定帳號請每行輸入一個。公開公告可供訪客閱讀。發布不會自動寄信。
-- 上架後可預覽收件地址數量，確認後才以密件副本寄給範圍內已驗證的信箱。每則公告僅允許一次寄送，每批最多 50 個地址。批次接受數不代表每位收件者都已收到。若中途失敗或長時間顯示寄送中，先查郵件服務紀錄，避免重複寄信。
-
-### 直接寄送 Email
-
-「系統管理員 → 統一寄送 Email」可直接撰寫信件，不需建立公告。指定使用者帳號或全部使用者後，會排除未驗證、空白、格式錯誤和重複信箱。預覽有效 10 分鐘，確認後透過 SMTP 逐封寄送，遷移 0024 的紀錄表僅保存寄件管理員、時間、識別碼和數量。寄送採同步處理，若連線中斷，先查核 SMTP 紀錄再決定是否補寄。
+歷屆報告保留了當時的問題與設計背景。判斷某項功能是否已完成，請對照目前分支、[測試](alcpt/tests.py)和正式站的部署版本。

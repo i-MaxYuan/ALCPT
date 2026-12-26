@@ -261,8 +261,15 @@ def community(request):
             group.members.add(me, *ids)
             return redirect(reverse('community') + '?group=' + str(group.pk))
         if action == 'leave_group':
-            group = get_object_or_404(me.chat_groups.filter(classroom=None), pk=identifier(request.POST.get('group')))
+            group = get_object_or_404(
+                me.chat_groups.select_for_update(), pk=identifier(request.POST.get('group')),
+                classroom=None, archived_at=None,
+            )
             group.members.remove(me)
+            if not group.members.exists():
+                # Keep the message history until a retention policy is agreed.
+                group.archived_at = timezone.now()
+                group.save(update_fields=['archived_at'])
             return redirect('community')
         return room_action(request, action)
 
@@ -290,7 +297,7 @@ def community(request):
             Q(name__icontains=query) | Q(reg_id__iexact=query)
         ).order_by('name', 'pk')[:20]
     return render(request, 'community.html', dict(friend_code=share_code('friend', me.pk),
-                  groups=me.chat_groups.filter(classroom=None).prefetch_related('members').order_by('-pk'),
+                  groups=me.chat_groups.filter(classroom=None, archived_at=None).prefetch_related('members').order_by('-pk'),
                   contacts=contacts, matches=matches, query=query, replay='guide' in request.GET))
 
 
@@ -366,7 +373,7 @@ def friend_chat(request, pair_id):
 def accessible_chats(user):
     classes = Classroom.objects.filter(Q(manager=user) | Q(members=user), archived=False)
     return ChatRoom.objects.filter(Q(classroom__in=classes) |
-                                   Q(classroom=None, pk__in=user.chat_groups.all()))
+                                   Q(classroom=None, archived_at=None, pk__in=user.chat_groups.all()))
 
 
 @login_required
@@ -374,7 +381,10 @@ def accessible_chats(user):
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
 def room_chat(request, room_id):
-    room = get_object_or_404(accessible_chats(request.user), pk=room_id)
+    rooms = accessible_chats(request.user)
+    if request.method == 'POST':
+        rooms = rooms.select_for_update()
+    room = get_object_or_404(rooms, pk=room_id)
     if request.method == 'POST':
         body = request.POST.get('body', '').strip()
         if not body or len(body) > 1000:

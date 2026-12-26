@@ -1,12 +1,9 @@
 from django.utils import timezone
 
-from datetime import datetime
 
 from ..managerfuncs import testmanager
-from .testmanager import random_select
-from alcpt.models import User, Exam, Question, TestPaper, AnswerSheet
+from alcpt.models import User, Exam
 from alcpt.definitions import QuestionType, ExamType, QuestionTypeCounts
-from alcpt.exceptions import IllegalArgumentError
 
 
 # practicemanager create a practice

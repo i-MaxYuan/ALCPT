@@ -1,18 +1,5 @@
-"""Online_Exam URL Configuration
+"""URL routes for the exam site."""
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/1.11/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  url(r'^$', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  url(r'^$', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.conf.urls import url, include
-    2. Add a URL to urlpatterns:  url(r'^blog/', include('blog.urls'))
-"""
 from django.views.generic import RedirectView
 from django.contrib import admin
 from django.conf import settings
@@ -25,14 +12,12 @@ from alcpt import registration, system, views, exam, question, viewer, testee, g
 from django.views.decorators.cache import never_cache
 from alcpt.decorators import permission_check
 from alcpt.definitions import UserType
-from alcpt.views import EmailSettingView
 
 
-
-# ^ means beginning of the line, $ means end of the line
 from alcpt.community import room_chat, community, friend_chat, friend_presence, chat_alerts
 
 urlpatterns = [
+    path('charts/plotly.js', views.plotly_js, name='plotly_js'),
     path('account/<int:user_id>/cover/', system.user_cover, name='user_cover'),
     path('account/<int:user_id>/avatar/', system.user_avatar, name='user_avatar'),
     path('achievement/<int:achievement_id>/image/', system.achievement_image, name='achievement_image'),
@@ -157,8 +142,6 @@ urlpatterns = [
     re_path(
         r'^proclamation/',
         include([
-        #     re_path(r'^create$',
-        #             name='proclamation_create'),
             re_path(r'^create$',
                     proclamation.ProclamationCreateView.as_view(),
                     name='proclamation_create'),
@@ -419,7 +402,6 @@ urlpatterns = [
 
     # 成績檢閱者
     re_path(r'^viewer$', viewer.IndexView.as_view(), name='exam_score_list'),
-    #re_path(r'^viewer/export$', viewer.export_exam_list, name='export_exam_list'),
     re_path(
         r'^viewer/',
         include([
@@ -442,8 +424,7 @@ urlpatterns = [
         ])),
 
     # 受測者部分
-        re_path(r'^testee/(?P<exam_type>[1-4])', testee.ScoreList.as_view(),
-#     re_path(r'^testee', testee.score_list,
+    re_path(r'^testee/(?P<exam_type>[1-4])', testee.ScoreList.as_view(),
             name='testee_score_list'),  # 受測者主頁（顯示自我成績）
     re_path(
         r'^testee/',

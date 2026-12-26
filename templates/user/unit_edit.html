@@ -3,7 +3,7 @@
 
 
 {% block scripts %}
-<script src="{{ static('/javascript/user/unit_edit.js') }}"></script>
+<script src="{{ static('javascript/user/unit_edit.js') }}?v=2"></script>
 {% endblock %}
 
 {% block path %}
@@ -18,7 +18,7 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <form method="post" onsubmit="return validateForm();">
+                <form method="post">
                     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
 
                     <div class="card shadow-sm rounded-3">
@@ -33,13 +33,13 @@
                                         {{trans("Unit Name")}}
                                     </label>
                                     <!--  一開始隱藏，未填才顯示 -->
-                                    <span id="required-text" class="required-text" style="color:red; display:none;">
+                                    <span id="required-text" class="required-text" hidden>
                                         *{{trans("Required")}}
                                     </span>                                    
                                 </div>
 
                                 <input class="form-control mt-2" id="unit-name" type="text" name="name"
-                                       value="{{ edited_unit.name }}" required onkeyup="checkInput();" />
+                                       value="{{ edited_unit.name }}" maxlength="10" required />
                             </div>
 
                             <div class="float-right">
@@ -90,14 +90,6 @@ body {
     border-radius: 8px;
 }
 
-/* Required 提示文字 */
-.required-text {
-    color: red;
-    font-size: 14px;
-    font-weight: 600;
-    margin-left: 10px;
-}
-
 /* Card header 樣式 */
 .unit-edit-form .card-header {
     font-size: 30px;
@@ -105,37 +97,6 @@ body {
     font-weight: 600;
 }
 </style>
-
-
-
-<script>
-function validateForm() {
-    console.log("validateForm() triggered");
-    const nameField = document.getElementById("unit-name");
-    const requiredText = document.getElementById("required-text");
-
-    if (nameField.value.trim() === "") {
-        requiredText.style.display = "inline";
-        nameField.focus();
-        return false; // 阻止表單送出
-    } else {
-        requiredText.style.display = "none";
-        return true;
-    }
-}
-
-function checkInput() {
-    const nameField = document.getElementById("unit-name");
-    const requiredText = document.getElementById("required-text");
-
-    // 若輸入為空 → 顯示提示；若有內容 → 隱藏提示
-    if (nameField.value.trim() === "") {
-        requiredText.style.display = "inline";
-    } else {
-        requiredText.style.display = "none";
-    }
-}
-</script>
 {% endblock %}
 
 {% block navbarFocused %}

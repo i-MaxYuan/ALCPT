@@ -1,26 +1,41 @@
 from django.views.decorators.http import require_POST
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from pathlib import Path
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
+
 import xlrd
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from string import punctuation
 
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from django.core.exceptions import ObjectDoesNotExist, MultipleObjectsReturned
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext as _
 from .models import Question, Choice
-from .exceptions import *
 from .decorators import permission_check
 from .definitions import UserType, QuestionType
-from .managerfuncs import tbmanager, tboperator
+from .managerfuncs import tboperator
+from .managerfuncs.questions import query_questions
 
 from django.views.generic import View
 from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
+
+
+ANSWER_KEY_ERROR = '每題須有四個選項且只能有一個正解，請先修正題目。'
+
+
+def _replace_answer(question, selected_id):
+    # The caller locks the question throughout the edit.
+    question.choice_set.update(is_answer=Q(pk=selected_id))
 
 
 @method_decorator(permission_check(UserType.TBManager),name='dispatch')
@@ -29,8 +44,7 @@ class ManagerIndex(View,OnlineUserStat):
     template_name = 'question/question_list.html'
 
     def do_content_works(self,request):
-        responsibility = "TBManager"
-        question_types = [_ for _ in QuestionType]
+        question_types = list(QuestionType)
 
         state_choices = [(1, _('Pass')),
                          (4, _('Faulty')),
@@ -56,16 +70,14 @@ class ManagerIndex(View,OnlineUserStat):
         if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
             keywords['question_content'] = None
             messages.warning(request, "Name cannot contains any special character.")
-            questions = Question.objects.exclude(state=6)
 
         elif keywords['state'] and int(keywords['state']) not in states:
-            hi = keywords['state']
+            keywords['state'] = None
             messages.warning(request, "Can not search by this state.")
-            questions = Question.objects.exclude(state=6)
 
-            # 使用搜尋功能，系統會至後端資料庫filter出符合條件的題目。所以，頁面會有重新載入的效果。
-            # 若是使用Javascript，因是使用cache檔案，所以不會有進入後端抓資料一樣的問題。
-        query_content, questions = tbmanager.query_questions(**keywords)
+        query_content, questions = query_questions(
+            Question.objects.exclude(state__in=(2, 3, 6)).order_by('pk'), **keywords,
+        )
 
         page = request.GET.get('page', 1)
         paginator = Paginator(questions, 20)  # the second parameter is used to display how many items. Now is display 10
@@ -86,58 +98,6 @@ class ManagerIndex(View,OnlineUserStat):
                     questionList=questionList,
                     paginator=paginator)
 
-
-# @permission_check(UserType.TBManager)
-# def manager_index(request):
-#     responsibility = "TBManager"
-#     question_types = [_ for _ in QuestionType]
-
-#     state_choices = [(1, _('Pass')),
-#                      (4, _('Faulty')),
-#                      (5, _('Handle'))]
-#     states = []
-#     for x in state_choices:
-#         states.append(x[0])
-
-#     difficulty_choices = [(1, _('Easy')),
-#                           (2, _('Medium')),
-#                           (3, _('Hard'))]
-
-#     keywords = {
-#         'question_content': request.GET.get('question_content'),
-#     }
-
-#     for keyword in ['question_type', 'difficulty', 'state']:
-#         try:
-#             keywords[keyword] = int(request.GET.get(keyword))
-#         except (KeyError, TypeError, ValueError):
-#             keywords[keyword] = None
-
-#     if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
-#         keywords['question_content'] = None
-#         messages.warning(request, "Name cannot contains any special character.")
-#         questions = Question.objects.exclude(state=6)
-
-#     elif keywords['state'] and int(keywords['state']) not in states:
-#         hi = keywords['state']
-#         messages.warning(request, "Can not search by this state.")
-#         questions = Question.objects.exclude(state=6)
-
-#         # 使用搜尋功能，系統會至後端資料庫filter出符合條件的題目。所以，頁面會有重新載入的效果。
-#         # 若是使用Javascript，因是使用cache檔案，所以不會有進入後端抓資料一樣的問題。
-#     query_content, questions = tbmanager.query_questions(**keywords)
-
-#     page = request.GET.get('page', 1)
-#     paginator = Paginator(questions, 20)  # the second parameter is used to display how many items. Now is display 10
-
-#     try:
-#         questionList = paginator.page(page)
-#     except PageNotAnInteger:
-#         questionList = paginator.page(1)
-#     except EmptyPage:
-#         questionList = paginator.page(paginator.num_pages)
-
-#     return render(request, 'question/question_list.html', locals())
 
 @method_decorator(permission_check(UserType.TBManager),name='dispatch')
 @method_decorator(require_http_methods(["GET"]),name='dispatch')
@@ -162,23 +122,6 @@ class Review(View,OnlineUserStat):
                     questionList=questionList,
                     paginator=paginator)
 
-# @permission_check(UserType.TBManager)
-# @require_http_methods(["GET"])
-# def review(request):
-#     # 過濾掉狀態為"暫存6"、"審核通過1"、"被回報錯誤4，已處理5"
-#     reviewed_questions = Question.objects.filter(state=3).order_by('id')
-#     page = request.GET.get('page', 1)
-#     paginator = Paginator(reviewed_questions, 10)  # the second parameter is used to display how many items. Now is 10
-
-#     try:
-#         questionList = paginator.page(page)
-#     except PageNotAnInteger:
-#         questionList = paginator.page(1)
-#     except EmptyPage:
-#         questionList = paginator.page(paginator.num_pages)
-
-#     return render(request, 'question/review.html', locals())
-
 
 @permission_check(UserType.TBManager)
 @transaction.atomic
@@ -186,6 +129,9 @@ class Review(View,OnlineUserStat):
 def question_pass(request, question_id):
     try:
         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
+        if not Question.objects.with_valid_answer().filter(pk=question.pk).exists():
+            messages.error(request, ANSWER_KEY_ERROR)
+            return redirect('question_review')
         question.state = 1
         question.faulted_reason = ""
         question.last_updated_by = request.user
@@ -202,15 +148,9 @@ class QuestionReject(View,OnlineUserStat):
 
     template_name = 'question/reject_reason.html'
 
-    @transaction.atomic
-    def do_content_works(self,request,question_id):
-        try:
-            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
-            return {}
-
-        except ObjectDoesNotExist:
-            messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-            return redirect('question_review')
+    def do_content_works(self, request, question_id):
+        get_object_or_404(Question, pk=question_id, state=3)
+        return {}
 
     @transaction.atomic
     def post(self,request,question_id):
@@ -222,46 +162,20 @@ class QuestionReject(View,OnlineUserStat):
         return redirect('question_review')
 
 
-# @permission_check(UserType.TBManager)
-# def question_reject(request, question_id):
-#     try:
-#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state=3)
-#         if request.method == "POST":
-#             question.faulted_reason = request.POST.get('reason')
-#             question.state = 2
-#             question.last_updated_by = request.user
-#             question.save()
-#             return redirect('question_review')
-#         else:
-#             return render(request, 'question/reject_reason.html', locals())
-#     except ObjectDoesNotExist:
-#         messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-#         return redirect('question_review')
-
 @method_decorator(permission_check(UserType.TBManager),name='dispatch')
 class QuestionEdit(View,OnlineUserStat):
 
     template_name = 'question/question_edit.html'
 
-    @transaction.atomic
-    def do_content_works(self,request,question_id):
-        try:
-            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
-            if question.state == 1 or question.state == 5:  #pass handle
-                messages.warning(request, 'Failed edited, the question had been passed or handled.')
-                return redirect(request.META.get('HTTP_REFERER',))
-            else:
-                return dict(question=question)
-            
-        except ObjectDoesNotExist:
-            messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-            return redirect('question_review')
+    def do_content_works(self, request, question_id):
+        return {'question': get_object_or_404(Question, pk=question_id, state__in=(2, 3, 4))}
 
-        
     @transaction.atomic
     def post(self,request,question_id):
             question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
             selected = get_object_or_404(question.choice_set, pk=request.POST.get('answer_choice'))
+            if question.choice_set.count() != 4:
+                return HttpResponseBadRequest(ANSWER_KEY_ERROR)
             if question.state == 4:
                 replacement = Question.objects.create(q_type=question.q_type, q_file=question.q_file,
                     q_content=request.POST.get('q_content', question.q_content), difficulty=question.difficulty,
@@ -273,99 +187,11 @@ class QuestionEdit(View,OnlineUserStat):
                 if question.answer_set.exists() or question.testpaper_set.exists():
                     raise Http404
                 question.q_content = request.POST.get('q_content', question.q_content)
-                question.choice_set.update(is_answer=False)
-                selected.is_answer = True
-                selected.save(update_fields=['is_answer'])
+                _replace_answer(question, selected.pk)
                 question.state = 1
             question.last_updated_by = request.user
             question.save()
             return redirect('question_review')
-
-
-# def question_edit(request, question_id):
-#     try:
-#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, state__in=(2,3,4))
-#         if question.state == 1 or question.state == 5:  #pass handle
-#             messages.warning(request, 'Failed edited, the question had been passed or handled.')
-#             return redirect(request.META.get('HTTP_REFERER',))
-
-#         if request.method == 'POST':
-#             if question.state == 4: #faulty
-#                 if question.q_file:
-#                     new_question = Question.objects.create(q_type=question.q_type,
-#                                                            q_file=question.q_file,
-#                                                            difficulty=question.difficulty,
-#                                                            issued_freq=question.issued_freq,
-#                                                            correct_freq=question.correct_freq,
-#                                                            created_by=request.user,
-#                                                            last_updated_by=request.user,
-#                                                            state=1)
-#                 else:
-#                     new_question = Question.objects.create(q_type=question.q_type,
-#                                                            q_content=question.q_content,
-#                                                            difficulty=question.difficulty,
-#                                                            issued_freq=question.issued_freq,
-#                                                            correct_freq=question.correct_freq,
-#                                                            created_by=request.user,
-#                                                            last_updated_by=request.user,
-#                                                            state=1)
-#                 new_question.save()
-
-#                 original_answer_choice_id = 0
-#                 for choice in question.choice_set.all():
-#                     if choice.is_answer:
-#                         original_answer_choice_id = choice.id
-#                         choice.is_answer = False
-#                     else:
-#                         choice.is_answer = False
-#                     choice.save()
-#                 Choice.objects.filter(id=request.POST.get('answer_choice')).update(is_answer=True)
-
-#                 for choice in question.choice_set.all():
-#                     Choice.objects.create(c_content=choice.c_content,
-#                                           question=new_question,
-#                                           is_answer=choice.is_answer)
-
-#                 for choice in question.choice_set.all():
-#                     if choice.id == original_answer_choice_id:
-#                         choice.is_answer = True
-#                     else:
-#                         choice.is_answer = False
-#                     choice.save()
-
-#                 question.state = 5
-#                 question.save()
-
-#                 messages.success(request, "Successfully processed the question")
-#                 return redirect('tbmanager_question_list')
-#             else:  #2reject 3pending
-#                 question.q_content = request.POST.get('q_content')
-
-#                 for choice in question.choice_set.all():
-#                     choice.is_answer = 0
-#                     choice.save()
-
-#                 try:
-#                     choice = question.choice_set.get(id=request.POST.get('answer_choice'))
-#                     choice.is_answer = 1
-#                     choice.save()
-#                     question.state = 1
-#                     question.last_updated_by = request.user
-#                     question.save()
-
-#                     messages.success(request, 'Successfully updated.')
-
-#                     return redirect('question_review')
-#                 except ObjectDoesNotExist:
-#                     messages.error(request,
-#                                    'Choice does not exist, choice id: {}'.format(request.POST.get('answer_choice')))
-#                     return render(request, 'question/question_edit.html', locals())
-#         else:
-#             return render(request, 'question/question_edit.html', locals())
-
-#     except ObjectDoesNotExist:
-#         messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-#         return redirect('question_review')
 
 
 # 以下為「題目操作員」
@@ -376,10 +202,7 @@ class OperatorIndex(View,OnlineUserStat):
     template_name = 'question/question_list.html'
 
     def do_content_works(self,request):
-        responsibility = "TBOperator"
-        question_types = []
-        for q in list(QuestionType):
-            question_types.append(q)
+        question_types = list(QuestionType)
 
         state_choices = [
            (6, _('Saved')),
@@ -405,11 +228,9 @@ class OperatorIndex(View,OnlineUserStat):
             except (KeyError, TypeError, ValueError):
                 keywords[keyword] = None
 
-        q_type = request.GET.get('question_type', )
-        state = request.GET.get('state', )
-
-        query_content, questions = tboperator.query_questions(**keywords)
-        resultNum = len(questions)
+        query_content, questions = query_questions(
+            Question.objects.exclude(state__in=(1, 3, 5)).order_by('-created_time', '-pk'), **keywords,
+        )
 
         page = request.GET.get('page', 1)
         paginator = Paginator(questions, 20)  # the second parameter is used to display how many items. Now is display 10
@@ -431,55 +252,6 @@ class OperatorIndex(View,OnlineUserStat):
                     query_content=query_content)
 
 
-# @permission_check(UserType.TBOperator)
-# @require_http_methods(["GET"])
-# def operator_index(request):
-#     responsibility = "TBOperator"
-#     question_types = []
-#     for q in list(QuestionType):
-#         question_types.append(q)
-
-#     state_choices = [
-#         (6, _('Saved')),
-#         (2, _('Reject')),
-#         (4, _('Faulty'))]
-
-#     difficulty_choices = [(1, '1'),
-#                           (2, '2'),
-#                           (3, '3'),
-#                           (4, '4')]
-
-#     keywords = {
-#         'question_content': request.GET.get('question_content', )
-#     }
-#     if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
-#         keywords['question_content'] = None
-#         messages.warning(request, "Name cannot contains any special character.")
-#     for keyword in ['question_type', 'difficulty', 'state']:
-#         try:
-#             keywords[keyword] = int(request.GET.get(keyword))
-#         except (KeyError, TypeError, ValueError):
-#             keywords[keyword] = None
-
-#     q_type = request.GET.get('question_type', )
-#     state = request.GET.get('state', )
-
-#     query_content, questions = tboperator.query_questions(**keywords)
-#     resultNum = len(questions)
-
-#     page = request.GET.get('page', 1)
-#     paginator = Paginator(questions, 20)  # the second parameter is used to display how many items. Now is display 10
-
-#     try:
-#         questionList = paginator.page(page)
-#     except PageNotAnInteger:
-#         questionList = paginator.page(1)
-#     except EmptyPage:
-#         questionList = paginator.page(paginator.num_pages)
-
-#     return render(request, 'question/question_list.html', locals())
-
-
 # 將題目狀態從"暫存"轉換成"等待審核", 目前只能一次送出一題
 @permission_check(UserType.TBOperator)
 @require_http_methods(["POST"])
@@ -487,6 +259,9 @@ class OperatorIndex(View,OnlineUserStat):
 def question_submit(request, question_id):
     try:
         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
+        if not Question.objects.with_valid_answer().filter(pk=question.pk).exists():
+            messages.error(request, ANSWER_KEY_ERROR)
+            return redirect('tboperator_question_list')
         question.state = 3  # 將狀態從 0 轉 3 , 從"暫存"轉"等待審核"
         question.save()
     except ObjectDoesNotExist:
@@ -503,148 +278,97 @@ class QuestionCreate(View,OnlineUserStat):
     def do_content_works(self,request,kind):
         return dict(kind=kind)
 
-    def post(self,request,kind):
+    @transaction.atomic
+    def post(self, request, kind):
+        types = ('1', '2') if kind == 'listening' else ('3', '4', '5')
+        if 'is_answer' in request.POST or 'question_id' in request.POST:
+            selected_ids = request.POST.getlist('is_answer')
+            if len(selected_ids) != 1 or not selected_ids[0].isdecimal() or len(selected_ids[0]) > 18:
+                return HttpResponseBadRequest(ANSWER_KEY_ERROR)
+            drafts = Question.objects.select_for_update().filter(
+                created_by=request.user, state=6, q_type__in=types,
+            )
+            if 'question_id' in request.POST:
+                question_id = request.POST['question_id']
+                if not question_id.isdecimal() or len(question_id) > 18:
+                    return HttpResponseBadRequest('題號無效。')
+                drafts = drafts.filter(pk=question_id)
+            question = get_object_or_404(drafts, choice__pk=selected_ids[0])
+            if question.testpaper_set.exists() or question.answer_set.exists():
+                raise Http404
+            _replace_answer(question, selected_ids[0])
+            return redirect('tboperator_question_list')
+
+        q_type = request.POST.get('question_type')
+        difficulty = request.POST.get('question_difficulty')
+        options = [request.POST.get(f'choice{i}', '').strip() for i in range(1, 5)]
+        if q_type not in types or difficulty not in ('1', '2', '3') or not all(options):
+            return HttpResponseBadRequest('請確認題型、難度及四個選項。')
         if kind == 'listening':
-            if request.POST.get('is_answer',):
-                choice = Choice.objects.get(id=int(request.POST.get('is_answer',)))
-                choice.is_answer = 1
-                choice.save()
-                return redirect('tboperator_question_list')
-            else:
-                try:
-                    q_file = request.FILES.get('question_file')
-                except:
-                    messages.error(request, 'Missing file field "question_file"')
-
-                q_type = request.POST.get('question_type',)
-                q_difficulty = request.POST.get('question_difficulty',)
-                choice1 = request.POST.get('choice1',)
-                choice2 = request.POST.get('choice2',)
-                choice3 = request.POST.get('choice3',)
-                choice4 = request.POST.get('choice4',)
-
-                listening_question = tboperator.create_listening_question(q_file,
-                                                                          q_type=q_type,
-                                                                          created_by=request.user,
-                                                                          difficulty=q_difficulty)
-
-                option1 = Choice.objects.create(c_content=choice1, question=listening_question)
-                option2 = Choice.objects.create(c_content=choice2, question=listening_question)
-                option3 = Choice.objects.create(c_content=choice3, question=listening_question)
-                option4 = Choice.objects.create(c_content=choice4, question=listening_question)
-
-                return render(request, 'question/set_answer.html', locals())
-
-        elif kind == 'reading':
-            if request.POST.get('is_answer',):
-                choice = Choice.objects.get(id=int(request.POST.get('is_answer',)))
-                choice.is_answer = 1
-                choice.save()
-                return redirect('tboperator_question_list')
-            else:
-                try:
-                    q_content = request.POST.get('question_content',)
-                except:
-                    messages.error(request, 'The question content had been the same with other one.')
-
-                q_type = request.POST.get('question_type',)
-                q_difficulty = request.POST.get('question_difficulty',)
-                choice1 = request.POST.get('choice1',)
-                choice2 = request.POST.get('choice2',)
-                choice3 = request.POST.get('choice3',)
-                choice4 = request.POST.get('choice4',)
-                reading_question = tboperator.create_reading_question(q_content=q_content,
-                                                                      q_type=q_type,
-                                                                      created_by=request.user,
-                                                                      difficulty=q_difficulty)
-
-                option1 = Choice.objects.create(c_content=choice1, question=reading_question)
-                option2 = Choice.objects.create(c_content=choice2, question=reading_question)
-                option3 = Choice.objects.create(c_content=choice3, question=reading_question)
-                option4 = Choice.objects.create(c_content=choice4, question=reading_question)
-
-                return render(request, 'question/set_answer.html', locals())
+            audio = request.FILES.get('question_file')
+            if not audio:
+                return HttpResponseBadRequest('請上傳聽力音檔。')
+            question = tboperator.create_listening_question(audio, q_type, request.user, difficulty)
         else:
-            messages.error(request, 'The kind can not be found.')
-            return redirect('Homepage')
+            content = request.POST.get('question_content', '').strip()
+            if not content:
+                return HttpResponseBadRequest('請輸入題目。')
+            question = tboperator.create_reading_question(content, q_type, request.user, difficulty)
+        Choice.objects.bulk_create([Choice(question=question, c_content=text) for text in options])
+        return render(request, 'question/set_answer.html', {
+            'kind': kind, 'question': question, 'choices': question.choice_set.order_by('pk'),
+        })
 
 
-# @permission_check(UserType.TBOperator)
-# def question_create(request, kind):
-#     if request.method == 'POST':
-#         if kind == 'listening':
-#             if request.POST.get('is_answer',):
-#                 choice = Choice.objects.get(id=int(request.POST.get('is_answer',)))
-#                 choice.is_answer = 1
-#                 choice.save()
-#                 return redirect('tboperator_question_list')
-#             else:
-#                 try:
-#                     q_file = request.FILES.get('question_file')
-#                 except:
-#                     messages.error(request, 'Missing file field "question_file"')
+def _workbook_rows(upload):
+    extension = Path(upload.name).suffix.lower()
+    if extension == '.xls':
+        book = xlrd.open_workbook(file_contents=upload.read())
+        table = book.sheets()[0]
+        for row in range(1, table.nrows):
+            yield [table.cell_value(row, col) for col in range(min(8, table.ncols))]
+    elif extension == '.xlsx':
+        book = load_workbook(upload, read_only=True, data_only=True)
+        try:
+            yield from book.worksheets[0].iter_rows(min_row=2, max_col=8, values_only=True)
+        finally:
+            book.close()
+    else:
+        raise ValidationError('請選擇 .xls 或 .xlsx 檔案。')
 
-#                 q_type = request.POST.get('question_type',)
-#                 q_difficulty = request.POST.get('question_difficulty',)
-#                 choice1 = request.POST.get('choice1',)
-#                 choice2 = request.POST.get('choice2',)
-#                 choice3 = request.POST.get('choice3',)
-#                 choice4 = request.POST.get('choice4',)
 
-#                 listening_question = tboperator.create_listening_question(q_file,
-#                                                                           q_type=q_type,
-#                                                                           created_by=request.user,
-#                                                                           difficulty=q_difficulty)
+def _cell_text(value):
+    # xlrd returns ordinary integer cells as floats.
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return '' if value is None else str(value).strip()
 
-#                 option1 = Choice.objects.create(c_content=choice1, question=listening_question)
-#                 option2 = Choice.objects.create(c_content=choice2, question=listening_question)
-#                 option3 = Choice.objects.create(c_content=choice3, question=listening_question)
-#                 option4 = Choice.objects.create(c_content=choice4, question=listening_question)
-#                 option1.save()
-#                 option2.save()
-#                 option3.save()
-#                 option4.save()
 
-#                 return render(request, 'question/set_answer.html', locals())
+def _question_rows(upload):
+    rows = []
+    for number, values in enumerate(_workbook_rows(upload), start=2):
+        cells = [_cell_text(value) for value in values]
+        if not any(cells):
+            continue
+        if len(cells) < 8 or not all(cells[:5]):
+            raise ValidationError(f'第 {number} 列須填寫題幹、四個選項、正解、題型與難度。')
+        if any(len(text) > 255 for text in cells[1:5]):
+            raise ValidationError(f'第 {number} 列選項超過 255 字。')
+        codes = []
+        for value, label, allowed in zip(values[5:8], ('正解', '閱讀題型', '難度'),
+                                          (range(1, 5), range(3, 6), range(1, 4))):
+            if isinstance(value, str):
+                value = value.strip()
+                if value.isdecimal() and len(value) == 1:
+                    value = int(value)
+            if isinstance(value, bool) or value not in allowed:
+                raise ValidationError(f'第 {number} 列的{label}須為 {allowed.start} 到 {allowed.stop - 1} 的整數。')
+            codes.append(int(value))
+        rows.append((cells[0], cells[1:5], *codes))
+    if not rows:
+        raise ValidationError('第一列為標題，請從第二列開始填寫題目。')
+    return rows
 
-#         elif kind == 'reading':
-#             if request.POST.get('is_answer',):
-#                 choice = Choice.objects.get(id=int(request.POST.get('is_answer',)))
-#                 choice.is_answer = 1
-#                 choice.save()
-#                 return redirect('tboperator_question_list')
-#             else:
-#                 try:
-#                     q_content = request.POST.get('question_content',)
-#                 except:
-#                     messages.error(request, 'The question content had been the same with other one.')
-
-#                 q_type = request.POST.get('question_type',)
-#                 q_difficulty = request.POST.get('question_difficulty',)
-#                 choice1 = request.POST.get('choice1',)
-#                 choice2 = request.POST.get('choice2',)
-#                 choice3 = request.POST.get('choice3',)
-#                 choice4 = request.POST.get('choice4',)
-#                 reading_question = tboperator.create_reading_question(q_content=q_content,
-#                                                                       q_type=q_type,
-#                                                                       created_by=request.user,
-#                                                                       difficulty=q_difficulty)
-
-#                 option1 = Choice.objects.create(c_content=choice1, question=reading_question)
-#                 option2 = Choice.objects.create(c_content=choice2, question=reading_question)
-#                 option3 = Choice.objects.create(c_content=choice3, question=reading_question)
-#                 option4 = Choice.objects.create(c_content=choice4, question=reading_question)
-#                 option1.save()
-#                 option2.save()
-#                 option3.save()
-#                 option4.save()
-
-#                 return render(request, 'question/set_answer.html', locals())
-#         else:
-#             messages.error(request, 'The kind can not be found.')
-#             return redirect('Homepage')
-#     else:
-#         return render(request, 'question/create.html', locals())
 
 @method_decorator(permission_check(UserType.TBOperator),name='dispatch')
 class QuestionMultiCreate(View,OnlineUserStat):
@@ -654,179 +378,64 @@ class QuestionMultiCreate(View,OnlineUserStat):
     def do_content_works(self,request):
         return {}
 
-    def post(self,request):
-        if request.FILES.get('questions_file', ):
-            wb = xlrd.open_workbook(filename=None, file_contents=request.FILES['questions_file'].read())
-            table = wb.sheets()[0]
-            all_questions = []
-            numbers = [n for n in range(1,5)]
-
-            for i in range(1, table.nrows):
-                question = []
-                for j in range(table.ncols):
-                    item = table.cell_value(i, j)
-                    if isinstance(item, float):
-                        item = int(item)
-                    question.append(item)
-                all_questions.append(question)
-
-            for question in all_questions:
-                q_content = question[0]
-                choice1 = question[1]
-                choice2 = question[2]
-                choice3 = question[3]
-                choice4 = question[4]
-                q_type = question[6]
-                q_difficulty = question[7]
-
-                reading_question = tboperator.create_reading_question(q_content=q_content,
-                                                                      q_type=q_type,
-                                                                      created_by=request.user,
-                                                                      difficulty=q_difficulty)
-
-
-                choices = [choice1, choice2, choice3, choice4]
-                for number, choice in zip(numbers, choices):
-                    if question[5] == number:
-                        option = Choice.objects.create(c_content=choice, question=reading_question, is_answer=1)
-
-                    else:
-                        option = Choice.objects.create(c_content=choice, question=reading_question)
-                        # option.save()
-
-            return redirect('tboperator_question_list')
-        else:
-            messages.warning(request, 'Must load a file.')
+    def post(self, request):
+        upload = request.FILES.get('questions_file')
+        if not upload:
+            messages.warning(request, '請先選擇題庫檔案。')
+            return redirect('question_multiCreate')
+        try:
+            rows = _question_rows(upload)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+            return redirect('question_multiCreate')
+        except (xlrd.XLRDError, BadZipFile, InvalidFileException, OSError, ValueError,
+                ParseError, KeyError, IndexError, TypeError):
+            messages.error(request, '無法讀取活頁簿，請檢查檔案格式與第一張工作表。')
             return redirect('question_multiCreate')
 
-# @permission_check(UserType.TBOperator)
-# def question_multiCreate(request):
-#     if request.method == "POST":
-#         if request.FILES.get('questions_file', ):
-#             wb = xlrd.open_workbook(filename=None, file_contents=request.FILES['questions_file'].read())
-#             table = wb.sheets()[0]
-#             all_questions = []
-#             numbers = [n for n in range(1,5)]
+        with transaction.atomic():
+            for content, choices, answer, kind, difficulty in rows:
+                question = Question.objects.create(
+                    q_content=content, q_type=kind, difficulty=difficulty, created_by=request.user,
+                )
+                Choice.objects.bulk_create([
+                    Choice(question=question, c_content=text, is_answer=index == answer)
+                    for index, text in enumerate(choices, 1)
+                ])
+        messages.success(request, f'已匯入 {len(rows)} 題草稿。')
+        return redirect('tboperator_question_list')
 
-#             for i in range(1, table.nrows):
-#                 question = []
-#                 for j in range(table.ncols):
-#                     item = table.cell_value(i, j)
-#                     if isinstance(item, float):
-#                         item = int(item)
-#                     question.append(item)
-#                 all_questions.append(question)
-
-#             for question in all_questions:
-#                 q_content = question[0]
-#                 choice1 = question[1]
-#                 choice2 = question[2]
-#                 choice3 = question[3]
-#                 choice4 = question[4]
-#                 q_type = question[6]
-#                 q_difficulty = question[7]
-
-#                 reading_question = tboperator.create_reading_question(q_content=q_content,
-#                                                                       q_type=q_type,
-#                                                                       created_by=request.user,
-#                                                                       difficulty=q_difficulty)
-
-
-#                 choices = [choice1, choice2, choice3, choice4]
-#                 for number, choice in zip(numbers, choices):
-#                     if question[5] == number:
-#                         option = Choice.objects.create(c_content=choice, question=reading_question, is_answer=1)
-
-#                     else:
-#                         option = Choice.objects.create(c_content=choice, question=reading_question)
-#                         option.save()
-
-#             return redirect('tboperator_question_list')
-#         else:
-#             messages.warning(request, 'Must load a file.')
-#             return redirect('question_multiCreate')
-#     else:
-#         return render(request, 'question/multi_create.html', locals())
 
 @method_decorator(permission_check(UserType.TBOperator),name='dispatch')
 class OperatorEdit(View,OnlineUserStat):
     
     template_name = 'question/operator_edit.html'
     
-    @transaction.atomic
-    def do_content_works(self,request,question_id):
+    def do_content_works(self, request, question_id):
         try:
-            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
-            return dict(question=question)
-        
-        except:
+            question = Question.objects.get(pk=question_id, created_by=request.user, state__in=(2, 6))
+        except Question.DoesNotExist:
             messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
             return redirect('tboperator_question_list')
-    
+        return {'question': question}
+
     @transaction.atomic
-    def post(self,request,question_id):
-        try:
-            question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
-
-            if question.answer_set.exists() or question.testpaper_set.exists():
-                raise Http404
-            get_object_or_404(question.choice_set, pk=request.POST.get('answer_choice'))
-            question.q_content = request.POST.get('q_content')
-            question.q_type = request.POST.get('question_type')
-            question.last_updated_by = request.user
-            for choice in question.choice_set.all():
-                choice.is_answer = 0
-                choice.save()
-            try:
-                choice = question.choice_set.get(id=request.POST.get('answer_choice'))
-                choice.is_answer = 1
-                choice.save()
-                question.state = 6
-                question.save()
-
-                messages.success(request, 'Successful Update.')
-
-                return redirect('tboperator_question_list')
-            except ObjectDoesNotExist:
-                messages.error(request,
-                               'Choice does not exist, choice id - {}'.format(request.POST.get('answer_choice')))
-                return dict(question=question)
-        
-        except ObjectDoesNotExist:
-            messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-            return redirect('tboperator_question_list')
-
-# @permission_check(UserType.TBOperator)
-# def operator_edit(request, question_id):
-#     try:
-#         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
-
-#         if request.method == 'POST':
-#             question.q_content = request.POST.get('q_content')
-#             question.q_type = request.POST.get('question_type')
-#             question.last_updated_by = request.user
-#             for choice in question.choice_set.all():
-#                 choice.is_answer = 0
-#                 choice.save()
-#             try:
-#                 choice = question.choice_set.get(id=request.POST.get('answer_choice'))
-#                 choice.is_answer = 1
-#                 choice.save()
-#                 question.state = 6
-#                 question.save()
-
-#                 messages.success(request, 'Successful Update.')
-
-#                 return redirect('tboperator_question_list')
-#             except ObjectDoesNotExist:
-#                 messages.error(request,
-#                                'Choice does not exist, choice id - {}'.format(request.POST.get('answer_choice')))
-#                 return render(request, 'question/operator_edit.html', locals())
-#         else:
-#             return render(request, 'question/operator_edit.html', locals())
-#     except ObjectDoesNotExist:
-#         messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
-#         return redirect('tboperator_question_list')
+    def post(self, request, question_id):
+        question = get_object_or_404(
+            Question.objects.select_for_update(), pk=question_id,
+            created_by=request.user, state__in=(2, 6),
+        )
+        if question.answer_set.exists() or question.testpaper_set.exists():
+            raise Http404
+        selected = get_object_or_404(question.choice_set, pk=request.POST.get('answer_choice'))
+        _replace_answer(question, selected.pk)
+        question.q_content = request.POST.get('q_content', question.q_content)
+        question.q_type = request.POST.get('question_type', question.q_type)
+        question.last_updated_by = request.user
+        question.state = 6
+        question.save()
+        messages.success(request, 'Successful Update.')
+        return redirect('tboperator_question_list')
 
 
 @permission_check(UserType.TBOperator)
