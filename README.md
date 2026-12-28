@@ -186,11 +186,13 @@ print('示範題已備妥')
 PY
 ```
 
-1. 開啟[閱讀練習](http://127.0.0.1:8000/testee/practice/reading)，只勾 **文法**，選 **10 題、簡單**，時間留白，送出。
+1. 開啟[閱讀練習](http://127.0.0.1:8000/testee/practice/reading)，在「自訂測驗」只勾 **文法**，選 **簡單、10 題**，時間留白，按「建立測驗」。
 2. 在[練習清單](http://127.0.0.1:8000/testee/exam/list/4)按「開始」，作答後交卷。單數人名及 He、She 選 `is`，They、We、You 和複數主詞選 `are`。
 3. 到[閱讀成績](http://127.0.0.1:8000/testee/4)確認多了一筆紀錄。全答對應為 **100 分**，重整後仍應看得到。
 
 這代表註冊、驗證、選題、作答、計分和成績查詢都跑過一次了。示範題只供本機練習，聽力與正式模擬鑑測另需題庫與音檔。
+
+想混合題型與難度時，在閱讀或[聽力練習](http://127.0.0.1:8000/testee/practice/listening)選「隨機題目測驗」。預設 10 題，可改選 20、30、50 或 100 題。系統只從該科抽題，每份試卷內不重複。時間留白不限時，填入分鐘數則從按「開始」時計時。
 
 ## 角色與操作流程
 
@@ -249,7 +251,7 @@ from alcpt.models import Question
 print(Question.objects.filter(state=1, q_type=3, difficulty=1).count())
 ```
 
-少於 10 題就先檢查審核狀態、題型與難度。若同時勾選多個題型，每種題型都要有足夠的題目。改計分時請一併核對 [`calculate_score`](alcpt/managerfuncs/testmanager.py) 和 [`AnswerSheet`、`Answer`](alcpt/models.py)。
+少於 10 題就先檢查審核狀態、題型與難度。自訂測驗勾選多個題型時，每種題型都要有足夠的題目。隨機題目測驗則由 [`_random_question_ids`](alcpt/managerfuncs/practicemanager.py) 合併該科各題型抽題，只採用審核通過、有四個選項且只有一個正解的題目。閱讀題需有題幹，聽力題需有音檔路徑。改計分時請一併核對 [`calculate_score`](alcpt/managerfuncs/testmanager.py) 和 [`AnswerSheet`、`Answer`](alcpt/models.py)。
 
 作答、批改和檢討都依 `Choice.id` 由小到大顯示選項。`Answer.selected` 記錄的是位置，從 1 開始，未作答為 `-1`。已有人作答的題目若刪除或重建選項，舊答案可能對到另一個選項。需要調整選項時，請另建新題並保留原題。
 

@@ -248,34 +248,39 @@ class ScoreList(View,OnlineUserStat):
         return context
 
 
-@method_decorator(permission_check(UserType.Testee),name='dispatch')
-class PracticeCreateView(View,OnlineUserStat):
-    
-    template_name='practice/select.html'
-    
-    def do_content_works(self,request,kind):
-        return dict(kind=kind)
+@method_decorator(permission_check(UserType.Testee), name='dispatch')
+class PracticeCreateView(View, OnlineUserStat):
+    template_name = 'practice/select.html'
+    question_numbers = ('10', '20', '30', '50', '100')
+
+    def do_content_works(self, request, kind):
+        return dict(kind=kind, question_numbers=self.question_numbers,
+                    random_mode=request.POST.get('practice_mode') == 'random',
+                    selected_types=request.POST.getlist('question_type'))
 
     @transaction.atomic
     def post(self, request, kind):
+        practice_type = ExamType.Listening if kind == 'listening' else ExamType.Reading
+        mode = request.POST.get('practice_mode', 'custom')
         duration = request.POST.get('duration', '')
         number = request.POST.get('question_num')
         level = request.POST.get('question_level')
-        selected = sorted(set(request.POST.getlist('question_type')))
-        allowed = {'listening': {'1','2'}, 'reading': {'3','4','5'}}
-        if (not selected or not set(selected) <= allowed.get(kind, set())
-                or number not in {'10','20','30','50','100'} or level not in {'10','20','30'}
+        selected = set(request.POST.getlist('question_type'))
+        if (mode not in {'custom', 'random'} or number not in self.question_numbers
                 or duration and (not duration.isdecimal() or len(duration) > 3 or not int(duration))):
-            return HttpResponseBadRequest('請確認練習題型、題數、難度及時間。')
-        practice_type = ExamType.Listening if kind == 'listening' else ExamType.Reading
+            return HttpResponseBadRequest('請確認練習模式、題數及時間。')
+        allowed = practicemanager.QUESTION_TYPES[practice_type]
+        if mode == 'custom' and (not selected or not selected.issubset(allowed) or level not in {'10', '20', '30'}):
+            return HttpResponseBadRequest('請確認練習題型及難度。')
         try:
             practice = practicemanager.create_practice(
-                user=request.user, practice_type=practice_type, question_types=selected,
-                question_num=int(number), difficulty=int(level)//10,
-                remaining_time=int(duration)*60 if duration else None)
+                user=request.user, practice_type=practice_type, question_types=sorted(selected),
+                question_num=int(number), random_mode=mode == 'random',
+                difficulty=int(level) // 10 if mode == 'custom' else 0,
+                remaining_time=int(duration) * 60 if duration else None)
         except ValueError as error:
             messages.error(request, str(error))
-            return render(request, self.template_name, dict(kind=kind))
+            return render(request, self.template_name, self.do_content_works(request, kind))
         messages.success(request, f'已建立練習：{practice}')
         return redirect('testee_exam_list', exam_type=practice_type.value[0])
 

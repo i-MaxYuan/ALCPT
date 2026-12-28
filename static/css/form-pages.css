@@ -90,7 +90,35 @@
 .form-page-receipt { font-size: 1rem; }
 .form-page-receipt dt, .form-page-receipt dd { padding: .35rem 0; border-bottom: 1px solid #e1e4e7; }
 
-.practice-type-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1.25rem; }
+.practice-select-form .form-page-card-header {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    align-items: center;
+    padding: .9rem 1rem;
+    background: #627e96;
+}
+.practice-select-form h1 { grid-column: 2; margin: 0; font: inherit; }
+.practice-modes,
+.practice-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.practice-select-form .practice-mode {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    margin: 0;
+    padding: .9rem 1rem;
+    border: 2px solid #d6dee5;
+    border-radius: .8rem;
+    color: #26384d;
+    cursor: pointer;
+}
+.practice-mode:hover { border-color: #98aaba; }
+.practice-mode:has(input:checked) { border-color: #527594; background: #f0f6fb; }
+.practice-mode input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: #365d7e; }
+.practice-select-form small { display: block; margin-top: .25rem; color: #536477; font-size: .9rem; }
+.practice-type-list { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+.practice-type-list .form-page-option { display: flex; margin: 0; cursor: pointer; }
+.practice-select-form .form-page-actions .btn-primary { background: #365d7e; border-color: #365d7e; }
+.practice-select-form .form-page-actions .btn-primary:hover { background: #284969; border-color: #284969; }
 .question-choice { display: flex; align-items: center; gap: .5rem; }
 .question-choice-prefix { width: 1.5rem; color: #4e6070; font-weight: 600; }
 
@@ -99,5 +127,7 @@
     .form-page-card-body { padding: 1rem; }
     .form-page-actions { flex-wrap: wrap; justify-content: stretch; }
     .form-page-actions .btn { flex: 1 1 9rem; }
-    .practice-type-list { grid-template-columns: 1fr; }
+    .practice-modes, .practice-settings { grid-template-columns: 1fr; }
+    .practice-type-list { gap: .6rem 1rem; }
+    .practice-select-form .form-page-actions .btn { flex: 1 1 auto; padding-inline: .6rem; }
 }

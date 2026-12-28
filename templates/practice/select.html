@@ -1,142 +1,117 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}ALCPT - {{ trans("Practice Select") }}{% endblock %}
-{% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}">{% endblock %}
-
-
+{% set section = trans("Listening Practice") if kind == 'listening' else trans("Reading Practice") %}
+{% block title %}ALCPT - {{ section }}{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ static('/css/form-pages.css') }}?v=20261228">
+{% endblock %}
 {% block scripts %}
-<script src="{{ static('/javascript/practice/select.js') }}"></script>
+<script src="{{ static('/javascript/practice/select.js') }}?v=20261228"></script>
 {% endblock %}
 
 {% block path %}
-<li class="breadcrumb-item active" aria-current="page">
-    {% if kind == 'listening' %}{{trans("Listening")}}{% else %}{{trans("Reading")}}{% endif %} {{trans("Select")}}
-</li>
+<li class="breadcrumb-item active" aria-current="page">{{ section }}</li>
 {% endblock %}
 {% block content %}
 <main class="practice-select-form form-page">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-10">
-                <form method="post" onsubmit="return checkDuration()">
-                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
+    <form method="post" id="practice-form" class="form-page-card">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <div class="form-page-card-header">
+            <h1>{{ section }}</h1>
+            <button type="button" class="btn btn-light" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}">
+                <i class="fa fa-question-circle" aria-hidden="true"></i>
+            </button>
+        </div>
 
-                    <div class="form-page-card">
+        <div class="form-page-card-body">
+            <fieldset class="form-page-field">
+                <legend class="form-page-field-heading">{{ trans("Practice mode") }}</legend>
+                <div class="practice-modes">
+                    <label class="practice-mode">
+                        <input type="radio" name="practice_mode" value="custom" {% if not random_mode %}checked{% endif %}>
+                        <span>
+                            <strong>{{ trans("Custom quiz") }}</strong>
+                            <small>{{ trans("Choose the question types and difficulty.") }}</small>
+                        </span>
+                    </label>
+                    <label class="practice-mode">
+                        <input type="radio" name="practice_mode" value="random" {% if random_mode %}checked{% endif %}>
+                        <span>
+                            <strong>{{ trans("Random quiz") }}</strong>
+                            <small>{{ trans("Draw from all question types and levels without repeats.") }}</small>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
 
-                        <div class="form-page-card-header">{{trans("Practice Select")}} <button type="button" class="btn btn-sm btn-light float-right" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button></div>
-                        <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered" role="document">
-                                <div class="modal-content">
-                                    <div class="modal-header text-center">
-                                        <h5 class="modal-title" id="ModalLongTitle">{{trans("Tips")}}</h5>
-                                    </div>
+            <fieldset id="custom-filters" {% if random_mode %}hidden disabled{% endif %}>
+                <legend class="form-page-field-heading">
+                    {{ trans("Listening Type") if kind == 'listening' else trans("Reading Type") }}
+                    ({{ trans("Multiple Select") }})
+                </legend>
+                <div class="practice-type-list form-page-field">
+                    {% set options = [('1', 'QA'), ('2', 'ShortConversation')] if kind == 'listening' else [('3', 'Grammar'), ('4', 'Phrase'), ('5', 'Understanding')] %}
+                    {% for value, label in options %}
+                    <label class="form-page-option">
+                        <input type="checkbox" name="question_type" value="{{ value }}" {% if value in selected_types %}checked{% endif %}>
+                        {{ trans(label) }}
+                    </label>
+                    {% endfor %}
+                </div>
+                <div class="form-page-field">
+                    <label for="question_level">{{ trans("Difficulty") }}</label>
+                    <select class="form-control" name="question_level" id="question_level" required>
+                        <option value="" disabled hidden {% if not request.POST.get('question_level') %}selected{% endif %}>{{ trans("Choose the difficulty of your test paper") }}</option>
+                        {% for value, label in [('10', 'Easy'), ('20', 'Medium'), ('30', 'Hard')] %}
+                        <option value="{{ value }}" {% if request.POST.get('question_level') == value %}selected{% endif %}>{{ trans(label) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </fieldset>
 
-                                    <div class="modal-body">
-                                        <ul>
-                                            {% if kind == 'listening' %}
-                                                <p>{{trans("1. Choose one Listening type. (QA / ShortConversation) ")}}</p>
-                                            {% else %}
-                                                <p>{{trans("1. Choose one Reading type. (Grammar / Phrase / Understanding) ")}}</p>
-                                            {% endif %}
-                                            <p>{{trans("2. Deside on the number of questions in this test paper.")}}</p>
-                                            <p>{{trans("3. Determine the difficulty of this test paper.")}}</p>
-                                            <p>{{trans("4. Enter the duration of this test paper. (Optional)")}}</p>
-                                        </ul>
-                                    </div>
+            <div class="practice-settings">
+                <div>
+                    <label for="question_num">{{ trans("Question Number") }}</label>
+                    <select class="form-control" name="question_num" id="question_num" required>
+                        <option value="" disabled hidden {% if not request.POST.get('question_num') %}selected{% endif %}>{{ trans("Choose the number of your test paper") }}</option>
+                        {% for number in question_numbers %}
+                        <option value="{{ number }}" {% if request.POST.get('question_num') == number %}selected{% endif %}>{{ number }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="duration">{{ trans("Time limit (minutes)") }}</label>
+                    <input class="form-control" type="text" id="duration" name="duration" inputmode="numeric"
+                           pattern="[1-9][0-9]{0,2}" aria-describedby="duration-help" value="{{ request.POST.get('duration', '') }}">
+                    <small id="duration-help">{{ trans("Enter 1 to 999 minutes or leave blank for no time limit.") }}</small>
+                </div>
+            </div>
 
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-primary" data-dismiss="modal">{{trans("OK")}}</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            <div class="form-page-actions">
+                <button type="submit" id="submit" class="btn btn-primary">{{ trans("Create quiz") }}</button>
+                <button type="reset" class="btn btn-light">{{ trans("Reset") }}</button>
+                <button type="button" class="btn btn-secondary" onclick="self.location=document.referrer;">{{ trans("Cancel") }}</button>
+            </div>
+        </div>
+    </form>
 
-                        <div class="form-page-card-body">
-                            {% if kind == 'listening' %}
-                            <h5 class="form-page-field-heading"><b>
-                                {{trans("Listening Type")}}({{trans("Multiple Select")}}) 
-                            </b></h5>
-                            <div class="practice-type-list">
-                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="1" />{{trans("QA")}}</label>
-                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="2" />{{trans("ShortConversation")}}</label>
-                            </div>
-                            {% else %}
-                            <h5 class="form-page-field-heading"><b>
-                                {{trans("Reading Type")}}({{trans("Multiple Select")}})
-                            </b></h5>
-                            
-                            <div class="practice-type-list">
-                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="3" />{{trans("Grammar")}}</label>
-                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="4" />{{trans("Phrase")}}</label>
-                                <label class="form-page-option"><input type="checkbox" name="question_type" onclick="ChangeButton()" value="5" />{{trans("Understanding")}}</label>
-                            </div>
-                            {% endif %}
-                            <br>
-                            <h5 class="form-page-field-heading"><b> {{trans("Question Number")}}</b></h5>
-                            <div class="form-page-field">
-                                <select class="custom-select custom-select-sm" name="question_num" id="question_num"  style="font-size:18px;" onchange="ChangeButton()" required>
-                                    <option value="" disabled selected hidden >
-
-                                        {{trans("Choose the number of your test paper")}}
-                                    </option>
-                                    <option value="10">10</option>
-                                    <option value="20">20</option>
-                                    <option value="30">30</option>
-
-                                    <option value="50">50</option>
-                                    <option value="100">100</option>
-                                </select>
-                            </div>
-                            <br>
-                            <h5 class="form-page-field-heading"><b> {{trans("Difficulty")}}</b></h5>
-                            <div class="form-page-field">
-                                <select class="custom-select custom-select-sm" name="question_level" id="question_level"  style="font-size:18px;"  onchange="ChangeButton()" required>
-
-                                    <option value="" disabled selected hidden>
-                                        {{trans("Choose the difficulty of your test paper")}}
-                                    </option>
-                                    <option value="10">{{trans("Easy")}}</option>
-                                    <option value="20">{{trans("Medium")}}</option>
-                                    <option value="30">{{trans("Hard")}}</option>
-                                </select>
-                            </div>
-
-                            <br>
-                            <h5 class="form-page-field-heading"><b>練習時間（分鐘，最多 999 分鐘，不限時請留白）</b></h5>
-
-                            <div class="form-page-field">
-                                <input class="form-control" type="text" id="duration" name="duration" inputmode="numeric">
-                                <div id="hint" class="form-page-help"></div>
-                            </div>
-                            
-                            <div class="form-page-actions">
-                                <button type="submit" id="submit" class="btn btn-primary" disabled>
-                                    {{trans("Submit")}}
-                                </button>
-                                <button type="reset" class="btn btn-light">{{trans("Reset")}}</button>
-                                <button type="button" class="btn btn-secondary" onclick="self.location=document.referrer;">
-                                    {{trans("Cancel")}}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+    <div class="modal fade text-left" id="promptContent" tabindex="-1" role="dialog" aria-labelledby="practice-tips" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="practice-tips">{{ trans("Tips") }}</h5>
+                </div>
+                <div class="modal-body">
+                    <p>{{ trans("For a random quiz, just choose the number of questions. For a custom quiz, also select one or more question types and a difficulty.") }}</p>
+                    <p>{{ trans("Enter 1 to 999 minutes or leave blank for no time limit.") }}</p>
+                    <p>{{ trans("Start the quiz from your practice list. The timer starts when you begin.") }}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-dismiss="modal">{{ trans("OK") }}</button>
+                </div>
             </div>
         </div>
     </div>
 </main>
-
-<script>
-    function checkDuration(){
-        duration = document.getElementById("duration").value
-        
-        if ((/^([1-9][0-9]*)$/.test(duration) | duration == "") & duration.length <= 3) {
-            return true;
-        }else{
-            document.getElementById("hint").innerHTML = "請輸入正確的時間格式";
-            return false;
-        }
-    }
-</script>
 {% endblock %}
 
 {% block navbarFocused %}

@@ -663,6 +663,40 @@ msgstr "選擇"
 msgid  "Practice Select"
 msgstr "練習卷設定"
 
+msgid "Practice mode"
+msgstr "測驗模式"
+
+msgid "Custom quiz"
+msgstr "自訂測驗"
+
+msgid "Choose the question types and difficulty."
+msgstr "自行選擇題型與難度。"
+
+msgid "Random quiz"
+msgstr "隨機題目測驗"
+
+msgid "Draw from all question types and levels without repeats."
+msgstr "不限題型與難度，同一份試卷內不重複出題。"
+
+msgid "Time limit (minutes)"
+msgstr "練習時間（分鐘）"
+
+msgid "Enter 1 to 999 minutes or leave blank for no time limit."
+msgstr "可填 1 至 999 分鐘，留白不限時。"
+
+msgid "Create quiz"
+msgstr "建立測驗"
+
+msgid "For a random quiz, just choose the number of questions. For a custom quiz, also select one or more question types and a difficulty."
+msgstr "隨機題目測驗只需選擇題數。自訂測驗還需勾選至少一種題型並指定難度。"
+
+msgid "Start the quiz from your practice list. The timer starts when you begin."
+msgstr "建立後，請在練習清單按「開始」。若有設定時間，將從開始作答時計時。"
+
+#, python-format
+msgid "Only %(count)d questions are available. Choose fewer questions or try again later."
+msgstr "目前可用的題目只有 %(count)d 題，請減少題數或稍後再試。"
+
 msgid  "Listening"
 msgstr "聽力"
 

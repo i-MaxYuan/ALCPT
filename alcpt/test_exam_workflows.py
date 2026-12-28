@@ -41,9 +41,10 @@ class ExamWorkflowTests(TestCase):
         session.save()
         User.objects.filter(pk=user.pk).update(browser=session.session_key)
 
-    def question(self, state=1, correct='A', q_type=3):
+    def question(self, state=1, correct='A', q_type=3, difficulty=0, q_file=None):
         question = Question.objects.create(
             q_content='Example', q_type=q_type, state=state, created_by=self.staff,
+            difficulty=difficulty, q_file=q_file,
         )
         Choice.objects.bulk_create([
             Choice(question=question, c_content=text, is_answer=text in correct)
@@ -202,6 +203,83 @@ class AnswerKeyTests(ExamWorkflowTests):
         self.assertFalse(draft.question_list.exists())
         testmanager.auto_pick(draft, 3, 0)
         self.assertEqual(list(draft.question_list.all()), [valid])
+
+
+class PracticeCreationTests(ExamWorkflowTests):
+    def setUp(self):
+        self.student = self.account('student')
+        self.login_as(self.student)
+        self.reading = reverse('testee_practice_create', args=['reading'])
+        self.listening = reverse('testee_practice_create', args=['listening'])
+        self.random_form = {'practice_mode': 'random', 'question_num': '10'}
+
+    def test_random_quiz_on_both_pages_is_only_available_to_testees(self):
+        for url in (self.reading, self.listening):
+            self.assertContains(self.client.get(url), '隨機題目測驗')
+        self.login_as(self.staff)
+        for url in (self.reading, self.listening):
+            self.assertEqual(self.client.post(url, self.random_form).status_code, 403)
+
+    def test_random_reading_pools_types_and_levels_without_quotas(self):
+        questions = [self.question(q_type=kind, difficulty=i % 3 + 1)
+                     for i, kind in enumerate([3] * 8 + [4, 5])]
+        response = self.client.post(self.reading, {**self.random_form, 'duration': '15'})
+        self.assertRedirects(response, reverse('testee_exam_list', args=[4]))
+        exam = Exam.objects.get(created_by=self.student, exam_type=4, is_public=False)
+        self.assertEqual(exam.remaining_time, 900)
+        self.assertIsNone(exam.finish_time)
+        self.assertCountEqual(exam.testpaper.question_list.all(), questions)
+        self.client.post(reverse('testee_start_practice', args=[exam.pk]))
+        sheet = AnswerSheet.objects.get(exam=exam, user=self.student, is_tested=True)
+        self.assertCountEqual(sheet.answer_set.values_list('question_id', flat=True),
+                              [q.pk for q in questions])
+
+    def test_random_reading_draws_a_subset_regardless_of_posted_filters(self):
+        questions = {self.question(q_type=4, difficulty=2) for _ in range(15)}
+        response = self.client.post(self.reading, {
+            **self.random_form, 'question_type': '1', 'question_level': '10',
+        })
+        self.assertRedirects(response, reverse('testee_exam_list', args=[4]))
+        picked = set(Exam.objects.get().testpaper.question_list.all())
+        self.assertEqual(len(picked), 10)
+        self.assertTrue(picked < questions)
+
+    def test_random_listening_requires_audio_and_valid_choices_in_its_section(self):
+        self.question(q_type=3)
+        self.question(q_type=1)  # Missing audio
+        self.question(q_type=2, q_file='draft.mp3', state=3)
+        self.question(q_type=1, q_file='invalid.mp3', correct='AB')
+        questions = [self.question(q_type=1, q_file=f'{i}.mp3') for i in range(9)]
+        response = self.client.post(self.listening, self.random_form)
+        self.assertContains(response, '只有 9 題')
+        self.assertFalse(Exam.objects.exists())
+        self.assertFalse(TestPaper.objects.exists())
+
+        questions.append(self.question(q_type=2, q_file='conversation.mp3', difficulty=3))
+        response = self.client.post(self.listening, self.random_form)
+        self.assertRedirects(response, reverse('testee_exam_list', args=[3]))
+        exam = Exam.objects.get(created_by=self.student, exam_type=3)
+        self.assertIsNone(exam.remaining_time)
+        self.assertCountEqual(exam.testpaper.question_list.all(), questions)
+        start = self.client.post(reverse('testee_start_practice', args=[exam.pk]), follow=True)
+        self.assertContains(start, 'id="question-audio"')
+
+    def test_random_and_custom_forms_reject_invalid_settings(self):
+        for fields in ({'question_num': '11'}, {'duration': '0'}, {'duration': '1000'},
+                       {'practice_mode': 'unknown'}, {'practice_mode': 'custom'},
+                       {'practice_mode': 'custom', 'question_type': '1', 'question_level': '10'}):
+            with self.subTest(fields=fields):
+                response = self.client.post(self.reading, {**self.random_form, **fields})
+                self.assertEqual(response.status_code, 400)
+        self.assertFalse(TestPaper.objects.exists())
+
+    def test_original_custom_form_still_requires_type_and_difficulty(self):
+        questions = [self.question(q_type=kind, difficulty=1) for kind in [3] * 3 + [4] * 3 + [5] * 4]
+        form = {'question_num': '10', 'question_type': ['3', '4', '5'], 'question_level': '20'}
+        self.assertContains(self.client.post(self.reading, form), '只有 0 題')
+        response = self.client.post(self.reading, {**form, 'question_level': '10'})
+        self.assertRedirects(response, reverse('testee_exam_list', args=[4]))
+        self.assertCountEqual(Exam.objects.get().testpaper.question_list.all(), questions)
 
 
 class PaperSaveTests(ExamWorkflowTests):

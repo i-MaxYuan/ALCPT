@@ -1,18 +1,21 @@
-function ChangeButton() {
-	var questionNum = document.getElementById("question_num");
-	var submit = document.getElementById("submit");
-	var types = document.getElementsByName("question_type");
+(() => {
+    const form = document.getElementById('practice-form');
+    const filters = document.getElementById('custom-filters');
+    const number = form.elements.question_num;
+    const submit = document.getElementById('submit');
 
-	var click = "";
+    function updateForm() {
+        const random = form.elements.practice_mode.value === 'random';
+        filters.hidden = random;
+        filters.disabled = random;
+        if (random && !number.value) number.value = '10';
 
-	for (var i = 0; i < types.length; i++) {
-		if (types[i].checked === true) {
-			click += types[i].value;
-		}
-	}
-	if (click === "" || questionNum.value === "") {
-		submit.disabled = true;
-	} else {
-		submit.disabled = false;
-	}
-}
+        const hasType = filters.querySelector('input[name="question_type"]:checked');
+        submit.disabled = !number.value || (!random && (!hasType || !form.elements.question_level.value));
+    }
+
+    form.addEventListener('change', updateForm);
+    form.addEventListener('reset', () => requestAnimationFrame(updateForm));
+    window.addEventListener('pageshow', updateForm);
+    updateForm();
+})();
