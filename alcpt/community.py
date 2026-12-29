@@ -15,6 +15,7 @@ from django.db.models import F, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from .definitions import UserType
@@ -88,17 +89,17 @@ def friend_action(request, action):
     if action == 'invite_code':
         other = code_id('friend', request.POST.get('friend_code', ''))
         if not other:
-            messages.error(request, '好友代碼無效，請確認後再試。')
+            messages.error(request, _('Invalid friend code. Check the code and try again.'))
             return redirect('community')
     else:
         other = identifier(request.POST.get('person'))
     if uid == other:
-        messages.error(request, '不能邀請自己。')
+        messages.error(request, _('You cannot invite yourself.'))
         return redirect('community')
     low, high = sorted((uid, other))
     locked = {u.pk: u for u in User.objects.select_for_update().filter(pk__in=[low, high]).order_by('pk')}
     if other not in locked:
-        messages.error(request, '找不到此使用者。')
+        messages.error(request, _('User not found.'))
         return redirect('community')
     me, target = locked[uid], locked[other]
     pair = Friendship.objects.select_for_update().filter(first_id=low, second_id=high).first()
@@ -106,20 +107,20 @@ def friend_action(request, action):
         if not pair or not pair.blocked or pair.sender_id != uid:
             raise Http404
         if FriendMessage.objects.filter(friendship=pair).exists() and request.POST.get('clear_history') != 'yes':
-            return HttpResponseBadRequest('請先確認清除雙方聊天紀錄。')
+            return HttpResponseBadRequest(_('Confirm that you want to delete the chat history for both people.'))
         pair.delete()
-        messages.success(request, '已解除封鎖，需重新邀請才能聊天。')
+        messages.success(request, _('User unblocked. Send a new friend request to chat again.'))
         return redirect('community')
     if action in ('invite', 'invite_code'):
         if pair:
             if pair.blocked:
-                messages.warning(request, '目前無法送出好友邀請。')
+                messages.warning(request, _('You cannot send a friend request right now.'))
             elif pair.accepted:
-                messages.warning(request, '你們已經是好友。')
+                messages.warning(request, _('You are already friends.'))
             elif pair.sender_id == uid:
-                messages.warning(request, '邀請已送出，等待對方回覆。')
+                messages.warning(request, _('You already sent a request. Wait for a reply.'))
             else:
-                messages.warning(request, '對方已邀請你，請查看收到的邀請。')
+                messages.warning(request, _('This person has already sent you a friend request. Check your incoming requests.'))
             return redirect('community')
         if action == 'invite' and not peers(me).filter(pk=other).exists():
             raise Http404
@@ -127,12 +128,12 @@ def friend_action(request, action):
         if not me.invitation_window or now >= me.invitation_window + timedelta(minutes=10):
             me.invitation_window, me.invitation_count = now, 0
         if me.invitation_count >= 10:
-            return HttpResponseBadRequest('邀請次數過多，請稍後再試。')
+            return HttpResponseBadRequest(_('Too many invitations. Try again later.'))
         me.invitation_count += 1
         me.save(update_fields=['invitation_window', 'invitation_count'])
         pair = Friendship.objects.create(first_id=low, second_id=high, sender=me)
         signals.friendship_request_created.send(sender=pair, actor=me, target=target)
-        messages.success(request, '好友邀請已送出。')
+        messages.success(request, _('Friend request sent.'))
     elif not pair or pair.blocked:
         raise Http404
     elif action in ('remove', 'block') and (action == 'block' or pair.accepted):
@@ -147,11 +148,15 @@ def friend_action(request, action):
         pair.sender = me
         pair.save()
         clear_request_notice(me, target)
-        messages.success(request, '已封鎖，可至封鎖名單管理。')
+        messages.success(request, _('User blocked. You can manage blocked users in your block list.'))
     elif not FriendshipManager.resolve(pair, me, target, action):
         raise Http404
     else:
-        messages.success(request, {'accept': '已成為好友。', 'decline': '已婉拒邀請。', 'withdraw': '已撤回邀請。'}[action])
+        messages.success(request, {
+            'accept': _('You are now friends.'),
+            'decline': _('Friend request declined.'),
+            'withdraw': _('Friend request withdrawn.'),
+        }[action])
     return redirect('community')
 
 
@@ -164,14 +169,14 @@ def room_action(request, action):
         room_id = code_id('room', data.get('room_code', ''))
         room = Classroom.objects.select_for_update().filter(pk=room_id, archived=False).first() if room_id else None
         if not room:
-            messages.error(request, '班群代碼無效，或班群已封存。')
+            messages.error(request, _('The class code is invalid or the class has been archived.'))
             return redirect('classrooms')
         if room.members.filter(pk=me.pk).exists() or room.manager_id == me.pk:
-            messages.info(request, '你已在這個班群中。')
+            messages.info(request, _('You are already in this class.'))
             return redirect('classrooms')
         room.members.add(me)
         ClassroomEvent.objects.create(room=room, actor=me, action='join_code', targets=[me.pk])
-        messages.success(request, '已加入班群。')
+        messages.success(request, _('You joined the class.'))
         return redirect('classrooms')
     if action == 'create':
         if not admin:
@@ -183,7 +188,7 @@ def room_action(request, action):
             raise Http404
     if action in ('create', 'edit'):
         if not name or len(name) > 80 or Classroom.objects.exclude(pk=room.pk).filter(name=name).exists():
-            return HttpResponseBadRequest('請輸入未重複的班級名稱，最多 80 字。')
+            return HttpResponseBadRequest(_('Enter a unique class name of up to 80 characters.'))
         room.name = name
         room.description = data.get('description', '').strip()
         room.notice = data.get('notice', '').strip()
@@ -203,15 +208,19 @@ def room_action(request, action):
         raw = data.get('accounts', '')
         rows = [line.strip() for line in raw.splitlines()]
         if not 1 <= len(rows) <= 500:
-            return HttpResponseBadRequest('請輸入 1 至 500 列帳號。')
+            return HttpResponseBadRequest(_('Enter 1 to 500 accounts, one per line.'))
         users = User.objects.in_bulk(rows, field_name='reg_id')
         existing = set(room.members.values_list('pk', flat=True))
         preview, errors = [], False
         for index, key in enumerate(rows, 1):
             user = users.get(key)
-            error = '查無帳號' if not user else '重複或已加入' if user.pk in existing else ''
+            error = ''
+            if not user:
+                error = _('Account not found')
+            elif user.pk in existing:
+                error = _('Duplicate or already a member')
             errors |= bool(error)
-            preview.append((index, key, error or user.name or '可加入'))
+            preview.append((index, key, error or user.name or _('Ready to add')))
             if not error:
                 existing.add(user.pk)
                 targets.append(user.pk)
@@ -223,7 +232,7 @@ def room_action(request, action):
     else:
         raise Http404
     ClassroomEvent.objects.create(room=room, actor=me, action=action, targets=targets)
-    messages.success(request, '班級資料已更新。')
+    messages.success(request, _('Class updated.'))
     return redirect('classrooms')
 
 
@@ -250,7 +259,7 @@ def community(request):
             name = request.POST.get('name', '').strip()
             ids = {identifier(v) for v in request.POST.getlist('friends')}
             if not name or len(name) > 60 or len(ids) < 2:
-                messages.error(request, '請輸入群組名稱並選擇至少兩位好友。')
+                messages.error(request, _('Enter a group name and select at least two friends.'))
                 return redirect('community')
             pairs = Friendship.objects.select_for_update().filter(
                 Q(first=me, second_id__in=ids) | Q(second=me, first_id__in=ids),
@@ -327,7 +336,7 @@ def friend_presence(request):
         for pair in pairs.select_related('first', 'second').only(
                 'first__name', 'second__name', 'first__photo', 'second__photo', 'first_id', 'second_id'):
             friend = pair.second if pair.first_id == me.pk else pair.first
-            contacts.append({'id': friend.pk, 'name': friend.name or '使用者',
+            contacts.append({'id': friend.pk, 'name': friend.name or _('User'),
                              'avatar': friend.avatar_url, 'url': reverse('friend_chat', args=[pair.pk])})
         groups = accessible_chats(me).select_related('classroom').order_by('-pk')
         return JsonResponse({'online': list(online_friends(me)), 'contacts': contacts, 'groups': [
@@ -360,7 +369,7 @@ def friend_chat(request, pair_id):
             return JsonResponse({'seen': False})
         body = request.POST.get('body', '').strip()
         if not body or len(body) > 1000:
-            return JsonResponse({'error': '請輸入 1 至 1000 字。'}, status=400)
+            return JsonResponse({'error': _('Enter 1 to 1000 characters.')}, status=400)
         FriendMessage.objects.create(friendship=pair, sender=me, body=body)
         if User.objects.filter(pk=other, friend_alerts=True).exists():
             Proclamation.objects.get_or_create(
@@ -388,7 +397,7 @@ def room_chat(request, room_id):
     if request.method == 'POST':
         body = request.POST.get('body', '').strip()
         if not body or len(body) > 1000:
-            return JsonResponse({'error': '請輸入 1 至 1000 字。'}, status=400)
+            return JsonResponse({'error': _('Enter 1 to 1000 characters.')}, status=400)
         RoomMessage.objects.create(room=room, sender=request.user, body=body)
         return JsonResponse({'sent': True}, status=201)
     return message_page(request, room.roommessage_set.select_related('sender'), group=True)
@@ -425,5 +434,5 @@ def chat_alerts(request):
     alerts = []
     for pair in pairs:
         sender = pair.second if pair.first_id == me.pk else pair.first
-        alerts.append({'id': notices[sender.pk], 'sender': sender.pk, 'name': sender.name or '好友'})
+        alerts.append({'id': notices[sender.pk], 'sender': sender.pk, 'name': sender.name or _('Friend')})
     return JsonResponse({'alerts': alerts})

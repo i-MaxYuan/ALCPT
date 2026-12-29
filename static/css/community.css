@@ -12,6 +12,7 @@
 .contact:hover,.contact-row summary:hover{background:#edf6ff}
 .contact-icon{object-fit:cover;background:#deedf9;border-radius:50%;width:44px;height:44px;flex-shrink:0;font-weight:bold}
 .contact-name{flex:1;color:#17314a;overflow-wrap:anywhere}
+.contact-actions{display:flex;align-items:center;gap:9px}
 [data-presence]{display:block;font-size:14px;color:#475766}
 [data-presence]::before{content:'';display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:6px;background:#8793a2}
 .available::before{background:#099349}
@@ -20,7 +21,15 @@
 .contact-row details[open]{width:100%}
 #friend-dialog::backdrop{background:#0f21386b}
 #chat-form{flex-wrap:nowrap;gap:8px}
-@media(max-width:520px){.contact,.contact-row summary{padding:6px}.contact-icon{width:32px;height:32px}.contact i{display:none}.community-page .card{padding:14px}}
+@media(max-width:520px){
+  .community-page .card{padding:14px}
+  .community-page .friend-filters input[type=search]{flex-basis:100%}
+  .community-page .person-name{flex-basis:100%}
+  .community-page .contact{flex-basis:100%;gap:6px;padding:6px 3rem 6px 6px}
+  .contact-actions{flex-direction:column;gap:3px}
+  .contact-icon{width:32px;height:32px}
+  .contact-row summary{width:fit-content;margin-left:38px;padding:6px}
+}
 .community-page .friend-filters { display:flex; align-items:center; flex-wrap:wrap; gap:14px; margin:12px 0; }
 .community-page .friend-requests { border-top:1px solid #dae4ec; margin-top:8px; }
 .community-page .friend-requests summary { padding-inline:0; color:#195b94; }

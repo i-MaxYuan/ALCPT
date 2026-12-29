@@ -43,6 +43,7 @@ from alcpt.mfa import (
     generate_totp_secret,
     get_provisioning_uri,
     get_qr_data_uri,
+    is_remembered_device,
     remember_device_cookie_value,
     set_remembered_device_cookie,
     verify_mfa_code,
@@ -217,20 +218,15 @@ class Login(View,OnlineUserStat):
                     messages.error(request, _('Wrong Password or User unexist.'))
                     return redirect('login')
 
-
-                # Every successful password login must pass the MFA challenge.
-                # The remember-device option is still available after verification
-                # for session/device management, but it must not skip this screen.
-                if user.mfa_enabled:
+                if user.mfa_enabled and not is_remembered_device(user, request):
                     return start_mfa_challenge(request, user, next_page)
 
+                clear_pending_mfa(request)
                 if not user.mfa_enabled:
-                    clear_pending_mfa(request)
                     messages.warning(request, _('Please enable multi-factor authentication.'))
                     return complete_login(request, user, 'mfa_setup', force_next=True)
 
-                clear_pending_mfa(request)
-                return complete_login(request, user, next_page)
+                return complete_login(request, user, next_page, force_next=True)
 
             except ObjectDoesNotExist:
                 return redirect('login')

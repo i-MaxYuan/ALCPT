@@ -1,21 +1,21 @@
 <dialog id="guide" aria-labelledby="guide-title" style="max-width:min(90vw,32rem);border:0;border-radius:1rem;padding:2rem">
-<h2 id="guide-title" class="h4">新手操作引導</h2>
+<h2 id="guide-title" class="h4">{{ trans('Getting started guide') }}</h2>
 <div aria-live="polite">
-<p>從側邊選單進入「好友聊天」，即可調整引導與通知設定。</p>
-{% if user|has_perm('Testee') %}<p>在考試清單確認開放時間。選取答案後會自動儲存，交卷後無法再修改。</p>{% endif %}
-{% if user|has_perm('TestManager') %}<p>建立考試前，請先確認試卷、受測群組與考試時間。發布後請核對名單。</p>{% endif %}
-{% if user|has_perm('TBOperator') %}<p>新增試題時，請先選擇題型，填寫題幹與選項，再確認正確答案並送審。</p>{% endif %}
-{% if user|has_perm('TBManager') %}<p>在題庫審核清單逐題確認題幹、選項與正解，再決定通過或退回。</p>{% endif %}
-{% if user|has_perm('Viewer') %}<p>查看統計前，請確認考試名稱與受測範圍。</p>{% endif %}
-{% if user|has_perm('SystemManager') %}<p>在「我的班級」建立班級，指定管理員，預覽成員名單後再確認加入。</p>{% endif %}
+<p>{{ trans('Open Friend Chat in the sidebar to change your guide and notification settings.') }}</p>
+{% if user|has_perm('Testee') %}<p>{{ trans('Check the exam list for start times. Answers are saved automatically. You cannot change them after submission.') }}</p>{% endif %}
+{% if user|has_perm('TestManager') %}<p>{{ trans('Before creating an exam, check the test paper, group and schedule. Review the roster after publishing.') }}</p>{% endif %}
+{% if user|has_perm('TBOperator') %}<p>{{ trans('To add a question, choose a question type and enter the question and choices. Check the correct answer before submitting for review.') }}</p>{% endif %}
+{% if user|has_perm('TBManager') %}<p>{{ trans('In the question review list, check each question, its choices and the correct answer before approving or returning it.') }}</p>{% endif %}
+{% if user|has_perm('Viewer') %}<p>{{ trans('Check the exam name and group before viewing statistics.') }}</p>{% endif %}
+{% if user|has_perm('SystemManager') %}<p>{{ trans('In My Classes, create a class and assign a manager. Preview the member list before adding everyone.') }}</p>{% endif %}
 </div>
 <form method="post" action="{{ url('community') }}">
 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
 <input type="hidden" name="action" value="guide_done">
-<button type="button" id="guide-prev">上一步</button>
-<button type="button" id="guide-next">開始導覽</button>
-<button type="submit">略過</button>
-<button type="submit" id="guide-close">關閉</button>
+<button type="button" id="guide-prev">{{ trans('Previous step') }}</button>
+<button type="button" id="guide-next" data-next="{{ trans('Next step') }}">{{ trans('Start tour') }}</button>
+<button type="submit">{{ trans('Skip') }}</button>
+<button type="submit" id="guide-close">{{ trans('Close') }}</button>
 </form>
 </dialog>
 <script>
@@ -23,12 +23,13 @@
  const dialog = document.querySelector('#guide');
  if (!dialog.showModal) return;
  const steps = dialog.querySelectorAll('p'), prev = dialog.querySelector('#guide-prev'), next = dialog.querySelector('#guide-next');
+ const start = next.textContent;
  let index = 0;
  function show() {
    steps.forEach((step,i) => step.hidden = i !== index);
    prev.disabled = !index;
    next.hidden = index === steps.length - 1;
-   next.textContent = index ? '下一步' : '開始導覽';
+   next.textContent = index ? next.dataset.next : start;
    if (next.hidden) dialog.querySelector('#guide-close').focus();
  }
  prev.onclick = () => { index--; show(); };

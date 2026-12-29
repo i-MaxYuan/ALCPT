@@ -82,7 +82,7 @@
     {% include 'layout/components/quick_chat.html' %}
     {% if user.friend_alerts %}
     <a hidden id="chat-toast" role="status" data-feed="{{ url('chat_alerts') }}" href="{{ url('community') }}" style="position:fixed;right:16px;bottom:92px;z-index:1032;max-width:86vw;overflow-wrap:anywhere;padding:14px 20px;border-radius:14px;background:#16385a;color:white;box-shadow:0 6px 24px #0003"></a>
-    <script defer src="{{ static('javascript/chat-alerts.js') }}?v=2"></script>
+    <script defer src="{{ static('javascript/chat-alerts.js') }}?v=3"></script>
     {% endif %}
     {% endif %}
     {% block scripts %}{% endblock %}

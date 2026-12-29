@@ -10,6 +10,7 @@ from alcpt.mfa import (
     MFA_PENDING_NEXT,
     MFA_PENDING_STARTED_AT,
     MFA_PENDING_USER_ID,
+    MFA_REMEMBER_COOKIE,
     MFA_SESSION_VERIFIED,
     backup_code_count,
     encode_backup_codes,
@@ -197,6 +198,62 @@ class MfaSecurityTests(TestCase):
         self.user.mfa_enabled = True
         self.user.mfa_totp_secret = generate_totp_secret()
         self.user.save(update_fields=['mfa_enabled', 'mfa_totp_secret'])
+
+    def password_login(self, user=None, password='old-password'):
+        from captcha.models import CaptchaStore
+
+        captcha = CaptchaStore.objects.create(challenge='test', response='test')
+        return self.client.post('/zh/accounts/login/', {
+            'reg_id': (user or self.user).reg_id, 'password': password,
+            'captcha_0': captcha.hashkey, 'captcha_1': captcha.response,
+            'next': '/en-us/community/',
+        })
+
+    def verify_and_logout(self, remember=True):
+        self.assertRedirects(self.password_login(), '/zh/accounts/mfa/verify')
+        data = {'code': get_totp(self.user.mfa_totp_secret).now()}
+        if remember:
+            data['remember_device'] = 'on'
+        verified = self.client.post('/zh/accounts/mfa/verify', data)
+        self.assertRedirects(verified, '/en-us/community/')
+        self.assertEqual(MFA_REMEMBER_COOKIE in verified.cookies, remember)
+        self.client.get('/zh/accounts/logout/')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_trusted_browser_skips_challenge_only_after_password_login(self):
+        self.verify_and_logout()
+        device = MfaRememberedDevice.objects.get(user=self.user)
+        self.assertRedirects(self.password_login(password='wrong'), '/zh/accounts/login/')
+        self.assertNotIn('_auth_user_id', self.client.session)
+        login = self.password_login()
+        self.assertRedirects(login, '/en-us/community/')
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
+        self.assertTrue(self.client.session[MFA_SESSION_VERIFIED])
+        self.assertNotIn(MFA_PENDING_USER_ID, self.client.session)
+        self.assertNotIn(MFA_REMEMBER_COOKIE, login.cookies)
+        self.assertEqual(MfaRememberedDevice.objects.get(user=self.user).expires_at, device.expires_at)
+
+        self.client.post(reverse('mfa_remove_remembered_device', args=[device.pk]))
+        self.client.get('/zh/accounts/logout/')
+        self.assertRedirects(self.password_login(), '/zh/accounts/mfa/verify')
+
+    def test_untrusted_browser_requires_mfa_again(self):
+        self.verify_and_logout(remember=False)
+        self.assertRedirects(self.password_login(), '/zh/accounts/mfa/verify')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_trust_is_account_specific_and_requires_valid_unexpired_cookie(self):
+        self.verify_and_logout()
+        other = User.objects.create_user(reg_id='another-account', password='old-password', mfa_enabled=True)
+        self.assertRedirects(self.password_login(other), '/zh/accounts/mfa/verify')
+        self.assertEqual(self.client.session[MFA_PENDING_USER_ID], other.pk)
+        original = self.client.cookies[MFA_REMEMBER_COOKIE].value
+        self.client.cookies[MFA_REMEMBER_COOKIE] = original + 'x'
+        self.assertRedirects(self.password_login(), '/zh/accounts/mfa/verify')
+        self.client.cookies[MFA_REMEMBER_COOKIE] = original
+        MfaRememberedDevice.objects.filter(user=self.user).update(expires_at=timezone.now())
+        self.assertRedirects(self.password_login(), '/zh/accounts/mfa/verify')
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_backup_code_is_single_use(self):
         self.user.mfa_backup_codes = encode_backup_codes(['ABCDE-23456'])
@@ -684,7 +741,7 @@ class FriendshipWorkflowTests(TestCase):
         ]
         room = Classroom.objects.create(name='test room', manager=self.a)
         room.members.add(self.a, self.b)
-        self.path = reverse('community')
+        self.path = '/zh/community/'
         self.login_as(self.a)
 
     def login_as(self, user):
@@ -695,6 +752,81 @@ class FriendshipWorkflowTests(TestCase):
 
     def action(self, verb, other, **kwargs):
         return self.client.post(self.path, dict(action=verb, person=other.pk, **kwargs))
+
+    def community_content(self, response):
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode().split('<main', 1)[1].split('</main>', 1)[0]
+
+    def test_community_language_follows_url_including_friends_and_guide(self):
+        from alcpt.models import Friendship
+
+        empty = self.client.get('/en-us/community/')
+        self.assertContains(empty, 'Add a friend')
+        self.assertContains(empty, 'My Classes')
+        self.assertNotRegex(self.community_content(empty), '[一-龥]')
+        Friendship.objects.create(first=self.a, second=self.b, sender=self.a, accepted=True)
+        Friendship.objects.create(first=self.a, second=self.c, sender=self.c)
+        for code in ('en-us', 'zh', 'en-us'):
+            page = self.client.get(f'/{code}/community/?guide=1')
+            self.assertContains(page, f'data-chat="/{code}/community/chat/')
+            html = page.content.decode()
+            main = self.community_content(page)
+            guide = html.split('<dialog id="guide"')[1].split('</dialog>')[0]
+            if code == 'zh':
+                for label in ('好友聊天', '我的班級', '收到的邀請', '移除好友', '離線', '封鎖'):
+                    self.assertIn(label, main)
+                self.assertIn('新手操作引導', guide)
+            else:
+                self.assertNotRegex(main + guide, '[一-龥]')
+                for label in ('Friend Chat', 'My Classes', 'Accept', 'Decline', 'Remove friend', 'Offline'):
+                    self.assertIn(label, main)
+
+    def test_class_and_import_preview_use_request_language(self):
+        room = self.a.rooms.get()
+        for code, title, error in (('en-us', 'Manage class', 'Account not found'),
+                                   ('zh', '管理班級', '查無帳號')):
+            url = f'/{code}/community/classes/'
+            page = self.client.get(url)
+            self.assertContains(page, title)
+            preview = self.client.post(url, {'action': 'preview', 'room': room.pk, 'accounts': 'missing'})
+            self.assertContains(preview, error)
+            if code == 'en-us':
+                for response in (page, preview):
+                    self.assertNotRegex(self.community_content(response), '[一-龥]')
+
+    def test_community_feedback_and_chat_preserve_user_content(self):
+        from alcpt.models import Friendship
+
+        self.b.name = '王小明'
+        self.b.save(update_fields=['name'])
+        pair = Friendship.objects.create(first=self.a, second=self.b, sender=self.a, accepted=True)
+        chat = f'/en-us/community/chat/{pair.pk}/'
+        invalid = self.client.post('/en-us/community/', {'action': 'invite_code', 'friend_code': '?'}, follow=True)
+        self.assertContains(invalid, 'Invalid friend code')
+        self.assertContains(invalid, self.b.name)
+        self.assertContains(self.client.post('/zh/community/', {'action': 'invite_code', 'friend_code': '?'},
+                                             follow=True), '好友代碼無效')
+        self.assertEqual(self.client.post(chat, {'body': ''}).json()['error'], 'Enter 1 to 1000 characters.')
+        self.assertEqual(self.client.post(chat, {'body': '你好'}).status_code, 201)
+        self.assertEqual(self.client.get(chat).json()['messages'][0]['body'], '你好')
+
+    def test_friend_notifications_follow_the_recipient_language(self):
+        from alcpt.models import Friendship, Proclamation
+
+        self.action('invite', self.b)
+        self.login_as(self.b)
+        self.assertContains(self.client.get('/en-us/community/'), 'FriendA sent you a friend request.')
+        self.assertContains(self.client.get('/zh/community/'), '收到好友邀請')
+        self.action('accept', self.a)
+        pair = Friendship.objects.get()
+        self.client.post(reverse('friend_chat', args=[pair.pk]), {'body': '你好'})
+        Proclamation.objects.create(recipient=self.a, title='班級活動', text='明天見')
+        self.login_as(self.a)
+        page = self.client.get('/en-us/community/')
+        for text in ('FriendB accepted your friend request.', 'FriendB sent you a message.', '班級活動', '明天見'):
+            self.assertContains(page, text)
+        self.assertNotContains(page, '好友新訊息')
+        self.assertContains(self.client.get('/zh/community/'), '好友新訊息')
 
     def test_class_chat_follows_membership(self):
         from alcpt.models import Classroom

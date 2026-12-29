@@ -30,7 +30,9 @@
       sessionStorage.setItem(key, fresh.id);
       toast.dataset.sender = fresh.sender;
       toast.href = base + '?chat=' + fresh.sender;
-      toast.textContent = fresh.name + ' 傳來新訊息 · 查看對話';
+      toast.textContent = document.documentElement.lang.startsWith('en')
+        ? fresh.name + ' sent a message · View chat'
+        : fresh.name + ' 傳來新訊息 · 查看對話';
       toast.hidden = false;
       clearTimeout(timer);
       timer = setTimeout(() => { toast.hidden = true; }, 8500);

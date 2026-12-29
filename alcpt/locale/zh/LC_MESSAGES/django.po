@@ -2476,3 +2476,344 @@ msgstr "上線中"
 
 msgid "Offline"
 msgstr "離線"
+
+# Community and getting started guide
+msgid "Invalid friend code. Check the code and try again."
+msgstr "好友代碼無效，請確認後再試。"
+
+msgid "You cannot invite yourself."
+msgstr "不能邀請自己。"
+
+msgid "User not found."
+msgstr "找不到此使用者。"
+
+msgid "Confirm that you want to delete the chat history for both people."
+msgstr "請先確認清除雙方聊天紀錄。"
+
+msgid "User unblocked. Send a new friend request to chat again."
+msgstr "已解除封鎖，需重新邀請才能聊天。"
+
+msgid "You cannot send a friend request right now."
+msgstr "目前無法送出好友邀請。"
+
+msgid "You are already friends."
+msgstr "你們已經是好友。"
+
+msgid "You already sent a request. Wait for a reply."
+msgstr "邀請已送出，等待對方回覆。"
+
+msgid "This person has already sent you a friend request. Check your incoming requests."
+msgstr "對方已邀請你，請查看收到的邀請。"
+
+msgid "Too many invitations. Try again later."
+msgstr "邀請次數過多，請稍後再試。"
+
+msgid "Friend request sent."
+msgstr "好友邀請已送出。"
+
+msgid "User blocked. You can manage blocked users in your block list."
+msgstr "已封鎖，可至封鎖名單管理。"
+
+msgid "You are now friends."
+msgstr "已成為好友。"
+
+msgid "Friend request declined."
+msgstr "已婉拒邀請。"
+
+msgid "Friend request withdrawn."
+msgstr "已撤回邀請。"
+
+msgid "The class code is invalid or the class has been archived."
+msgstr "班群代碼無效，或班群已封存。"
+
+msgid "You are already in this class."
+msgstr "你已在這個班群中。"
+
+msgid "You joined the class."
+msgstr "已加入班群。"
+
+msgid "Enter a unique class name of up to 80 characters."
+msgstr "請輸入未重複的班級名稱，最多 80 字。"
+
+msgid "Enter 1 to 500 accounts, one per line."
+msgstr "請輸入 1 至 500 列帳號。"
+
+msgid "Account not found"
+msgstr "查無帳號"
+
+msgid "Duplicate or already a member"
+msgstr "重複或已加入"
+
+msgid "Ready to add"
+msgstr "可加入"
+
+msgid "Class updated."
+msgstr "班級資料已更新。"
+
+msgid "Enter a group name and select at least two friends."
+msgstr "請輸入群組名稱並選擇至少兩位好友。"
+
+msgid "Enter 1 to 1000 characters."
+msgstr "請輸入 1 至 1000 字。"
+
+msgid "Friend"
+msgstr "好友"
+
+msgid "Removing this friend also deletes the chat history for both of you. Remove friend?"
+msgstr "移除好友會一併刪除雙方的聊天紀錄，確定移除？"
+
+msgid "Leave this group?"
+msgstr "確定退出群聊？"
+
+msgid "Archiving this class will hide it from the class list. Archive class?"
+msgstr "封存後班級將停止顯示，確定封存？"
+
+msgid "Group chats"
+msgstr "好友群聊"
+
+msgid "Leave group"
+msgstr "退出群聊"
+
+msgid "+ Create group"
+msgstr "＋ 建立群聊"
+
+msgid "Group name"
+msgstr "群組名稱"
+
+msgid "Choose at least two friends"
+msgstr "勾選至少兩位好友"
+
+msgid "Start chat"
+msgstr "建立並開始聊天"
+
+msgid "Add at least two friends first."
+msgstr "請先加入至少兩位好友。"
+
+msgid "Class chat"
+msgstr "班群聊天"
+
+msgid "Copy code"
+msgstr "複製代碼"
+
+msgid "Decline"
+msgstr "婉拒"
+
+msgid "Block"
+msgstr "封鎖"
+
+msgid "Withdraw"
+msgstr "撤回"
+
+msgid "Remove friend"
+msgstr "移除好友"
+
+msgid "Invite"
+msgstr "邀請"
+
+msgid "Remove member"
+msgstr "移除成員"
+
+msgid "Preview new members"
+msgstr "加入成員預覽"
+
+msgid "Row"
+msgstr "列"
+
+msgid "Result"
+msgstr "檢查結果"
+
+msgid "Member accounts"
+msgstr "成員帳號"
+
+msgid "Refresh preview"
+msgstr "重新預覽"
+
+msgid "Add all members"
+msgstr "確認全部加入"
+
+msgid "Fix the errors first. No members have been added."
+msgstr "請先修正錯誤，尚未加入任何成員。"
+
+msgid "Friend Chat"
+msgstr "好友聊天"
+
+msgid "My Classes"
+msgstr "我的班級"
+
+msgid "Friend requests"
+msgstr "好友邀請"
+
+msgid "Received"
+msgstr "收到"
+
+msgid "Sent"
+msgstr "已送出"
+
+msgid "Incoming requests"
+msgstr "收到的邀請"
+
+msgid "Sent requests"
+msgstr "已送出的邀請"
+
+msgid "Search friends by name or ID"
+msgstr "搜尋好友姓名或編號"
+
+msgid "Online only"
+msgstr "只看線上"
+
+msgid "New message"
+msgstr "新訊息"
+
+msgid "Chat"
+msgstr "聊天"
+
+msgid "Manage friend"
+msgstr "管理好友"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "No friends yet. Share your code or enter a friend code below to start chatting."
+msgstr "還沒有好友，分享下方代碼或輸入好友代碼開始聊天。"
+
+msgid "No friends match your search."
+msgstr "沒有符合條件的好友。"
+
+msgid "Add a friend"
+msgstr "新增好友"
+
+msgid "My friend code"
+msgstr "我的好友代碼"
+
+msgid "Enter a friend code"
+msgstr "輸入好友代碼"
+
+msgid "Send friend request"
+msgstr "送出好友邀請"
+
+msgid "Name or full account ID"
+msgstr "姓名或完整帳號"
+
+msgid "No users available to invite."
+msgstr "找不到可邀請的對象。"
+
+#, python-format
+msgid "Blocked users (%(count)d)"
+msgstr "封鎖名單（%(count)d）"
+
+msgid "After unblocking, send a new friend request. You can chat once it is accepted."
+msgstr "解除後需重新邀請，雙方同意後才能聊天。"
+
+msgid "I understand that unblocking will permanently delete the chat history for both of us."
+msgstr "我確認解除封鎖時會永久清除雙方聊天紀錄"
+
+msgid "Unblock"
+msgstr "解除封鎖"
+
+msgid "Preferences"
+msgstr "個人設定"
+
+msgid "Getting started guide"
+msgstr "新手操作引導"
+
+msgid "Friend notifications"
+msgstr "好友通知"
+
+msgid "Save settings"
+msgstr "儲存設定"
+
+msgid "Show guide again"
+msgstr "重新查看引導"
+
+msgid "Enter a class code"
+msgstr "輸入班群代碼"
+
+msgid "6 characters, e.g. A3K9PX"
+msgstr "6 碼，例如 A3K9PX"
+
+msgid "Join class"
+msgstr "加入班群"
+
+msgid "Class name"
+msgstr "班級名稱"
+
+msgid "Create class"
+msgstr "建立班級"
+
+msgid "Class code"
+msgstr "班群代碼"
+
+msgid "Anyone with this code can join. Share it only with people you invite."
+msgstr "取得代碼的人可直接加入，請只分享給受邀的人。"
+
+msgid "Class announcement"
+msgstr "班級公告"
+
+msgid "Manage class"
+msgstr "管理班級"
+
+msgid "Manager account"
+msgstr "管理員帳號"
+
+msgid "Announcement"
+msgstr "公告"
+
+msgid "Save changes"
+msgstr "儲存變更"
+
+msgid "Archive class"
+msgstr "封存班級"
+
+msgid "Add members (one account per line, up to 500 lines)"
+msgstr "加入成員（每列一個帳號，最多 500 列）"
+
+msgid "Preview members"
+msgstr "預覽名單"
+
+msgid "Class members"
+msgstr "班級成員"
+
+msgid "You have not joined any classes yet."
+msgstr "尚未加入班級。"
+
+msgid "View my exams"
+msgstr "查看我的考試"
+
+msgid "Your eligibility depends on the exam roster."
+msgstr "考試資格依受測名單決定。"
+
+msgid "No announcements yet"
+msgstr "尚無公告"
+
+msgid "Open Friend Chat in the sidebar to change your guide and notification settings."
+msgstr "從側邊選單進入「好友聊天」，即可調整引導與通知設定。"
+
+msgid "Check the exam list for start times. Answers are saved automatically. You cannot change them after submission."
+msgstr "在考試清單確認開放時間。選取答案後會自動儲存，交卷後無法再修改。"
+
+msgid "Before creating an exam, check the test paper, group and schedule. Review the roster after publishing."
+msgstr "建立考試前，請先確認試卷、受測群組與考試時間。發布後請核對名單。"
+
+msgid "To add a question, choose a question type and enter the question and choices. Check the correct answer before submitting for review."
+msgstr "新增試題時，請先選擇題型，填寫題幹與選項，再確認正確答案並送審。"
+
+msgid "In the question review list, check each question, its choices and the correct answer before approving or returning it."
+msgstr "在題庫審核清單逐題確認題幹、選項與正解，再決定通過或退回。"
+
+msgid "Check the exam name and group before viewing statistics."
+msgstr "查看統計前，請確認考試名稱與受測範圍。"
+
+msgid "In My Classes, create a class and assign a manager. Preview the member list before adding everyone."
+msgstr "在「我的班級」建立班級，指定管理員，預覽成員名單後再確認加入。"
+
+msgid "Previous step"
+msgstr "上一步"
+
+msgid "Next step"
+msgstr "下一步"
+
+msgid "Start tour"
+msgstr "開始導覽"
+
+msgid "Skip"
+msgstr "略過"

@@ -7,14 +7,16 @@
   const launch = el('quick-chat'), people = el('quick-people'), back = el('chat-back');
   const title = el('chat-name'), heading = title.textContent;
   const english = document.documentElement.lang.startsWith('en');
+  const onlineLabel = english ? 'Online' : '上線中';
+  const offlineLabel = english ? 'Offline' : '離線';
   const drafts = new Map();
   let unread = new Set(), rosterVersion = 0;
   if (el('copy-code')) el('copy-code').onclick = async event => {
     const code = el('my-code').textContent;
     try {
       await navigator.clipboard.writeText(code);
-      event.target.textContent = '已複製';
-    } catch { window.prompt('請複製好友代碼', code); }
+      event.target.textContent = english ? 'Copied' : '已複製';
+    } catch { window.prompt(english ? 'Copy friend code' : '請複製好友代碼', code); }
   };
   const badges = document.querySelectorAll('[data-presence]');
   const rowsByPerson = new Map(Array.from(document.querySelectorAll('[data-person]'),
@@ -31,7 +33,7 @@
       row.hidden = (onlineOnly.checked && !active) || !name.includes(query);
       if (!row.hidden) visible++;
     }
-    el('friend-total').textContent = '線上 ' + online + ' / ' + rowsByPerson.size;
+    el('friend-total').textContent = onlineLabel + ' ' + online + ' / ' + rowsByPerson.size;
     el('no-friends-match').hidden = visible > 0;
   }
   filter?.addEventListener('input', filterFriends);
@@ -61,9 +63,14 @@
       badges.forEach(b => {
         const active = online.includes(Number(b.dataset.presence));
         b.className = active ? 'available' : 'away';
-        b.textContent = active ? '線上' : '離線';
+        b.textContent = active ? onlineLabel : offlineLabel;
       });
-    } catch { badges.forEach(b => { b.className = ''; b.textContent = '狀態未知'; }); }
+    } catch {
+      badges.forEach(b => {
+        b.className = '';
+        b.textContent = english ? 'Status unknown' : '狀態未知';
+      });
+    }
     filterFriends();
   }
   setInterval(presence, 10000);
@@ -222,7 +229,7 @@
         Object.assign(btn.dataset, {person:person.id, name:name.textContent, chat:person.url});
         const active = online.includes(person.id);
         btn.classList.toggle('online', active);
-        status.textContent = active ? (english ? 'Online' : '線上') : (english ? 'Offline' : '離線');
+        status.textContent = active ? onlineLabel : offlineLabel;
         btn.append(avatar(person.avatar), name, marker, status);
         btn.onclick = () => openThread(btn);
         return btn;

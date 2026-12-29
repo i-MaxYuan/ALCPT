@@ -9,6 +9,27 @@ from jinja2 import Environment
 from .templatetags import web_filters
 
 
+# Friend notifications are stored in Chinese. Translate only system-generated
+# notices at read time so switching languages also updates existing entries.
+FRIEND_NOTICES_EN = {
+    ('friend_req', '收到好友邀請'): ('New friend request', 'sent you a friend request.'),
+    ('friend_event', '已婉拒好友邀請'): ('Friend request declined', 'declined your friend request.'),
+    ('friend_event', '已撤回好友邀請'): ('Friend request withdrawn', 'withdrew a friend request.'),
+    ('friend_event', '已接受好友邀請'): ('Friend request accepted', 'accepted your friend request.'),
+    ('friend_chat', '好友新訊息'): ('New message', 'sent you a message.'),
+}
+
+
+def notification_preview(item):
+    if (get_language() or '').startswith('en'):
+        notice = FRIEND_NOTICES_EN.get((item.audience, item.title))
+        if notice:
+            title, action = notice
+            name = (item.created_by and item.created_by.name) or 'Someone'
+            return title, f'{name} {action}'
+    return item.title, item.text
+
+
 # The dashboard and navigation use the same ordered list of permitted tasks.
 ROLE_TASKS = {
     UserType.SystemManager: ('系統管理員', [
@@ -79,6 +100,7 @@ def role_menu(request):
 def environment(**options):
     env = Environment(**options)
     env.globals.update({
+        'notification_preview': notification_preview,
         'role_menu': role_menu,
         'static': static,
         'url': reverse,
