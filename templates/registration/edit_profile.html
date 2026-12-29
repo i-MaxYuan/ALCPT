@@ -41,7 +41,7 @@
                 {% else %}
                 <span id="current-avatar" class="profile-avatar profile-avatar-placeholder" aria-hidden="true"><i class="fas fa-user"></i></span>
                 {% endif %}
-                <img id="avatar-preview" class="profile-avatar" alt="所選頭像預覽" hidden>
+                <img id="avatar-preview" class="profile-avatar" alt="{{ trans('Selected profile photo preview') }}" hidden>
                 <span class="edit-avatar-hint"><i class="fas fa-camera" aria-hidden="true"></i>{{ trans("Change photo") }}</span>
             </label>
             <input class="sr-only" type="file" id="photo_file" name="photo_file" accept="image/*">
@@ -82,10 +82,10 @@
             <div class="profile-grid student-grid edit-profile-grid">
                 <div><dt>{{ trans("Student ID") }}</dt><dd><input type="text" name="stu_id" value="{{ user.student.stu_id|default('', true) }}"></dd></div>
                 <div><dt>{{ trans("Department") }}</dt><dd><select name="department">
-                    {% for dept in departments %}<option value="{{ dept.id }}" {% if dept == user.student.department %}selected{% endif %}>{{ dept }}</option>{% endfor %}
+                    {% for dept in departments %}<option value="{{ dept.id }}" {% if dept == user.student.department %}selected{% endif %}>{{ dept|unit_name }}</option>{% endfor %}
                 </select></dd></div>
                 <div><dt>{{ trans("Squadron") }}</dt><dd><select name="squadron">
-                    {% for sq in squadrons %}<option value="{{ sq.id }}" {% if sq == user.student.squadron %}selected{% endif %}>{{ sq }}</option>{% endfor %}
+                    {% for sq in squadrons %}<option value="{{ sq.id }}" {% if sq == user.student.squadron %}selected{% endif %}>{{ sq|unit_name }}</option>{% endfor %}
                 </select></dd></div>
                 <div><dt>{{ trans("Year Grade") }}</dt><dd><input type="number" name="grade" value="{{ user.student.grade|default('', true) }}" min="1" max="200"></dd></div>
                 <div><dt>{{ '年級' if request.LANGUAGE_CODE.startswith('zh') else 'Year level' }}</dt><dd><select class="form-control" name="year_level"><option value="">—</option>{% for level in range(1, 5) %}<option value="{{ level }}" {% if user.student.year_level == level %}selected{% endif %}>{{ level }}</option>{% endfor %}</select></dd></div>
@@ -95,18 +95,23 @@
         </div>
     </form>
 </main>
-<dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
-    <h2 id="image-crop-title">調整圖片</h2>
-    <p>調整縮放和位置，預覽即為儲存後的裁切範圍。</p>
-    <canvas id="image-crop-preview" aria-label="裁切預覽"></canvas>
-    <label>放大縮小 <input id="image-crop-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
-    <label>左右位置 <input id="image-crop-x" type="range" min="0" max="100" value="50"></label>
-    <label>上下位置 <input id="image-crop-y" type="range" min="0" max="100" value="50"></label>
+<dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title"
+        data-invalid-image="{{ trans('Choose a valid image and use a browser that supports cropping.') }}"
+        data-avatar-title="{{ trans('Crop profile photo') }}"
+        data-cover-title="{{ trans('Crop cover photo') }}"
+        data-load-error="{{ trans('Unable to read this image.') }}"
+        data-crop-error="{{ trans('Image processing failed. Choose the image again.') }}">
+    <h2 id="image-crop-title">{{ trans('Adjust image') }}</h2>
+    <p>{{ trans('Adjust the zoom and position. The preview shows how the saved image will look.') }}</p>
+    <canvas id="image-crop-preview" aria-label="{{ trans('Crop preview') }}"></canvas>
+    <label>{{ trans('Zoom') }} <input id="image-crop-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+    <label>{{ trans('Horizontal position') }} <input id="image-crop-x" type="range" min="0" max="100" value="50"></label>
+    <label>{{ trans('Vertical position') }} <input id="image-crop-y" type="range" min="0" max="100" value="50"></label>
     <p id="image-crop-error" role="alert" hidden></p>
-    <div class="image-crop-actions"><button type="button" id="image-crop-cancel">取消</button><button type="button" id="image-crop-confirm">確認裁切</button></div>
+    <div class="image-crop-actions"><button type="button" id="image-crop-cancel">{{ trans('Cancel') }}</button><button type="button" id="image-crop-confirm">{{ trans('Apply crop') }}</button></div>
 </dialog>
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ static('/javascript/profile-crop.js') }}?v=1"></script>
+<script defer src="{{ static('/javascript/profile-crop.js') }}?v=2"></script>
 {% endblock %}

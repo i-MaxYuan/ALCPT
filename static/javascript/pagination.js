@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var nextPages = document.currentScript.dataset.nextPages;
 
   function numericPageItems(pagination) {
     return Array.prototype.slice.call(pagination.querySelectorAll(".page-item")).filter(function (item) {
@@ -27,7 +28,7 @@
       });
       if (lastLink) {
         var lastItem = lastLink.closest(".page-item");
-        if (lastItem) lastItem.setAttribute("aria-label", "下一組頁碼");
+        if (lastItem && nextPages) lastItem.setAttribute("aria-label", nextPages);
       }
     }
 

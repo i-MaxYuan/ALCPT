@@ -34,7 +34,7 @@
 .announcement-title:hover, .announcement-title:focus-visible { color: #6f744f; }
 .announcement-important { display: inline-block; margin-right: .4rem; padding: .12rem .4rem; border-radius: .35rem; background: #ff7777; color: #fff; font-size: .75rem; font-weight: 500; }
 .announcement-table time { color: #6f7e8b; white-space: nowrap; }
-.announcement-actions { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; flex-wrap: nowrap; white-space: nowrap; }
+.announcement-actions { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; flex-wrap: wrap; white-space: nowrap; }
 .announcement-actions form { margin: 0; }
 .announcement-edit-action, .announcement-delete-action { display: inline-flex; align-items: center; gap: .3rem; padding: .4rem .6rem; border: 1px solid transparent; border-radius: .4rem; background: transparent; font: inherit; cursor: pointer; }
 .announcement-edit-action { border-color: #70a8e0; color: #397fb9; }

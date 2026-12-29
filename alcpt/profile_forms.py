@@ -1,5 +1,6 @@
 from django import forms
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from .models import Department, Squadron, Student
 
@@ -28,7 +29,7 @@ class ProfileEditForm(forms.Form):
     def clean_stu_id(self):
         value = self.cleaned_data['stu_id']
         if self.is_student and value and Student.objects.exclude(user=self.user).filter(stu_id=value).exists():
-            raise forms.ValidationError('學號已存在，請使用其他值。')
+            raise forms.ValidationError(_('This student ID is already in use. Enter a different ID.'))
         return value
 
     def save_student(self):
@@ -46,7 +47,7 @@ class ProfileEditForm(forms.Form):
             if not image:
                 continue
             if settings.RENDER_EPHEMERAL_MEDIA:
-                raise forms.ValidationError('未啟用永久儲存，請聯絡管理員設定 R2。')
+                raise forms.ValidationError(_('Persistent storage is unavailable. Ask your administrator to configure R2.'))
             if image.image.format not in ('JPEG', 'PNG', 'GIF', 'WEBP'):
-                raise forms.ValidationError('請使用 JPEG、PNG、GIF 或 WebP 圖片。')
+                raise forms.ValidationError(_('Choose a JPEG, PNG, GIF or WebP image.'))
         return data

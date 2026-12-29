@@ -78,8 +78,8 @@
         <h2 class="student-details-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i>{{ trans("Student Profile") }}</h2>
         <div class="profile-grid student-grid">
             <div><dt>{{ trans("Student ID") }}</dt><dd>{{ user.student.stu_id|default(trans("Unset"), true) }}</dd></div>
-            <div><dt>{{ trans("Department") }}</dt><dd>{{ user.student.department|default(trans("Unset"), true) }}</dd></div>
-            <div><dt>{{ trans("Squadron") }}</dt><dd>{{ user.student.squadron|default(trans("Unset"), true) }}</dd></div>
+            <div><dt>{{ trans("Department") }}</dt><dd>{{ user.student.department|default(trans("Unset"), true)|unit_name }}</dd></div>
+            <div><dt>{{ trans("Squadron") }}</dt><dd>{{ user.student.squadron|default(trans("Unset"), true)|unit_name }}</dd></div>
             <div><dt>{{ '年級' if request.LANGUAGE_CODE.startswith('zh') else 'Year level' }}</dt><dd>{{ user.student.year_level or trans('Unset') }}</dd></div>
             <div><dt>{{ trans("Year Grade") }}</dt><dd>{{ user.student.grade|default(trans("Unset"), true) }}</dd></div>
         </div>

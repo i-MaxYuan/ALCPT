@@ -32,8 +32,6 @@ urlpatterns = [
     re_path(r'^health$', views.health, name='health'), #健康檢查
     re_path(r'^robots\.txt$', views.robots, name='robots'), #爬蟲管制
     re_path(r'^admin/', admin.site.urls),
-    # The proclamation dashboard is the site's root page.  Keep the language
-    # prefixed form below working through the i18n copy of this route.
     re_path(r'^$', views.ProclamationCenter.as_view(), name='Homepage'), #首頁
     re_path(r'^about/?$', views.About.as_view(), name='about'), #首頁/關於系統
     re_path(r'^1$', views.about1, name='about1'),
@@ -136,9 +134,8 @@ urlpatterns = [
     path('mail/receipt/<str:reference>/', proclamation.mail_receipt, name='mail_receipt'),
 
     # 公告設定
-    # ``/proclamation`` (including ``/<language>/proclamation``) is retained
-    # as a compatibility URL and now points to the canonical root page.
-    re_path(r'^proclamation$', RedirectView.as_view(url='/', permanent=False), name='proclamation_legacy'),
+    re_path(r'^proclamation$', RedirectView.as_view(pattern_name='Homepage', query_string=True),
+            name='proclamation_legacy'),
     re_path(
         r'^proclamation/',
         include([
@@ -520,26 +517,13 @@ urlpatterns = [
         ])),
 ]
 
-# Mirror every route under language prefixes (e.g. /zh/user/list, /en-us/user/list),
-# matching the 115 edition which served both prefixed and unprefixed URLs.
-#
-# ``Homepage`` is intentionally excluded: the proclamation dashboard now has
-# one canonical, language-neutral URL (``/``).  The language root remains
-# available as a compatibility entry point and redirects to that language's
-# About page, so it does not compete with the canonical homepage.
+# Keep unprefixed entry points. Reversing a link, including Homepage, should
+# use the active language so that navigating back does not reset the language.
 _i18n_urlpatterns = tuple(
     route for route in urlpatterns
     if getattr(route, 'namespace', None) != 'admin'
-    and getattr(route, 'name', None) != 'Homepage'
 )
 urlpatterns += i18n_patterns(*_i18n_urlpatterns)
-urlpatterns += i18n_patterns(
-    re_path(
-        r'^$',
-        RedirectView.as_view(pattern_name='about', permanent=False),
-        name='language_root_redirect',
-    )
-)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

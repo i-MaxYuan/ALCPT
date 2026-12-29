@@ -1,14 +1,14 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Register") }}{% endblock %}
-{% block path %}<li class="breadcrumb-item active" aria-current="page">註冊</li>{% endblock %}
+{% block path %}<li class="breadcrumb-item active" aria-current="page">{{ trans('Register') }}</li>{% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/registration/auth.css') }}?v=20261222">{% endblock %}
 {% block content %}
 <main class="login-page">
   <div class="login-container">
     <h1 class="login-title">{{ trans("Register") }}</h1>
-    <nav class="auth-tabs" aria-label="登入與註冊">
-      <a class="auth-tab" href="{{ url('login') }}">登入</a>
-      <a class="auth-tab is-active" href="{{ url('register') }}">註冊</a>
+    <nav class="auth-tabs" aria-label="{{ trans('Login and registration') }}">
+      <a class="auth-tab" href="{{ url('login') }}">{{ trans('Login') }}</a>
+      <a class="auth-tab is-active" href="{{ url('register') }}">{{ trans('Register') }}</a>
     </nav>
     <form action="{{ url('register') }}" method="post" class="login-form">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
@@ -16,13 +16,13 @@
       <div class="input-group auth-field"><label for="email" class="input-label"><i class="bi bi-envelope-fill" aria-hidden="true"></i>{{ trans("Email") }}</label><input type="email" id="email" name="email" class="input-field" placeholder="{{ trans('Please enter email') }}" required></div>
       <div class="input-group auth-field"><label for="identity" class="input-label"><i class="bi bi-person-badge-fill" aria-hidden="true"></i>{{ trans("Identity") }}</label><select id="identity" name="identity" class="input-field" required><option value="" disabled selected>{{ trans("Please select your role") }}</option><option value="1">{{ trans("Visitor") }}</option><option value="2">{{ trans("Student") }}</option><option value="3">{{ trans("Teacher") }}</option></select></div>
       <fieldset id="student-registration-fields" class="student-registration-fields" hidden>
-        <legend>學生基本資料</legend>
-        <div class="input-group auth-field"><label for="squadron" class="input-label">中隊</label><select id="squadron" name="squadron" class="input-field" disabled><option value="" selected>請選擇中隊</option>{% for choice in squadrons %}<option value="{{ choice.pk }}">{{ choice.name }}</option>{% endfor %}</select></div>
-        <div class="input-group auth-field"><label for="department" class="input-label">系別</label><select id="department" name="department" class="input-field" disabled><option value="" selected>請選擇系別</option>{% for choice in departments %}<option value="{{ choice.pk }}">{{ choice.name }}</option>{% endfor %}</select></div>
-        <div class="input-group auth-field"><label for="class_year" class="input-label">年班</label><input type="number" id="class_year" name="class_year" class="input-field" inputmode="numeric" pattern="[0-9]+" min="1" max="200" placeholder="請輸入數字，例如 116" disabled></div>
-        <div class="input-group auth-field"><label for="year_level" class="input-label">年級</label><select id="year_level" name="year_level" class="input-field" disabled><option value="" selected>請選擇年級</option><option value="1">大學一年級</option><option value="2">大學二年級</option><option value="3">大學三年級</option><option value="4">大學四年級</option></select></div>
+        <legend>{{ trans('Student information') }}</legend>
+        <div class="input-group auth-field"><label for="squadron" class="input-label">{{ trans('Squadron') }}</label><select id="squadron" name="squadron" class="input-field" disabled><option value="" selected>{{ trans('Select a squadron') }}</option>{% for choice in squadrons %}<option value="{{ choice.pk }}">{{ choice.name|unit_name }}</option>{% endfor %}</select></div>
+        <div class="input-group auth-field"><label for="department" class="input-label">{{ trans('Department') }}</label><select id="department" name="department" class="input-field" disabled><option value="" selected>{{ trans('Select a department') }}</option>{% for choice in departments %}<option value="{{ choice.pk }}">{{ choice.name|unit_name }}</option>{% endfor %}</select></div>
+        <div class="input-group auth-field"><label for="class_year" class="input-label">{{ trans('Class year') }}</label><input type="number" id="class_year" name="class_year" class="input-field" inputmode="numeric" pattern="[0-9]+" min="1" max="200" placeholder="{{ trans('Enter a number, e.g. 116') }}" disabled></div>
+        <div class="input-group auth-field"><label for="year_level" class="input-label">{{ trans('Year level') }}</label><select id="year_level" name="year_level" class="input-field" disabled><option value="" selected>{{ trans('Select a year level') }}</option><option value="1">{{ trans('First year') }}</option><option value="2">{{ trans('Second year') }}</option><option value="3">{{ trans('Third year') }}</option><option value="4">{{ trans('Fourth year') }}</option></select></div>
       </fieldset>
-      <div class="input-group auth-field"><label for="password" class="input-label"><i class="bi bi-key-fill" aria-hidden="true"></i>{{ trans("Password") }}<button type="button" class="password-help" aria-label="密碼規則">!</button></label>
+      <div class="input-group auth-field"><label for="password" class="input-label"><i class="bi bi-key-fill" aria-hidden="true"></i>{{ trans("Password") }}<button type="button" class="password-help" aria-label="{{ trans('Password requirements') }}">!</button></label>
         <div class="password-wrapper"><input type="password" id="password" name="password" class="input-field" placeholder="{{ trans('Please enter password') }}" required><button type="button" class="toggle-password" data-target="password" aria-label="{{ trans('Show password') }}"><i class="bi bi-eye-slash" aria-hidden="true"></i></button></div>
         <div class="password-rules" id="password-rules" role="note"><div class="rule-item" id="rule-length"><span class="checkmark"></span>{{ trans("At least 10 characters") }}</div><div class="rule-item" id="rule-upper"><span class="checkmark"></span>{{ trans("At least one uppercase letter") }}</div><div class="rule-item" id="rule-lower"><span class="checkmark"></span>{{ trans("At least one lowercase letter") }}</div><div class="rule-item" id="rule-number"><span class="checkmark"></span>{{ trans("At least one number") }}</div><div class="rule-item" id="rule-special"><span class="checkmark"></span>{{ trans("At least one special character (!@#$%^&*)") }}</div></div>
         <small id="password-strength" class="password-strength"></small>

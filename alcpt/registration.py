@@ -87,13 +87,13 @@ class Register(View):
 
         # ---------- 建立新帳號 ----------
         if identity not in {str(role.value[0]) for role in Identity}:
-            messages.error(request, '請選擇身分。')
+            messages.error(request, _('Select your role.'))
             return redirect('register')
         identity_value = int(identity)
         if identity_value == Identity.Student.value[0]:
             form = StudentRegistrationForm(request.POST)
             if not form.is_valid():
-                messages.error(request, '請選擇有效中隊、系別、年級並填寫年班。')
+                messages.error(request, _('Select a valid squadron, department and year level, then enter your class year.'))
                 return redirect('register')
             details = form.cleaned_data
 
@@ -167,10 +167,9 @@ def complete_login(request, user, next_page=LOGIN_REDIRECT_URL, force_next=False
     user.browser = request.session.session_key
     user.save(update_fields=['browser'])
     messages.success(request, _('Login Success.'))
-    if next_page == LOGIN_REDIRECT_URL:
+    if next_page == LOGIN_REDIRECT_URL or not url_has_allowed_host_and_scheme(
+            next_page, {request.get_host()}, require_https=request.is_secure()):
         return redirect('Homepage')
-    if not url_has_allowed_host_and_scheme(next_page, {request.get_host()}, require_https=request.is_secure()):
-        next_page = '/'
     return redirect(next_page)
 
 
@@ -199,7 +198,7 @@ class Login(View,OnlineUserStat):
     def do_content_works(self,request):  
         captcha = CaptchaForm()
         if request.user.is_authenticated:
-            return redirect('/')
+            return redirect('Homepage')
 
         else:
             return dict(captcha=captcha)
@@ -263,7 +262,7 @@ class MfaVerify(View):
         user = self.get_pending_user(request)
         if user is None:
             if request.user.is_authenticated:
-                return redirect('/')
+                return redirect('Homepage')
             messages.error(request, _('Please login first.'))
             return redirect('login')
 
@@ -513,7 +512,7 @@ class EditProfile(View,OnlineUserStat):
                     profile_form.save_student()
 
         except (BotoCoreError, ClientError, OSError):
-            messages.error(request, '圖片儲存失敗，原有資料已保留，請稍後再試。')
+            messages.error(request, _('The image could not be saved. Your original information is unchanged. Please try again later.'))
             return redirect('profile_edit')
 
         messages.success(request, _('Saved profile successfully.'))

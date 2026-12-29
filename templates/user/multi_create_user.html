@@ -3,7 +3,7 @@
 
 
 {% block scripts %}
-<script src="{{ static('/javascript/user/multi_create_user.js') }}"></script>
+<script src="{{ static('/javascript/user/multi_create_user.js') }}?v=20261229-1"></script>
 {% endblock %}
 
 {% block path %}
@@ -36,10 +36,10 @@
                                 <label class="form-label">{{trans("Upload File")}}</label>
                                 <div class="input-group">
                                     <div class="custom-file">
-                                        <input type="file" class="custom-file-input" id="users_file" name="users_file" accept=".xls,.xlsx" onchange="file_not_empty()">
+                                        <input type="file" class="custom-file-input" id="users_file" name="users_file" accept=".xls,.xlsx">
                                         <label class="custom-file-label" for="users_file">{{trans("Select .xls and .xlsx file")}}</label>
                                     </div>
-                                    <button type="submit" id="submit" class="btn btn-primary" disabled>
+                                    <button type="submit" aria-label="{{ trans('Upload File') }}" class="btn btn-primary" disabled>
                                         <i class="fa fa-upload"></i>
                                     </button>
                                 </div>
@@ -55,18 +55,18 @@
                                     <ul class="dropdown-menu p-2">
                                         {% for privilege in privileges.values() %}
                                         <li>
-                                            <input type="checkbox" id="{{ privilege.value.0 }}" name="{{ privilege }}" onchange="privilege_not_empty()" {% if privilege == privilege.Testee %} checked {% endif %}>
-                                            &nbsp;{{ trans(privilege.value.1) }}
+                                            <input type="checkbox" id="{{ privilege.value.0 }}" name="{{ privilege }}" {% if privilege == privilege.Testee %} checked {% endif %}>
+                                            &nbsp;{{ privilege.value.2 }}
                                         </li>
                                         {% endfor %}
                                     </ul>
                                 </div>
-                                <label class="privilege_invalid text-danger" id="privilege_invalid" style="display: none"></label>
+                                <label class="privilege_invalid text-danger" id="privilege_invalid" style="display: none">{{ trans('Please select at least one privilege') }}</label>
                             </div>
 
-                            <p>請從第一列開始填寫，不含標題，最多 500 列。學生須在第四欄填寫學號。帳號與學號請使用文字格式。範例　s001 ／ 王小明 ／ 2 ／ 00123</p>
+                            <p>{{ trans('Start in row 1 without a header. Enter up to 500 rows. For students, put the student ID in column 4. Format accounts and student IDs as text. Example: s001 / Alex Lin / 2 / 00123.') }}</p>
                             <div class="mb-3 mark">
-                                <strong>{{trans("Field Order")}}</strong>: {{trans("Account")}} / {{trans("Name")}} / {{trans("Identity")}}<br>
+                                <strong>{{trans("Field Order")}}</strong>: {{trans("Account")}} / {{trans("Name")}} / {{trans("Identity")}} / {{ trans("Student ID") }}<br>
                                 <strong>{{trans("Account do not accept these specific characters")}}</strong>: ' " ; \ / , # *
                             </div>
 
@@ -130,37 +130,6 @@ body {
 }
 </style>
 
-<script>
-    // 更新選中文件名稱並啟用 Submit
-    $(".custom-file-input").on("change", function() {
-        var fileName = $(this).val().split("\\").pop();
-        $(this).siblings(".custom-file-label").addClass("selected").html(fileName);
-        $("#submit").prop("disabled", !fileName);
-    });
-
-    // 初始化 Submit 狀態
-    $(document).ready(function(){
-        $("#submit").prop("disabled", !$("#users_file").val());
-    });
-
-    // Privilege 選擇檢查
-    function privilege_not_empty() {
-        let checked = $('input[type=checkbox][name^="privilege"]:checked').length;
-        if (checked > 0) {
-            $("#privilege_invalid").hide();
-            return true;
-        } else {
-            $("#privilege_invalid").show().text("{{trans('Please select at least one privilege')}}");
-            return false;
-        }
-    }
-
-    // 檢查檔案是否選擇
-    function file_not_empty() {
-        let fileInput = $("#users_file").val();
-        $("#submit").prop("disabled", !fileInput);
-    }
-</script>
 {% endblock %}
 
 {% block navbarFocused %}

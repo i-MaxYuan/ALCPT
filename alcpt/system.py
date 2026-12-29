@@ -137,7 +137,7 @@ class AchievementCreate(View,OnlineUserStat):
             return redirect('achievement_create')
         name = form.cleaned_data['name']
         if Achievement.objects.filter(name=name).exists():
-            messages.error(request, "Failed created, Achievement name had been used - {}".format(name))
+            messages.error(request, _('The achievement name {name} is already in use.').format(name=name))
             return redirect('achievement_create')
         with transaction.atomic():
             form.save()
@@ -249,7 +249,7 @@ class UserCreate(View,OnlineUserStat):
         privilege_value = sum(role.value[0] for role in UserType
                               if str(role.value[0]) in request.POST.getlist('privileges'))
         if not privilege_value or not 1 <= len(reg_id) <= 50 or request.POST.get('identity') not in ('1','2','3'):
-            return HttpResponseBadRequest('請確認帳號、身分及角色。')
+            return HttpResponseBadRequest(_('Check the account, identity and roles.'))
         try:
             identity = int(request.POST.get('identity'))
    
@@ -258,7 +258,7 @@ class UserCreate(View,OnlineUserStat):
                 if stu_id:
                     #判斷stu_id是否存在
                     if Student.objects.all().filter(stu_id=stu_id):
-                        messages.error(request, _('exist student ID._'+stu_id))
+                        messages.error(request, _('Student ID {id} is already in use.').format(id=stu_id))
                         return redirect('user_create')
                        
                     else:
@@ -301,7 +301,7 @@ class UserCreate(View,OnlineUserStat):
                 return activation_page(request, [new_user])
 
         except IntegrityError:
-            messages.error(request, "Existed user, register ID - {}".format(reg_id))
+            messages.error(request, _('Account {id} is already in use.').format(id=reg_id))
             return redirect('user_create')
 
 
@@ -318,7 +318,7 @@ class UserMultiCreate(View,OnlineUserStat):
         if 'confirm' in request.POST:
             batch = request.session.pop('user_batch', None)
             if not batch or batch['nonce'] != request.POST['confirm']:
-                return HttpResponseBadRequest('預覽已失效，請重新上傳。')
+                return HttpResponseBadRequest(_('The preview expired. Upload the file again.'))
             try:
                 with transaction.atomic():
                     users = []
@@ -331,13 +331,13 @@ class UserMultiCreate(View,OnlineUserStat):
                         users.append(user)
                     return activation_page(request, users)
             except IntegrityError:
-                return HttpResponseBadRequest('帳號或學號重複，本次未匯入任何資料。')
+                return HttpResponseBadRequest(_('Duplicate account or student ID. No rows were imported.'))
 
         request.session.pop('user_batch', None)
         upload = request.FILES.get('users_file')
         roles = [role for role in UserType if request.POST.get(str(role))]
         if not upload or upload.size > 5000000 or not roles:
-            return HttpResponseBadRequest('請選擇角色與 5 MB 以內的試算表。')
+            return HttpResponseBadRequest(_('Select at least one role and a spreadsheet no larger than 5 MB.'))
         try:
             if upload.name.lower().endswith('.xlsx'):
                 from openpyxl import load_workbook
@@ -354,7 +354,7 @@ class UserMultiCreate(View,OnlineUserStat):
             else:
                 raise ValueError
         except Exception:
-            return HttpResponseBadRequest('無法讀取檔案，請使用有效的 .xls 或 .xlsx。')
+            return HttpResponseBadRequest(_('Unable to read the file. Choose a valid .xls or .xlsx file.'))
         preview, valid, accounts, students = [], [], set(), set()
         for index, row in enumerate(rows, 1):
             values = [str(int(v) if isinstance(v, float) and v.is_integer() else v).strip()
@@ -364,27 +364,27 @@ class UserMultiCreate(View,OnlineUserStat):
             account, name, identity, student = (values + ['']*4)[:4]
             error = ''
             if index > 500:
-                error = '超過 500 列'
+                error = _('More than 500 rows')
             elif not re.fullmatch(r'[A-Za-z0-9_.-]{1,50}', account) or not 1 <= len(name) <= 20 or identity not in ('1','2','3'):
-                error = '請檢查帳號、姓名或身分'
+                error = _('Check the account, name or identity')
             elif account.casefold() in accounts or User.objects.filter(reg_id=account).exists():
-                error = '帳號重複'
+                error = _('Duplicate account')
             elif identity == '2' and (not 1 <= len(student) <= 50 or student.casefold() in students or Student.objects.filter(stu_id=student).exists()):
-                error = '學號空白、過長或重複'
+                error = _('Missing, long or duplicate student ID')
             else:
                 valid.append([account, name, identity, student])
             accounts.add(account.casefold())
             if identity == '2':
                 students.add(student.casefold())
-            preview.append([index, account, name, identity, student, error or '通過'])
+            preview.append([index, account, name, identity, student, error or _('Passed validation')])
         if not preview:
-            return HttpResponseBadRequest('檔案沒有資料。')
+            return HttpResponseBadRequest(_('The file is empty.'))
         errors = len(valid) != len(preview)
         nonce = secrets.token_urlsafe()
         if not errors:
             request.session['user_batch'] = dict(rows=valid, nonce=nonce, privilege=sum(r.value[0] for r in roles))
         return render(request, 'user/activation.html', dict(preview=preview, errors=errors, nonce=nonce,
-                                                          roles=[r.value[1] for r in roles]))
+                                                          roles=[r.value[2] for r in roles]))
 
 
 class AdminAccountForm(forms.Form):
@@ -519,7 +519,7 @@ class CreateUnit(View,OnlineUserStat):
             messages.error(request, _("This name has already been used."))
             return redirect('unit_create')
        
-        messages.success(request, _(f"Successfully add new unit: {name}."))
+        messages.success(request, _('Unit {name} added.').format(name=name))
         return redirect('unit_list')
 
 
@@ -532,13 +532,13 @@ class UnitDelete(View, OnlineUserStat):
     def post(self, request, unit_kind, unit_id):
         obj = get_object_or_404(get_unit_model(unit_kind), pk=unit_id)
         if not request.user.check_password(request.POST.get('password', '')):
-            messages.error(request, '密碼錯誤，未刪除單位。')
+            messages.error(request, _('Incorrect password. The unit was not deleted.'))
         else:
             try:
                 obj.delete()
-                messages.success(request, '單位已刪除。')
+                messages.success(request, _('Unit deleted.'))
             except ProtectedError:
-                messages.error(request, '單位仍有成員，請先移轉成員。')
+                messages.error(request, _('Transfer all members before deleting this unit.'))
         return redirect('unit_list')
 
 

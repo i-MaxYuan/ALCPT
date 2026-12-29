@@ -18,7 +18,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.views.decorators.http import require_http_methods
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 from .models import Question, Choice
 from .decorators import permission_check
 from .definitions import UserType, QuestionType
@@ -30,7 +30,7 @@ from alcpt.views import OnlineUserStat
 from django.utils.decorators import method_decorator
 
 
-ANSWER_KEY_ERROR = '每題須有四個選項且只能有一個正解，請先修正題目。'
+ANSWER_KEY_ERROR = gettext_lazy('Each question must have four choices and exactly one correct answer. Correct the question first.')
 
 
 def _replace_answer(question, selected_id):
@@ -69,11 +69,11 @@ class ManagerIndex(View,OnlineUserStat):
 
         if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
             keywords['question_content'] = None
-            messages.warning(request, "Name cannot contains any special character.")
+            messages.warning(request, _('The search text cannot contain special characters.'))
 
         elif keywords['state'] and int(keywords['state']) not in states:
             keywords['state'] = None
-            messages.warning(request, "Can not search by this state.")
+            messages.warning(request, _('Select a valid question status.'))
 
         query_content, questions = query_questions(
             Question.objects.exclude(state__in=(2, 3, 6)).order_by('pk'), **keywords,
@@ -139,7 +139,7 @@ def question_pass(request, question_id):
 
         messages.success(request, "Successfully passed, question id - {}.".format(question.id))
     except ObjectDoesNotExist:
-        messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
+        messages.error(request, _('Question {id} was not found.').format(id=question_id))
 
     return redirect('question_review')
 
@@ -220,7 +220,7 @@ class OperatorIndex(View,OnlineUserStat):
 
         if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
             keywords['question_content'] = None
-            messages.warning(request, "Name cannot contains any special character.")
+            messages.warning(request, _('The search text cannot contain special characters.'))
 
         for keyword in ['question_type', 'difficulty', 'state']:
             try:
@@ -265,7 +265,7 @@ def question_submit(request, question_id):
         question.state = 3  # 將狀態從 0 轉 3 , 從"暫存"轉"等待審核"
         question.save()
     except ObjectDoesNotExist:
-        messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
+        messages.error(request, _('Question {id} was not found.').format(id=question_id))
 
     return redirect('tboperator_question_list')
 
@@ -415,7 +415,7 @@ class OperatorEdit(View,OnlineUserStat):
         try:
             question = Question.objects.get(pk=question_id, created_by=request.user, state__in=(2, 6))
         except Question.DoesNotExist:
-            messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
+            messages.error(request, _('Question {id} was not found.').format(id=question_id))
             return redirect('tboperator_question_list')
         return {'question': question}
 
@@ -434,7 +434,7 @@ class OperatorEdit(View,OnlineUserStat):
         question.last_updated_by = request.user
         question.state = 6
         question.save()
-        messages.success(request, 'Successful Update.')
+        messages.success(request, _('Update successfully.'))
         return redirect('tboperator_question_list')
 
 
@@ -446,11 +446,11 @@ def question_delete(request, question_id):
         question = get_object_or_404(Question.objects.select_for_update(), pk=question_id, created_by=request.user, state__in=(2,6))
         if not question.answer_set.exists() and not question.testpaper_set.exists():
             tboperator.delete_question(question)
-            messages.success(request, "Successfully deleted, question id - {}.".format(question_id))
+            messages.success(request, _('Question {id} deleted.').format(id=question_id))
 
         else:
-            messages.warning(request, 'Failed deleted, question id - {}.'.format(question_id))
+            messages.warning(request, _('Question {id} is in use and cannot be deleted.').format(id=question_id))
     except ObjectDoesNotExist:
-        messages.error(request, 'Question does not exist, question id - {}'.format(question_id))
+        messages.error(request, _('Question {id} was not found.').format(id=question_id))
 
     return redirect('tboperator_question_list')

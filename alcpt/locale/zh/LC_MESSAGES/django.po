@@ -2817,3 +2817,634 @@ msgstr "開始導覽"
 
 msgid "Skip"
 msgstr "略過"
+
+
+# Dashboard, registration, profile and learning tools
+msgid "Practice English and track your progress with ALCPT."
+msgstr "本平台是一個可幫助您提高英文水平評估學習效果的網站"
+
+msgid "Start practice"
+msgstr "開始練習"
+
+msgid "Latest news"
+msgstr "最新消息"
+
+msgid "Notice"
+msgstr "通知"
+
+msgid "There are no announcements yet."
+msgstr "目前沒有公告。"
+
+msgid "Classes and friends"
+msgstr "班級與好友"
+
+msgid "Login and registration"
+msgstr "登入與註冊"
+
+msgid "Student information"
+msgstr "學生基本資料"
+
+msgid "Select a squadron"
+msgstr "請選擇中隊"
+
+msgid "Select a department"
+msgstr "請選擇系別"
+
+msgid "Select a year level"
+msgstr "請選擇年級"
+
+msgid "Enter a number, e.g. 116"
+msgstr "請輸入數字，例如 116"
+
+msgid "First year"
+msgstr "大學一年級"
+
+msgid "Second year"
+msgstr "大學二年級"
+
+msgid "Third year"
+msgstr "大學三年級"
+
+msgid "Fourth year"
+msgstr "大學四年級"
+
+msgid "Password requirements"
+msgstr "密碼規則"
+
+msgid "Class year"
+msgstr "年班"
+
+msgid "Year level"
+msgstr "年級"
+
+msgid "Select your role."
+msgstr "請選擇身分。"
+
+msgid "Select a valid squadron, department and year level, then enter your class year."
+msgstr "請選擇有效中隊、系別、年級並填寫年班。"
+
+msgid "The image could not be saved. Your original information is unchanged. Please try again later."
+msgstr "圖片儲存失敗，原有資料已保留，請稍後再試。"
+
+msgid "This student ID is already in use. Enter a different ID."
+msgstr "學號已存在，請使用其他值。"
+
+msgid "Persistent storage is unavailable. Ask your administrator to configure R2."
+msgstr "未啟用永久儲存，請聯絡管理員設定 R2。"
+
+msgid "Choose a JPEG, PNG, GIF or WebP image."
+msgstr "請使用 JPEG、PNG、GIF 或 WebP 圖片。"
+
+msgid "Question Bank Operator"
+msgstr "題庫操作員"
+
+msgid "Mock exam"
+msgstr "模擬鑑測"
+
+msgid "Mock exam score of 30 or below"
+msgstr "模擬考30分以下"
+
+msgid "Listening practice score of 30 or below"
+msgstr "聽力練習30分以下"
+
+msgid "Reading practice score of 30 or below"
+msgstr "閱讀練習30分以下"
+
+msgid "Hint"
+msgstr "提示"
+
+msgid "Achievement category"
+msgstr "成就類別"
+
+msgid "Experience points awarded"
+msgstr "達成成就經驗值"
+
+msgid "Minimum level to start"
+msgstr "可接取任務之等級"
+
+msgid "Required value or count"
+msgstr "完成值/次數"
+
+msgid "Report a problem"
+msgstr "新增問題回報"
+
+msgid "Add word"
+msgstr "新增單字"
+
+msgid "Edit word"
+msgstr "編輯單字"
+
+msgid "Delete word"
+msgstr "刪除單字"
+
+msgid "Delete this word from the shared word library?"
+msgstr "確定從共用單字庫刪除？"
+
+msgid "Enter both the word and its translation, up to 255 characters each."
+msgstr "單字與翻譯都須填寫，且各自不能超過 255 字。"
+
+
+# Photo cropping, notifications and units
+msgid "Change cover photo"
+msgstr "更換背景"
+
+msgid "Selected profile photo preview"
+msgstr "所選頭像預覽"
+
+msgid "Adjust image"
+msgstr "調整圖片"
+
+msgid "Adjust the zoom and position. The preview shows how the saved image will look."
+msgstr "調整縮放和位置，預覽即為儲存後的裁切範圍。"
+
+msgid "Crop preview"
+msgstr "裁切預覽"
+
+msgid "Zoom"
+msgstr "放大縮小"
+
+msgid "Horizontal position"
+msgstr "左右位置"
+
+msgid "Vertical position"
+msgstr "上下位置"
+
+msgid "Apply crop"
+msgstr "確認裁切"
+
+msgid "Choose a valid image and use a browser that supports cropping."
+msgstr "無法開啟圖片裁切，請選擇有效圖片並使用支援的瀏覽器。"
+
+msgid "Crop profile photo"
+msgstr "裁切頭像"
+
+msgid "Crop cover photo"
+msgstr "裁切背景"
+
+msgid "Unable to read this image."
+msgstr "無法讀取此圖片。"
+
+msgid "Image processing failed. Choose the image again."
+msgstr "圖片處理失敗，請重新選擇圖片。"
+
+#, python-brace-format
+msgid "Delete the unit “{name}”?"
+msgstr "刪除單位「{name}」？"
+
+msgid "You cannot delete a unit that still has members."
+msgstr "有成員的單位無法刪除。"
+
+msgid "Administrator password"
+msgstr "管理員密碼"
+
+msgid "Confirm deletion"
+msgstr "確認刪除"
+
+msgid "Delete the selected notifications?"
+msgstr "確定刪除勾選的通知？"
+
+msgid "Delete selected notifications"
+msgstr "刪除勾選通知"
+
+msgid "Select notification"
+msgstr "選取"
+
+msgid "Word deleted."
+msgstr "已刪除單字。"
+
+msgid "Word not found."
+msgstr "找不到單字。"
+
+msgid "This word already exists."
+msgstr "此單字已存在。"
+
+msgid "Word added."
+msgstr "已新增單字。"
+
+msgid "Word updated successfully."
+msgstr "已更新單字。"
+
+
+# Announcement management
+msgid "Manage announcements"
+msgstr "公告管理"
+
+msgid "All signed-in users"
+msgstr "所有登入者"
+
+msgid "Selected accounts"
+msgstr "指定帳號"
+
+msgid "Public, including guests"
+msgstr "公開，含訪客"
+
+msgid "Unique verified addresses"
+msgstr "不重複的已驗證信箱數"
+
+msgid "Messages are sent by BCC and cannot be recalled."
+msgstr "採用密件副本，寄出後無法收回。"
+
+#, python-brace-format
+msgid "Confirm delivery ({count})"
+msgstr "確認寄送至 {count} 個信箱"
+
+msgid "Unpublish"
+msgstr "下架"
+
+msgid "Publish"
+msgstr "上架"
+
+msgid "Permanently delete this announcement?"
+msgstr "永久刪除這則公告？"
+
+msgid "Back to announcements"
+msgstr "返回公告管理"
+
+msgid "Confirm group email"
+msgstr "確認統一寄信"
+
+msgid "Email is not configured. The announcement is still available on the site."
+msgstr "寄信設定未完成，公告仍可在站內使用。"
+
+msgid "No valid verified email addresses are available."
+msgstr "沒有已驗證的有效信箱。"
+
+msgid "New announcement"
+msgstr "新增公告"
+
+msgid "Only legacy public announcements can be viewed. Back up the database and apply migrations 0023 through 0025."
+msgstr "目前只能檢視舊版公開公告。請先備份資料庫並完成 0023 至 0025 遷移。"
+
+msgid "You can manage existing announcements. Apply migration 0025 to create or pin announcements."
+msgstr "可管理既有公告。新增及置頂公告需先完成資料庫更新 0025。"
+
+msgid "View only"
+msgstr "僅供檢視"
+
+msgid "Edit announcement"
+msgstr "編輯公告"
+
+msgid "Preview email"
+msgstr "預覽寄信"
+
+msgid "Delete announcement"
+msgstr "刪除公告"
+
+msgid "Sending"
+msgstr "寄送中"
+
+msgid "No announcements yet."
+msgstr "尚無公告。"
+
+msgid "Published announcements appear under Latest news on the homepage."
+msgstr "發布後會顯示在首頁最新消息。"
+
+msgid "Mark an announcement as important to pin it to the top."
+msgstr "可將公告標示為重要並置頂。"
+
+msgid "Announcement title"
+msgstr "標題"
+
+msgid "Save and publish"
+msgstr "儲存並上架"
+
+msgid "Announcement title..."
+msgstr "公告標題..."
+
+msgid "Announcement text..."
+msgstr "公告內容..."
+
+msgid "Important (pin to top)"
+msgstr "重要（置頂）"
+
+msgid "Who can see this announcement on the homepage?"
+msgstr "誰可以在首頁看到這則公告？"
+
+msgid "Enter one account per line, up to 500 accounts."
+msgstr "每行輸入一個帳號，最多 500 個"
+
+
+# Group email and delivery results
+msgid "Send email"
+msgstr "寄信"
+
+msgid "Sending stopped. Some results are unconfirmed."
+msgstr "寄送中止，部分結果未確認"
+
+msgid "Email delivery results"
+msgstr "郵件寄送結果"
+
+msgid "Sending email"
+msgstr "郵件處理中"
+
+#, python-brace-format
+msgid "Planned deliveries: {total}. Accounts skipped: {skipped}."
+msgstr "預計寄送 {total} 封，另略過 {skipped} 個帳號。"
+
+msgid "Confirm email delivery"
+msgstr "確認寄送 Email"
+
+msgid "Send group email"
+msgstr "統一寄送 Email"
+
+msgid "All users"
+msgstr "全部使用者"
+
+#, python-brace-format
+msgid "Accounts skipped: {skipped} (unverified, missing, invalid or duplicate addresses)."
+msgstr "共略過 {skipped} 個帳號（未驗證、空白、格式無效或信箱重複）。"
+
+#, python-brace-format
+msgid "Confirm and send ({count})"
+msgstr "確認寄出 {count} 封 Email"
+
+msgid "Name not set"
+msgstr "未設定姓名"
+
+#, python-brace-format
+msgid "Accounts selected: {count}"
+msgstr "已選擇 {count} 個帳號"
+
+msgid "Accepted by the email service"
+msgstr "郵件服務已接受"
+
+msgid "Rejected or failed"
+msgstr "拒絕或寄送失敗"
+
+msgid "Unsent or unconfirmed"
+msgstr "尚未寄出或結果未確認"
+
+msgid "Messages accepted by the server can still bounce or go to spam."
+msgstr "伺服器接受郵件後，收件端仍可能退信或將信件歸入垃圾郵件。"
+
+msgid "Check the email service logs before retrying to avoid duplicate messages."
+msgstr "請先查核郵件服務紀錄，避免重複寄送。"
+
+msgid "Write another email"
+msgstr "撰寫新信"
+
+msgid "Each recipient gets a separate email. Nothing is posted on the site."
+msgstr "直接寄到使用者的電子信箱。每人收到獨立信件，網站不會發布公告。"
+
+msgid "Apply migration 0024 to enable delivery records. Until then, you can only write and preview messages."
+msgstr "寄送紀錄表尚未就緒，請先完成資料庫更新 0024。目前可撰寫及預覽，不會寄出郵件。"
+
+msgid "Only previews are available. Check Gmail authorization or SMTP settings to enable sending."
+msgstr "寄信設定未完成，請檢查 Gmail 授權或 SMTP 設定，暫時只能預覽。"
+
+msgid "Confirm within 10 minutes. Sent messages cannot be recalled."
+msgstr "請在 10 分鐘內確認。寄出後無法收回。"
+
+msgid "Back to editing"
+msgstr "返回編輯"
+
+msgid "No verified recipients are available."
+msgstr "目前沒有已驗證的收件人。"
+
+msgid "No recipients match your search."
+msgstr "找不到符合條件的收件人。"
+
+msgid "Specific accounts"
+msgstr "指定使用者帳號"
+
+msgid "All users with verified email addresses"
+msgstr "所有已驗證信箱的使用者"
+
+msgid "Find and select recipients"
+msgstr "搜尋並選擇收件人"
+
+msgid "Search by name or account"
+msgstr "搜尋姓名或帳號"
+
+msgid "Select one or more accounts with verified addresses. Each address receives only one message."
+msgstr "只列出已驗證信箱的帳戶，可複選。相同信箱只寄一次。"
+
+msgid "Recipients with verified email addresses"
+msgstr "已驗證信箱的收件人"
+
+msgid "Recipients"
+msgstr "收件人"
+
+msgid "Email subject"
+msgstr "主旨"
+
+msgid "Message body"
+msgstr "信件內容"
+
+msgid "Preview message"
+msgstr "預覽信件"
+
+msgid "Send now"
+msgstr "直接寄出信件"
+
+
+# Announcement and email form feedback
+msgid "The announcement schema is incomplete. Check migrations 0023 through 0025."
+msgstr "公告資料庫結構不完整，請核對 0023 至 0025 遷移。"
+
+msgid "Apply migration 0025 before creating announcements."
+msgstr "新增公告需先完成 0025 遷移。"
+
+msgid "Enter a single-line title and the announcement text."
+msgstr "請填寫單行標題與公告內容。"
+
+msgid "Check the publishing option and audience."
+msgstr "請確認發布方式與對象。"
+
+msgid "Enter between 1 and 500 accounts."
+msgstr "請輸入 1 到 500 個帳號。"
+
+msgid "You cannot edit this announcement while it is being sent."
+msgstr "寄送中，暫時無法編輯。"
+
+msgid "Apply migration 0025 before pinning announcements."
+msgstr "公告置頂需先完成 0025 遷移。"
+
+msgid "Announcement published."
+msgstr "已發布站內公告。"
+
+msgid "Announcement saved as unpublished."
+msgstr "已儲存為下架狀態。"
+
+msgid "Unable to change the publication status."
+msgstr "無法變更發布狀態。"
+
+msgid "You cannot delete this announcement while it is being sent."
+msgstr "寄送中，暫時無法刪除。"
+
+msgid "Announcement deleted."
+msgstr "已刪除公告。"
+
+msgid "This announcement already has a delivery record. It was not sent again."
+msgstr "此公告已有寄送紀錄，未重複寄送。"
+
+msgid "The recipients or content changed, or email is disabled. Preview the message again."
+msgstr "收件名單或內容有變更，或郵件服務未啟用。請重新預覽。"
+
+msgid "Email service error. Check the server logs before retrying to avoid duplicate messages."
+msgstr "郵件服務發生錯誤，請核對服務端紀錄，避免重複寄送。"
+
+msgid "Nothing was sent. Apply migration 0024 to enable delivery records."
+msgstr "尚未寄出。請先完成寄送紀錄資料庫更新（0024）。"
+
+msgid "Enter a single-line subject and a message."
+msgstr "請填寫單行主旨及信件內容。"
+
+msgid "Select at least one recipient account."
+msgstr "請選擇收件人的帳號。"
+
+msgid "Select a recipient group."
+msgstr "請選擇收件範圍。"
+
+msgid "No verified addresses are available for delivery. Choose different recipients."
+msgstr "沒有可寄送的已驗證信箱，請重新選擇收件人。"
+
+msgid "Check the email service and recipients, then preview the message again."
+msgstr "請確認郵件服務與有效收件人，再重新預覽。"
+
+msgid "The delivery authorization expired. Check the recipients again before sending."
+msgstr "寄送授權已過期，請重新確認收件人後再寄出。"
+
+msgid "The recipients or message changed. Preview the message again."
+msgstr "收件名單或信件內容已變更，請重新預覽。"
+
+msgid "Email connection or delivery failed. Check the server logs."
+msgstr "郵件服務連線或寄送失敗，請核對伺服器紀錄。"
+
+#, python-brace-format
+msgid "This feature requires migration {migration}. Contact your administrator."
+msgstr "此功能需先完成資料庫更新（{migration}）。請聯絡系統維運人員。"
+
+#, python-brace-format
+msgid "Sending stopped. Check Gmail authorization and email settings. {error}"
+msgstr "寄送中止，請檢查 Gmail 授權及寄信設定。{error}"
+
+#, python-brace-format
+msgid "Check the spelling and capitalization of these accounts: {accounts}"
+msgstr "請確認帳號及大小寫：{accounts}"
+
+#, python-brace-format
+msgid "Accounts not found. Check capitalization: {accounts}"
+msgstr "找不到帳號，請確認大小寫：{accounts}"
+
+
+# Creating and importing users
+msgid "ID is too short."
+msgstr "帳號或學號長度不足。"
+
+msgid "Start in row 1 without a header. Enter up to 500 rows. For students, put the student ID in column 4. Format accounts and student IDs as text. Example: s001 / Alex Lin / 2 / 00123."
+msgstr "請從第一列開始填寫，不含標題，最多 500 列。學生須在第四欄填寫學號。帳號與學號請使用文字格式。範例　s001 ／ 王小明 ／ 2 ／ 00123"
+
+msgid "Assigned roles"
+msgstr "授予角色"
+
+msgid "Import preview"
+msgstr "匯入預覽"
+
+msgid "Validation result"
+msgstr "檢查結果"
+
+msgid "Nothing was imported. Correct the errors and upload the file again."
+msgstr "尚未寫入，請修正後重新上傳。"
+
+msgid "Confirm import"
+msgstr "確認全部匯入"
+
+msgid "Back to import"
+msgstr "返回匯入"
+
+msgid "Accounts created"
+msgstr "帳號已建立"
+
+msgid "Verify each person’s identity and give them only their own single-use link. Links expire after 24 hours. Share them before leaving this page."
+msgstr "請核對身分後，將各自的一次性連結個別交給本人。連結 24 小時內有效，離開前請完成交付。"
+
+msgid "Back to users"
+msgstr "返回使用者清單"
+
+msgid "Check the account, identity and roles."
+msgstr "請確認帳號、身分及角色。"
+
+msgid "The preview expired. Upload the file again."
+msgstr "預覽已失效，請重新上傳。"
+
+msgid "Duplicate account or student ID. No rows were imported."
+msgstr "帳號或學號重複，本次未匯入任何資料。"
+
+msgid "Select at least one role and a spreadsheet no larger than 5 MB."
+msgstr "請選擇角色與 5 MB 以內的試算表。"
+
+msgid "Unable to read the file. Choose a valid .xls or .xlsx file."
+msgstr "無法讀取檔案，請使用有效的 .xls 或 .xlsx。"
+
+msgid "More than 500 rows"
+msgstr "超過 500 列"
+
+msgid "Check the account, name or identity"
+msgstr "請檢查帳號、姓名或身分"
+
+msgid "Duplicate account"
+msgstr "帳號重複"
+
+msgid "Missing, long or duplicate student ID"
+msgstr "學號空白、過長或重複"
+
+msgid "The file is empty."
+msgstr "檔案沒有資料。"
+
+msgid "Incorrect password. The unit was not deleted."
+msgstr "密碼錯誤，未刪除單位。"
+
+msgid "Unit deleted."
+msgstr "單位已刪除。"
+
+msgid "Transfer all members before deleting this unit."
+msgstr "單位仍有成員，請先移轉成員。"
+
+#, python-brace-format
+msgid "Student ID {id} is already in use."
+msgstr "學號 {id} 已存在。"
+
+#, python-brace-format
+msgid "Account {id} is already in use."
+msgstr "帳號 {id} 已存在。"
+
+#, python-brace-format
+msgid "The achievement name {name} is already in use."
+msgstr "成就名稱 {name} 已存在。"
+
+#, python-brace-format
+msgid "Unit {name} added."
+msgstr "已新增單位 {name}。"
+
+
+# Question feedback and pagination
+msgid "Passed validation"
+msgstr "通過"
+
+msgid "The search text cannot contain special characters."
+msgstr "搜尋內容不能包含特殊字元。"
+
+msgid "Question removed from favorites."
+msgstr "已從問題收藏本移除試題。"
+
+msgid "Each question must have four choices and exactly one correct answer. Correct the question first."
+msgstr "每題須有四個選項且只能有一個正解，請先修正題目。"
+
+msgid "Select a valid question status."
+msgstr "請選擇有效的試題狀態。"
+
+#, python-brace-format
+msgid "Question {id} was not found."
+msgstr "找不到試題 {id}。"
+
+#, python-brace-format
+msgid "Question {id} deleted."
+msgstr "已刪除試題 {id}。"
+
+#, python-brace-format
+msgid "Question {id} is in use and cannot be deleted."
+msgstr "試題 {id} 已在使用中，無法刪除。"
+
+msgid "Next group of pages"
+msgstr "下一組頁碼"

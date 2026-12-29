@@ -18,11 +18,11 @@
     link.addEventListener("click", function (event) {
       event.preventDefault();
       var language = link.getAttribute("data-language-switch");
-      var path = window.location.pathname.replace(/^\/(?:zh|en-us)(?=\/|$)/, "/" + language);
-      if (path === window.location.pathname && !/^\/(?:zh|en-us)(?=\/|$)/.test(path)) {
-        path = "/" + language + (path.charAt(0) === "/" ? path : "/" + path);
-      }
-      window.location.assign(path + window.location.search + window.location.hash);
+      var path = window.location.pathname.replace(/^\/(?:zh|en-us)(?=\/|$)/, "") || "/";
+      // LocaleMiddleware uses this preference on links without a language prefix.
+      document.cookie = "django_language=" + encodeURIComponent(language) +
+        "; Path=/; SameSite=Lax" + (window.location.protocol === "https:" ? "; Secure" : "");
+      window.location.assign("/" + language + path + window.location.search + window.location.hash);
     });
   });
 

@@ -2,19 +2,19 @@
 {% block content %}
 <main class="container py-3">
 {% if preview %}
-<h2>匯入預覽</h2>
-<p>授予角色　{{ roles|join('、') }}</p>
-<table class="table"><thead><tr><th>列</th><th>帳號</th><th>姓名</th><th>身分</th><th>學號</th><th>檢查結果</th></tr></thead>
+<h2>{{ trans('Import preview') }}</h2>
+<p>{{ trans('Assigned roles') }} · {{ roles|join(', ' if nav_en else '、') }}</p>
+<table class="table"><thead><tr><th>{{ trans('Row') }}</th><th>{{ trans('Account') }}</th><th>{{ trans('Name') }}</th><th>{{ trans('Identity') }}</th><th>{{ trans('Student ID') }}</th><th>{{ trans('Validation result') }}</th></tr></thead>
 <tbody>{% for row in preview %}<tr>{% for field in row %}<td>{{ field }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
-{% if errors %}尚未寫入，請修正後重新上傳。
+{% if errors %}{{ trans('Nothing was imported. Correct the errors and upload the file again.') }}
 {% else %}<form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-<button class="btn btn-primary" name="confirm" value="{{ nonce }}">確認全部匯入</button></form>{% endif %}
-<a href="{{ url('user_multiCreate') }}">返回匯入</a>
+<button class="btn btn-primary" name="confirm" value="{{ nonce }}">{{ trans('Confirm import') }}</button></form>{% endif %}
+<a href="{{ url('user_multiCreate') }}">{{ trans('Back to import') }}</a>
 {% else %}
-<h2>帳號已建立</h2>
-<p>請核對身分後，將各自的一次性連結個別交給本人。連結 24 小時內有效，離開前請完成交付。</p>
+<h2>{{ trans('Accounts created') }}</h2>
+<p>{{ trans('Verify each person’s identity and give them only their own single-use link. Links expire after 24 hours. Share them before leaving this page.') }}</p>
 {% for account,link in links %}<label class="d-block">{{ account }}<input class="form-control" readonly value="{{ link }}"></label>{% endfor %}
-<a href="{{ url('user_list') }}">返回使用者清單</a>
+<a href="{{ url('user_list') }}">{{ trans('Back to users') }}</a>
 {% endif %}
 </main>
 {% endblock %}

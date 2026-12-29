@@ -29,9 +29,9 @@
             <span class="announcement-total">{{ trans('Total') }}：{{ notifications|length }}</span>
         </header>
 
-        <form method="post" onsubmit="return confirm('確定刪除勾選的通知？')">
+        <form method="post" data-confirm="{{ trans('Delete the selected notifications?') }}" onsubmit="return confirm(this.dataset.confirm)">
             <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-            <button class="btn btn-outline-danger m-2">刪除勾選通知</button>
+            <button class="btn btn-outline-danger m-2">{{ trans('Delete selected notifications') }}</button>
         <div class="announcement-table-wrap">
             <table class="announcement-table announcement-readonly-table">
                 <caption class="sr-only">{{ trans("Notifications") }}</caption>
@@ -44,15 +44,16 @@
                 </thead>
                 <tbody>
                     {% for notification in notifications %}
+                    {% set title, preview = notification_preview(notification) %}
                     <tr class="{% if not notification.is_read %}is-unread{% endif %}">
                         <td data-label="{{ trans('Title') }}">
-                            <input type="checkbox" name="proclamation" value="{{ notification.id }}" aria-label="選取 {{ notification.title }}">
+                            <input type="checkbox" name="proclamation" value="{{ notification.id }}" aria-label="{{ trans('Select notification') }} {{ title }}">
                             <a class="announcement-title{% if not notification.is_read %} notification-title-unread{% endif %}" href="{{ url('proclamation_detail', args=[notification.id]) }}">
                                 {% if not notification.is_read %}<i class="fas fa-circle notification-unread-dot" aria-label="{{ trans('Unread notifications') }}"></i>{% endif %}
-                                {{ notification.title }}
+                                {{ title }}
                             </a>
                         </td>
-                        <td data-label="{{ trans('Content') }}">{{ notification.text|truncate(120, True) }}</td>
+                        <td data-label="{{ trans('Content') }}">{{ preview|truncate(120, True) }}</td>
                         <td data-label="{{ trans('Published') }}">
                             <time datetime="{{ notification.created_time.isoformat() }}">{{ (notification.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time>
                         </td>

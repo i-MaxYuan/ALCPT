@@ -11,13 +11,14 @@
                     <h5 class="card-header">{{trans("Proclamation Detail")}}</h5>
 
                     <div class="card-body">
-                        <h5 class="card-title">{{ proclamation.title }}</h5>
+                        {% set title, preview = notification_preview(proclamation) if proclamation.recipient_id else (proclamation.title, proclamation.text) %}
+                        <h5 class="card-title">{{ title }}</h5>
 
                         {% if proclamation.exam_id %}
                         <p class="card-text">{{ trans("Start Time") }} : {{ time }}</p>
                         <p class="card-text">{{ trans("Duration")}} : {{ duration }} {{ trans("minutes") }}</p>
                         {% else %}
-                        <p style="white-space:pre-wrap">{{ proclamation.text }}</p>
+                        <p style="white-space:pre-wrap">{{ preview }}</p>
                         {% endif %}
 
                         <footer class="blockquote-footer">

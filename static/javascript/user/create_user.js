@@ -3,77 +3,28 @@ var passIdentity = false;
 var passPrivilege = true;
 var passStuID = false;
 
-function valid_ID(input) {
-	var invalid_id = document.getElementById("invalid_id");
+function checkID(input, errorID) {
+    var error = document.getElementById(errorID);
+    var valid = input.value.length > 8;
+    error.textContent = valid ? "" : (input.value ? error.dataset.short : error.dataset.required);
+    error.style.display = valid ? "none" : "block";
+    return valid;
+}
 
-	if (input.value === "") {
-		invalid_id.innerHTML =
-			"<span style='color: red; font-size: 14px'>Required</span>";
-		invalid_id.style.display = "block";
-		passRegId = false;
-	} else if (input.value.length <= 8) {
-		invalid_id.innerHTML =
-			"<span style='color: red; font-size: 14px'>ID is too short.</span>";
-		invalid_id.style.display = "block";
-		passRegId = false;
-	} else {
-		invalid_id.innerHTML = "";
-		invalid_id.style.display = "none";
-		passRegId = true;
-	}
-	data_valid();
+function valid_ID(input) {
+    passRegId = checkID(input, "invalid_id");
+    data_valid();
 }
 
 function valid_stuID(input) {
-	var invalid_stu_id = document.getElementById("invalid_stu_id");
-
-	if (input.value === "") {
-		invalid_stu_id.innerHTML =
-			"<span style='color: red; font-size: 14px'>Required</span>";
-		invalid_stu_id.style.display = "block";
-		passStuID = false;
-	} else if (input.value.length <= 8) {
-		invalid_stu_id.innerHTML =
-			"<span style='color: red; font-size: 14px'>ID is too short.</span>";
-		invalid_stu_id.style.display = "block";
-		passStuID = false;
-	} else {
-		invalid_stu_id.innerHTML = "";
-		invalid_stu_id.style.display = "none";
-		passStuID = true;
-	}
-	data_valid();
+    passStuID = checkID(input, "invalid_stu_id");
+    data_valid();
 }
 
-
-// Checkout whether privilege is empty.
 function privilege_not_empty() {
-	var privilegeInvalid = document.getElementById("privilege_invalid");
-	var system = document.getElementById("SystemManager");
-	var testM = document.getElementById("TestManager");
-	var tbM = document.getElementById("TBManager");
-	var tbO = document.getElementById("TBOperator");
-	var viewer = document.getElementById("Viewer");
-	var testee = document.getElementById("Testee");
-
-	if (
-		system.checked === false &&
-		testM.checked === false &&
-		tbM.checked === false &&
-		tbO.checked === false &&
-		viewer.checked === false &&
-		testee.checked === false
-	) {
-		privilegeInvalid.innerHTML =
-			"<span style='color: red; font-size: 14px'>Choose one privilege at least.</span>";
-		privilegeInvalid.style.display = "block";
-		passPrivilege = false;
-	} else {
-		privilegeInvalid.innerHTML = "";
-		privilegeInvalid.style.display = "none";
-		passPrivilege = true;
-	}
-	data_valid();
+    passPrivilege = !!document.querySelector('.create-user-form input[name="privileges"]:checked');
+    document.getElementById("privilege_invalid").style.display = passPrivilege ? "none" : "block";
+    data_valid();
 }
 
 function is_student() {

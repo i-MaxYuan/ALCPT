@@ -1,12 +1,12 @@
 from enum import Enum
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 
 # type and authority od alcpt users
 class UserType(Enum):
-    SystemManager = (0b100000,'SystemManager', _('SystemManager'))
-    TestManager = (0b10000, 'TestManager', _('TestManager'))
-    TBManager = (0b1000, 'TBManager', _('TBManager'))
-    TBOperator = (0b100, 'TBOperator', _('TBOperator'))
+    SystemManager = (0b100000,'SystemManager', _('System Manager'))
+    TestManager = (0b10000, 'TestManager', _('Test Manager'))
+    TBManager = (0b1000, 'TBManager', _('Question Bank Manager'))
+    TBOperator = (0b100, 'TBOperator', _('Question Bank Operator'))
     Viewer = (0b10, 'Viewer', _('Viewer'))
     Testee = (0b1, 'Testee', _('Testee'))
 
@@ -19,7 +19,7 @@ class QuestionType(Enum):
     ShortConversation = (2, _('Listening/Conversation'))
     Grammar = (3, _('Reading/Grammar'))
     Phrase = (4, _('Reading/Phrase'))
-    ParagraphUnderstanding = (5, _('Reading/paragraph'))
+    ParagraphUnderstanding = (5, _('Reading/Paragraph'))
 
 
 # The amount of various questions in the moke exam
@@ -48,12 +48,12 @@ class Identity(Enum):
 
 # Types of achivement
 class AchievementCategory(Enum):
-    Exam = (1, '模擬鑑測')
-    Listening = (3, '聽力練習')
-    Reading = (4, '閱讀練習')
-    Red_mark_exam = (5, '模擬考30分以下')
-    Red_mark_listening = (6, '聽力練習30分以下')
-    Red_mark_reading = (7, '閱讀練習30分以下')
+    Exam = (1, _('Mock exam'))
+    Listening = (3, _('Listening Practice'))
+    Reading = (4, _('Reading Practice'))
+    Red_mark_exam = (5, _('Mock exam score of 30 or below'))
+    Red_mark_listening = (6, _('Listening practice score of 30 or below'))
+    Red_mark_reading = (7, _('Reading practice score of 30 or below'))
 
 
 class Level(Enum):

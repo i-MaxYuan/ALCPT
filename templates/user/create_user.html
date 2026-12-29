@@ -3,7 +3,7 @@
 
 
 {% block scripts %}
-<script src="{{ static('/javascript/user/create_user.js') }}"></script>
+<script src="{{ static('/javascript/user/create_user.js') }}?v=20261229-1"></script>
 {% endblock %}
 
 {% block path %}
@@ -41,7 +41,7 @@
                                            placeholder="{{ trans("Register ID") }}..."
                                            pattern="[a-zA-Z0-9]*"
                                            onkeyup="valid_ID(this)" required>
-                                    <label class="unique_id text-danger" id="invalid_id" style="display: none"></label>
+                                    <label class="unique_id text-danger" id="invalid_id" data-required="{{ trans('Required') }}" data-short="{{ trans('ID is too short.') }}" style="display: none"></label>
                                 </div>
                             </div>
 
@@ -82,7 +82,7 @@
                                             {% endfor %}
                                         </ul>
                                     </div>
-                                    <label class="privilege_invalid text-danger" id="privilege_invalid" style="display: none"></label>
+                                    <label class="privilege_invalid text-danger" id="privilege_invalid" style="display: none">{{ trans('Please select at least one privilege') }}</label>
                                 </div>
                             </div>
 
@@ -103,7 +103,7 @@
                                     <input class="form-control" type="text" id="stu_id" name="stu_id"
                                            placeholder="{{ trans("Student ID") }}..."
                                            onkeyup="valid_stuID(this)" disabled required>
-                                    <label class="unique_stu_id text-danger" id="invalid_stu_id" style="display: none"></label>
+                                    <label class="unique_stu_id text-danger" id="invalid_stu_id" data-required="{{ trans('Required') }}" data-short="{{ trans('ID is too short.') }}" style="display: none"></label>
                                 </div>
                             </div>
 
@@ -114,7 +114,7 @@
                                     <select class="custom-select custom-select-sm" name="department" id="department" disabled required>
                                         <option value="" disabled selected>{{ trans("Choose Department") }}</option>
                                         {% for department in departments %}
-                                            <option value="{{ department.id }}">{{ department }}</option>
+                                            <option value="{{ department.id }}">{{ department|unit_name }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -127,7 +127,7 @@
                                     <select class="custom-select custom-select-sm" name="squadron" id="squadron" disabled required>
                                         <option value="" disabled selected>{{ trans("Choose Squadron") }}</option>
                                         {% for squadron in squadrons %}
-                                            <option value="{{ squadron.id }}">{{ squadron }}</option>
+                                            <option value="{{ squadron.id }}">{{ squadron|unit_name }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>

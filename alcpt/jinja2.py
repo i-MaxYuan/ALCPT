@@ -9,6 +9,29 @@ from jinja2 import Environment
 from .templatetags import web_filters
 
 
+# Only translate the standard unit names for display. The original names
+# and IDs are still used when editing a unit or submitting a form.
+UNIT_NAMES_EN = {
+    '資管系': 'Information Management',
+    '資訊管理學系': 'Department of Information Management',
+    '法律系': 'Law',
+    '財管系': 'Financial Management',
+    '運籌系': 'Logistics Management',
+    '學生一中隊': '1st Student Squadron',
+    '學生二中隊': '2nd Student Squadron',
+    '學生三中隊': '3rd Student Squadron',
+    '學生四中隊': '4th Student Squadron',
+    '實習旅部': 'Cadet Brigade Headquarters',
+}
+
+
+def unit_name(unit):
+    name = str(unit)
+    if (get_language() or '').startswith('en'):
+        return UNIT_NAMES_EN.get(name, name)
+    return name
+
+
 # Friend notifications are stored in Chinese. Translate only system-generated
 # notices at read time so switching languages also updates existing entries.
 FRIEND_NOTICES_EN = {
@@ -108,6 +131,7 @@ def environment(**options):
     })
 
     env.filters['localtime'] = template_localtime
+    env.filters['unit_name'] = unit_name
     # add custom filters
     filters = [
         'has_perm',

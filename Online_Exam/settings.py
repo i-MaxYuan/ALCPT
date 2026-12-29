@@ -269,8 +269,8 @@ STORAGES['dbbackup'] = {
 }
 
 
-LOGIN_REDIRECT_URL = '/zh/proclamation'   #夜面跳轉至公告(主葉面)完全中文化   zh改為en-us會變成完全英文化
-LOGOUT_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = 'Homepage'
+LOGOUT_REDIRECT_URL = 'Homepage'
 
 # Cookie and transport protections are enabled explicitly in HTTPS deployments.
 SESSION_COOKIE_SECURE = env_flag('DJANGO_SESSION_COOKIE_SECURE', not DEBUG)

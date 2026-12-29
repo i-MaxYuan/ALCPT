@@ -1,6 +1,6 @@
 {% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Login") }}{% endblock %}
-{% block path %}<li class="breadcrumb-item active" aria-current="page">登入</li>{% endblock %}
+{% block path %}<li class="breadcrumb-item active" aria-current="page">{{ trans('Login') }}</li>{% endblock %}
 
 {% block stylesheets %}
 <link rel="stylesheet" href="{{ static('/css/registration/login.css') }}?v=20261218-4">
@@ -11,9 +11,9 @@
 <main class="login-page">
   <div class="login-container">
     <h1 class="login-title">{{ trans("Login") }}</h1>
-    <nav class="auth-tabs" aria-label="登入與註冊">
-      <a class="auth-tab is-active" href="{{ url('login') }}">登入</a>
-      <a class="auth-tab" href="{{ url('register') }}">註冊</a>
+    <nav class="auth-tabs" aria-label="{{ trans('Login and registration') }}">
+      <a class="auth-tab is-active" href="{{ url('login') }}">{{ trans('Login') }}</a>
+      <a class="auth-tab" href="{{ url('register') }}">{{ trans('Register') }}</a>
     </nav>
 
     <form action="{{ url('login') }}" method="post" class="login-form">
@@ -55,7 +55,7 @@
           </div>
           <button type="button" class="captcha-refresh" data-captcha-refresh
             aria-controls="id_captcha_1" aria-label="{{ trans('Refresh verification code') }}">
-            驗證碼
+            {{ trans('Verification code') }}
           </button>
         </div>
         <small class="hint-text">{{ trans("Ignore case") }}</small>
@@ -67,7 +67,7 @@
       </div>
 
       <div class="auth-actions">
-        <a class="auth-secondary-action" href="{{ url('register') }}">註冊</a>
+        <a class="auth-secondary-action" href="{{ url('register') }}">{{ trans('Register') }}</a>
         <button type="submit" class="btn-login">{{ trans("Login") }}</button>
       </div>
 

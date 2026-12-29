@@ -1,66 +1,67 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}公告管理｜ALCPT{% endblock %}
+{% block title %}{{ trans('Manage announcements') }} | ALCPT{% endblock %}
 {% block body_class %}list-page announcement-management-page{% endblock %}
 {% block stylesheets %}
 <link rel="stylesheet" type="text/css" href="{{ static('/css/list-pages.css') }}" />
-<link rel="stylesheet" type="text/css" href="{{ static('/css/proclamation/manage.css') }}?v=20261219-6" />
+<link rel="stylesheet" type="text/css" href="{{ static('/css/proclamation/manage.css') }}?v=20261229-1" />
 {% endblock %}
 {% block path %}
-<li class="breadcrumb-item active" aria-current="page">公告管理</li>
+<li class="breadcrumb-item active" aria-current="page">{{ trans('Manage announcements') }}</li>
 {% endblock %}
 {% macro token() %}<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">{% endmacro %}
-{% macro scope(item) %}{{ {'members':'所有登入者','selected':'指定帳號'}.get(item.audience,'公開，含訪客') }}{% endmacro %}
+{% macro scope(item) %}{{ {'members':trans('All signed-in users'), 'selected':trans('Selected accounts')}.get(item.audience, trans('Public, including guests')) }}{% endmacro %}
 {% block content %}
 <main class="list-page-content announcement-management" aria-labelledby="announcement-management-title">
 {% if preview %}
 <section class="list-page-card announcement-management-card">
-<header class="list-page-header"><h1 id="announcement-management-title">確認統一寄信</h1></header>
+<header class="list-page-header"><h1 id="announcement-management-title">{{ trans('Confirm group email') }}</h1></header>
 <div class="list-page-body">
-<p>對象為{{ scope(preview) }}範圍內已驗證信箱的使用者，共 <strong>{{ count }}</strong> 個不重複的地址。採用密件副本，寄出後無法收回。</p>
+<p>{{ scope(preview) }} · {{ trans('Unique verified addresses') }} <strong>{{ count }}</strong></p>
+<p>{{ trans('Messages are sent by BCC and cannot be recalled.') }}</p>
 <h2 class="h5">{{ preview.title }}</h2>
 <p style="white-space:pre-wrap">{{ preview.text }}</p>
 <form method="post">{{ token() }}
-{% if not enabled %}<p role="alert">寄信設定未完成，公告仍可在站內使用。</p>
-{% elif not count %}<p>沒有已驗證的有效信箱。</p>
-{% else %}<button class="btn btn-primary" name="confirm" value="{{ fingerprint }}">確認寄送至 {{ count }} 個信箱</button>{% endif %}
-<a class="btn btn-link" href="{{ url('proclamation_manage') }}">返回公告管理</a>
+{% if not enabled %}<p role="alert">{{ trans('Email is not configured. The announcement is still available on the site.') }}</p>
+{% elif not count %}<p>{{ trans('No valid verified email addresses are available.') }}</p>
+{% else %}<button class="btn btn-primary" name="confirm" value="{{ fingerprint }}">{{ trans('Confirm delivery ({count})').format(count=count) }}</button>{% endif %}
+<a class="btn btn-link" href="{{ url('proclamation_manage') }}">{{ trans('Back to announcements') }}</a>
 </form>
 </div>
 </section>
 {% else %}
 <section class="list-page-card announcement-management-card">
 <header class="announcement-management-header">
-<div><p class="announcement-eyebrow">系統管理員</p><h1 id="announcement-management-title">公告管理</h1></div>
-{% if schema == 'ready' %}<a class="announcement-primary-action"  href="{{ url('proclamation_create') }}"><i class="fas fa-plus" aria-hidden="true"></i>新增公告</a>{% endif %}
+<div><p class="announcement-eyebrow">{{ trans('System Manager') }}</p><h1 id="announcement-management-title">{{ trans('Manage announcements') }}</h1></div>
+{% if schema == 'ready' %}<a class="announcement-primary-action"  href="{{ url('proclamation_create') }}"><i class="fas fa-plus" aria-hidden="true"></i>{{ trans('New announcement') }}</a>{% endif %}
 </header>
 <div class="list-page-body">
 {% if schema == 'legacy' %}
-<p class="alert alert-warning">目前只能檢視舊版公開公告。請先備份資料庫並完成 0023 至 0025 遷移。</p>
+<p class="alert alert-warning">{{ trans('Only legacy public announcements can be viewed. Back up the database and apply migrations 0023 through 0025.') }}</p>
 {% elif schema == 'without_pin' %}
-<p class="alert alert-warning">可管理既有公告。新增及置頂公告需先完成資料庫更新 0025。</p>
+<p class="alert alert-warning">{{ trans('You can manage existing announcements. Apply migration 0025 to create or pin announcements.') }}</p>
 {% endif %}
 <div class="announcement-table-wrap">
 <table class="announcement-table">
-<thead><tr><th>主題</th><th>內容</th><th>發布時間</th><th>操作</th></tr></thead>
+<thead><tr><th>{{ trans('Title') }}</th><th>{{ trans('Content') }}</th><th>{{ trans('Published') }}</th><th>{{ trans('Actions') }}</th></tr></thead>
 <tbody>
 {% for item in page %}
 <tr>
-  <td data-label="主題"><strong class="announcement-title">{% if schema == 'ready' and item.is_pinned %}<span class="announcement-important"><i class="fas fa-thumbtack" aria-hidden="true"></i>重要</span>{% endif %}{{ item.title }}</strong></td>
-  <td data-label="內容">{{ item.text|truncate(180) }}</td>
-  <td data-label="發布時間"><time datetime="{{ item.created_time.isoformat() }}">{{ (item.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time></td>
-  <td data-label="操作" class="announcement-actions">
-    {% if schema == 'legacy' %}僅供檢視{% elif item.mail_status != 'sending' %}
-    <a class="announcement-edit-action" href="{{ url('proclamation_edit',args=[item.pk]) }}" aria-label="編輯公告"><i class="fas fa-pen" aria-hidden="true"></i><span>編輯</span></a>
-    <form method="post" action="{{ url('proclamation_publish',args=[item.pk]) }}">{{ token() }}<button class="announcement-state-action" name="action" value="{{ 'hide' if item.published else 'publish' }}" aria-label="{{ '下架' if item.published else '上架' }}"><i class="fas fa-eye-slash" aria-hidden="true"></i><span>{{ '下架' if item.published else '上架' }}</span></button></form>
-    {% if item.published and not item.mail_status %}<a class="announcement-state-action" href="{{ url('proclamation_mail',args=[item.pk]) }}" aria-label="預覽寄信"><i class="fas fa-envelope" aria-hidden="true"></i><span>寄信</span></a>{% endif %}
-    <form method="post" action="{{ url('proclamation_delete',args=[item.pk]) }}" onsubmit="return confirm('永久刪除這則公告？')">{{ token() }}<button class="announcement-delete-action" aria-label="刪除公告"><i class="fas fa-trash" aria-hidden="true"></i><span>刪除</span></button></form>
-    {% else %}<span class="text-muted">寄送中</span>{% endif %}
+  <td data-label="{{ trans('Title') }}"><strong class="announcement-title">{% if schema == 'ready' and item.is_pinned %}<span class="announcement-important"><i class="fas fa-thumbtack" aria-hidden="true"></i>{{ trans('Important') }}</span>{% endif %}{{ item.title }}</strong></td>
+  <td data-label="{{ trans('Content') }}">{{ item.text|truncate(180) }}</td>
+  <td data-label="{{ trans('Published') }}"><time datetime="{{ item.created_time.isoformat() }}">{{ (item.created_time|localtime).strftime('%Y/%m/%d %H:%M') }}</time></td>
+  <td data-label="{{ trans('Actions') }}" class="announcement-actions">
+    {% if schema == 'legacy' %}{{ trans('View only') }}{% elif item.mail_status != 'sending' %}
+    <a class="announcement-edit-action" href="{{ url('proclamation_edit',args=[item.pk]) }}" aria-label="{{ trans('Edit announcement') }}"><i class="fas fa-pen" aria-hidden="true"></i><span>{{ trans('Edit') }}</span></a>
+    <form method="post" action="{{ url('proclamation_publish',args=[item.pk]) }}">{{ token() }}<button class="announcement-state-action" name="action" value="{{ 'hide' if item.published else 'publish' }}" aria-label="{{ trans('Unpublish') if item.published else trans('Publish') }}"><i class="fas fa-eye-slash" aria-hidden="true"></i><span>{{ trans('Unpublish') if item.published else trans('Publish') }}</span></button></form>
+    {% if item.published and not item.mail_status %}<a class="announcement-state-action" href="{{ url('proclamation_mail',args=[item.pk]) }}" aria-label="{{ trans('Preview email') }}"><i class="fas fa-envelope" aria-hidden="true"></i><span>{{ trans('Send email') }}</span></a>{% endif %}
+    <form method="post" action="{{ url('proclamation_delete',args=[item.pk]) }}" data-confirm="{{ trans('Permanently delete this announcement?') }}" onsubmit="return confirm(this.dataset.confirm)">{{ token() }}<button class="announcement-delete-action" aria-label="{{ trans('Delete announcement') }}"><i class="fas fa-trash" aria-hidden="true"></i><span>{{ trans('Delete') }}</span></button></form>
+    {% else %}<span class="text-muted">{{ trans('Sending') }}</span>{% endif %}
   </td>
 </tr>
-{% else %}<tr><td class="announcement-empty" colspan="4">尚無公告。</td></tr>{% endfor %}
+{% else %}<tr><td class="announcement-empty" colspan="4">{{ trans('No announcements yet.') }}</td></tr>{% endfor %}
 </tbody></table>
 </div>
-{% if page.has_previous() or page.has_next() %}<nav class="announcement-pagination">{% if page.has_previous() %}<a href="?page={{ page.previous_page_number() }}">上一頁</a>{% endif %}{% if page.has_next() %}<a href="?page={{ page.next_page_number() }}">下一頁</a>{% endif %}</nav>{% endif %}
+{% if page.has_previous() or page.has_next() %}<nav class="announcement-pagination">{% if page.has_previous() %}<a href="?page={{ page.previous_page_number() }}">{{ trans('Previous') }}</a>{% endif %}{% if page.has_next() %}<a href="?page={{ page.next_page_number() }}">{{ trans('Next') }}</a>{% endif %}</nav>{% endif %}
 </div>
 </section>
 {% endif %}

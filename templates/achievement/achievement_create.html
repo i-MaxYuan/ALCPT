@@ -47,16 +47,16 @@
 
                         <!-- Key -->
                         <label class="form-label">{{trans("Key")}}</label>
-                        <input class="form-control mb-3" type="text" name="key" id="key" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans("提示")}}..." required />
+                        <input class="form-control mb-3" type="text" name="key" id="key" onkeyup="OpenButton('{{ kind }}')" placeholder="{{trans('Hint')}}..." required />
 
                         <!-- Description -->
                         <label class="form-label">{{trans("Description")}}</label>
-                        <textarea class="form-control mb-3" cols="100" rows="5" name="description" id="description" onkeyup="OpenButton('reading')" placeholder="{{trans("描述")}}..." required></textarea>
+                        <textarea class="form-control mb-3" cols="100" rows="5" name="description" id="description" onkeyup="OpenButton('reading')" placeholder="{{trans('Description')}}..." required></textarea>
 
                         <!-- Category -->
                         <label class="form-label">{{trans("Category")}}</label>
                         <select class="custom-select mb-3" id="category" name="category" required>
-                            <option value="" disabled selected>{{trans("成就類別")}}</option>
+                            <option value="" disabled selected>{{trans('Achievement category')}}</option>
                             {% for category in achievement_categories %}
                                 <option value="{{ category.value.0 }}">{{ category.value.1 }}</option>
                             {% endfor %}
@@ -65,7 +65,7 @@
                         <!-- Point -->
                         <label class="form-label">{{trans("Point")}}</label>
                         <select class="custom-select mb-3" id="point" name="point" required>
-                            <option value="" disabled selected>{{trans("達成成就經驗值")}}</option>
+                            <option value="" disabled selected>{{trans('Experience points awarded')}}</option>
                             {% for point in range(0,5001,50) %}
                                 <option value="{{ point }}">{{ point }}</option>
                             {% endfor %}
@@ -74,7 +74,7 @@
                         <!-- Level -->
                         <label class="form-label">{{trans("Level")}}</label>
                         <select class="custom-select mb-3" id="level" name="level" required>
-                            <option value="" disabled selected>{{trans("可接取任務之等級")}}</option>
+                            <option value="" disabled selected>{{trans('Minimum level to start')}}</option>
                             {% for level in range(1,50) %}
                                 <option value="{{ level }}">{{ level }}</option>
                             {% endfor %}
@@ -83,7 +83,7 @@
                         <!-- Completion -->
                         <label class="form-label">{{trans("Completion")}}</label>
                         <select class="custom-select mb-3" id="completion" name="completion" required>
-                            <option value="" disabled selected>{{trans("完成值/次數")}}</option>
+                            <option value="" disabled selected>{{trans('Required value or count')}}</option>
                             {% for completion in range(1,101) %}
                                 <option value="{{ completion }}">{{ completion }}</option>
                             {% endfor %}

@@ -1,50 +1,51 @@
 {% extends 'layout/new_base.html' %}
-{% block title %}{{ '編輯公告' if is_edit else '新增公告' }}｜ALCPT{% endblock %}
+{% set heading = trans('Edit announcement') if is_edit else trans('New announcement') %}
+{% block title %}{{ heading }} | ALCPT{% endblock %}
 {% block body_class %}announcement-create{% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="{{ static('/css/proclamation/create.css') }}?v=20261219-4">{% endblock %}
-{% block path %}<li class="breadcrumb-item"><a href="{{ url('proclamation_manage') }}">公告管理</a></li><li class="breadcrumb-item active" aria-current="page">{{ '編輯公告' if is_edit else '新增公告' }}</li>{% endblock %}
+{% block path %}<li class="breadcrumb-item"><a href="{{ url('proclamation_manage') }}">{{ trans('Manage announcements') }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ heading }}</li>{% endblock %}
 {% block content %}
 <main class="announcement-create-page">
   <form method="post" class="announcement-card announcement-form">
     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
     <header class="announcement-card-header">
-      <h1>{{ '編輯公告' if is_edit else '新增公告' }}</h1>
-      <a class="announcement-manage-link" href="{{ url('proclamation_manage') }}"><i class="fas fa-list" aria-hidden="true"></i>公告管理</a>
+      <h1>{{ heading }}</h1>
+      <a class="announcement-manage-link" href="{{ url('proclamation_manage') }}"><i class="fas fa-list" aria-hidden="true"></i>{{ trans('Manage announcements') }}</a>
     </header>
     <div class="announcement-form-body">
-      <p>發布後會顯示在首頁最新消息{% if supports_pin %}，可選擇將公告標示為重要並置頂{% endif %}。</p>
+      <p>{{ trans('Published announcements appear under Latest news on the homepage.') }}{% if supports_pin %} {{ trans('Mark an announcement as important to pin it to the top.') }}{% endif %}</p>
       {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
       <div class="announcement-field">
-        <label for="title">標題</label>
-        <input id="title" name="p_title" maxlength="255" value="{{ data.get('p_title','') }}" placeholder="公告標題..." required autofocus>
+        <label for="title">{{ trans('Announcement title') }}</label>
+        <input id="title" name="p_title" maxlength="255" value="{{ data.get('p_title','') }}" placeholder="{{ trans('Announcement title...') }}" required autofocus>
       </div>
       <div class="announcement-field">
-        <label for="body">內容</label>
-        <textarea id="body" name="p_text" rows="8" placeholder="公告內容..." required>{{ data.get('p_text','') }}</textarea>
+        <label for="body">{{ trans('Content') }}</label>
+        <textarea id="body" name="p_text" rows="8" placeholder="{{ trans('Announcement text...') }}" required>{{ data.get('p_text','') }}</textarea>
       </div>
       {% if supports_pin %}
       <div class="announcement-field">
         <label class="announcement-pin-control" for="is_pinned">
           <input type="checkbox" id="is_pinned" name="is_pinned" value="1" {% if data.get('is_pinned') %}checked{% endif %}>
-          <i class="fas fa-thumbtack" aria-hidden="true"></i><span>重要（置頂）</span>
+          <i class="fas fa-thumbtack" aria-hidden="true"></i><span>{{ trans('Important (pin to top)') }}</span>
         </label>
       </div>
       {% endif %}
       <div class="announcement-field">
-        <label for="audience">誰可以在首頁看到這則公告？</label>
+        <label for="audience">{{ trans('Who can see this announcement on the homepage?') }}</label>
         <select id="audience" name="audience" class="form-control">
-          {% for value,label in [('members','所有登入者'),('selected','指定帳號'),('public','公開，含未登入訪客')] %}
+          {% for value,label in [('members',trans('All signed-in users')), ('selected',trans('Selected accounts')), ('public',trans('Public, including guests'))] %}
           <option value="{{ value }}" {% if value==data.get('audience') %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div id="targets" class="announcement-field"><label for="accounts">每行輸入一個帳號，最多 500 個</label>
+      <div id="targets" class="announcement-field"><label for="accounts">{{ trans('Enter one account per line, up to 500 accounts.') }}</label>
         <textarea id="accounts" name="accounts" rows="4">{{ data.get('accounts','') }}</textarea>
       </div>
-      <button class="announcement-submit" type="submit" name="action" value="publish"><i class="fas fa-paper-plane" aria-hidden="true"></i> {{ '儲存並上架' if is_edit else '提交' }}</button>
+      <button class="announcement-submit" type="submit" name="action" value="publish"><i class="fas fa-paper-plane" aria-hidden="true"></i> {{ trans('Save and publish') if is_edit else trans('Submit') }}</button>
       <div class="announcement-footer-actions">
-        <button class="announcement-pin-control" type="reset"><i class="fas fa-rotate-left" aria-hidden="true"></i>重置</button>
-        <a class="announcement-cancel" href="{{ url('proclamation_manage') }}"><i class="fas fa-times" aria-hidden="true"></i>取消</a>
+        <button class="announcement-pin-control" type="reset"><i class="fas fa-rotate-left" aria-hidden="true"></i>{{ trans('Reset') }}</button>
+        <a class="announcement-cancel" href="{{ url('proclamation_manage') }}"><i class="fas fa-times" aria-hidden="true"></i>{{ trans('Cancel') }}</a>
       </div>
     </div>
   </form>

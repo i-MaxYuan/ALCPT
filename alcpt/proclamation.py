@@ -21,6 +21,7 @@ from django.db.models import Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views.generic import View
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -36,7 +37,7 @@ def requires_schema(check, migration):
         def checked(request, *args, **kwargs):
             if not check():
                 return HttpResponse(
-                    f'此功能需先完成資料庫更新（{migration}）。請聯絡系統維運人員。',
+                    _('This feature requires migration {migration}. Contact your administrator.').format(migration=migration),
                     status=503, content_type='text/plain; charset=utf-8')
             return view(request, *args, **kwargs)
         return checked
@@ -48,7 +49,7 @@ def manager(view):
     def checked(request, *args, **kwargs):
         state = Proclamation.schema_state()
         if state not in ('ready', 'without_pin'):
-            return HttpResponse('公告資料庫結構不完整，請核對 0023 至 0025 遷移。', status=503)
+            return HttpResponse(_('The announcement schema is incomplete. Check migrations 0023 through 0025.'), status=503)
         request.announcement_state = state
         return view(request, *args, **kwargs)
     return checked
@@ -94,7 +95,7 @@ mail_manager = requires_schema(mail_receipts_ready, '0024')
 def manage(request):
     state = Proclamation.schema_state()
     if state == 'partial':
-        return HttpResponse('公告資料庫結構不完整，請核對 0023 至 0025 遷移。', status=503)
+        return HttpResponse(_('The announcement schema is incomplete. Check migrations 0023 through 0025.'), status=503)
     if state == 'legacy':
         rows = Proclamation.basic_fields().filter(is_public=True, recipient__isnull=True)
     else:
@@ -117,7 +118,7 @@ class ProclamationCreateView(View):
 
     def get(self, request, proclamation_id=None):
         if not proclamation_id and request.announcement_state != 'ready':
-            return HttpResponse('新增公告需先完成 0025 遷移。', status=503)
+            return HttpResponse(_('Apply migration 0025 before creating announcements.'), status=503)
         data = {'audience': 'members', 'is_pinned': False}
         if proclamation_id:
             item = get_object_or_404(Proclamation.announcements(request.announcement_state), pk=proclamation_id)
@@ -129,7 +130,7 @@ class ProclamationCreateView(View):
     @transaction.atomic
     def post(self, request, proclamation_id=None):
         if not proclamation_id and request.announcement_state != 'ready':
-            return HttpResponse('新增公告需先完成 0025 遷移。', status=503)
+            return HttpResponse(_('Apply migration 0025 before creating announcements.'), status=503)
         data = request.POST
         item = (get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
                 if proclamation_id else Proclamation(created_by=request.user))
@@ -138,30 +139,31 @@ class ProclamationCreateView(View):
         audience = data.get('audience', '')
         is_pinned = data.get('is_pinned') == '1'
         if not title or len(title) > 255 or '\n' in title or '\r' in title or not body:
-            return self.form(request, data, '請填寫單行標題與公告內容。', proclamation_id)
+            return self.form(request, data, _('Enter a single-line title and the announcement text.'), proclamation_id)
         if audience not in ('public', 'members', 'selected') or data.get('action') not in ('draft', 'publish'):
-            return self.form(request, data, '請確認發布方式與對象。', proclamation_id)
+            return self.form(request, data, _('Check the publishing option and audience.'), proclamation_id)
         targets = []
         if audience == 'selected':
             keys = {line.strip() for line in data.get('accounts', '').splitlines() if line.strip()}
             if not 1 <= len(keys) <= 500:
-                return self.form(request, data, '請輸入 1 到 500 個帳號。', proclamation_id)
+                return self.form(request, data, _('Enter between 1 and 500 accounts.'), proclamation_id)
             targets = list(User.objects.filter(reg_id__in=keys))
             missing = keys - {u.reg_id for u in targets}
             if missing:
-                return self.form(request, data, '請確認帳號及大小寫：' + '、'.join(sorted(missing)), proclamation_id)
+                error = _('Check the spelling and capitalization of these accounts: {accounts}')
+                return self.form(request, data, error.format(accounts=', '.join(sorted(missing))), proclamation_id)
         if item.mail_status == 'sending':
-            return self.form(request, data, '寄送中，暫時無法編輯。', proclamation_id)
+            return self.form(request, data, _('You cannot edit this announcement while it is being sent.'), proclamation_id)
         item.title, item.text, item.audience = title, body, audience
         if request.announcement_state == 'ready':
             item.is_pinned = is_pinned
         elif is_pinned:
-            return HttpResponseBadRequest('公告置頂需先完成 0025 遷移。')
+            return HttpResponseBadRequest(_('Apply migration 0025 before pinning announcements.'))
         item.is_public = audience == 'public'
         item.published = data['action'] == 'publish'
         item.save()
         item.targets.set(targets)
-        messages.success(request, '已發布站內公告。' if item.published else '已儲存為下架狀態。')
+        messages.success(request, _('Announcement published.') if item.published else _('Announcement saved as unpublished.'))
         return redirect('proclamation_manage')
 
 
@@ -172,7 +174,7 @@ def publish(request, proclamation_id):
     item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
     action = request.POST.get('action')
     if action not in ('publish', 'hide') or item.mail_status == 'sending':
-        return HttpResponseBadRequest('無法變更發布狀態。')
+        return HttpResponseBadRequest(_('Unable to change the publication status.'))
     item.published = action == 'publish'
     item.save(update_fields=['published'])
     return redirect('proclamation_manage')
@@ -184,9 +186,9 @@ def publish(request, proclamation_id):
 def delete(request, proclamation_id):
     item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(), pk=proclamation_id)
     if item.mail_status == 'sending':
-        return HttpResponseBadRequest('寄送中，暫時無法刪除。')
+        return HttpResponseBadRequest(_('You cannot delete this announcement while it is being sent.'))
     item.delete()
-    messages.success(request, '已刪除公告。')
+    messages.success(request, _('Announcement deleted.'))
     return redirect('proclamation_manage')
 
 
@@ -230,7 +232,7 @@ def broadcast(request, proclamation_id):
         item = get_object_or_404(Proclamation.announcements(request.announcement_state).select_for_update(),
                                  pk=proclamation_id, published=True)
         if item.mail_status:
-            messages.warning(request, '此公告已有寄送紀錄，未重複寄送。')
+            messages.warning(request, _('This announcement already has a delivery record. It was not sent again.'))
             return redirect('proclamation_manage')
         addresses, fingerprint = mail_preview(item)
         enabled = mail_enabled()
@@ -238,7 +240,7 @@ def broadcast(request, proclamation_id):
             return render(request, 'proclamation/manage.html', dict(
                 preview=item, count=len(addresses), fingerprint=fingerprint, enabled=enabled))
         if not enabled or not addresses or request.POST.get('confirm') != fingerprint:
-            return HttpResponseBadRequest('收件名單或內容有變更，或郵件服務未啟用。請重新預覽。')
+            return HttpResponseBadRequest(_('The recipients or content changed, or email is disabled. Preview the message again.'))
         item.mail_status = 'sending'
         item.save(update_fields=['mail_status'])
 
@@ -251,7 +253,7 @@ def broadcast(request, proclamation_id):
                     break
                 sent += 1
     except Exception:
-        messages.error(request, '郵件服務發生錯誤，請核對服務端紀錄，避免重複寄送。')
+        messages.error(request, _('Email service error. Check the server logs before retrying to avoid duplicate messages.'))
     total = (len(addresses) + 49) // 50
     status = f'郵件服務接受 {sent}/{total} 批，預定 {len(addresses)} 個信箱'
     Proclamation.objects.filter(pk=item.pk).update(mail_status=status)
@@ -317,7 +319,11 @@ class NotificationCenterView(View,OnlineUserStat):
     template_name= 'proclamation/notification_center.html'
     
     def do_content_works(self,request):
-        notifications = Proclamation.basic_fields().filter(recipient=request.user)
+        notifications = (
+            Proclamation.objects.filter(recipient=request.user)
+            .select_related('created_by')
+            .only('title', 'text', 'is_read', 'audience', 'created_by__name', 'created_time')
+        )
         return dict(notifications=notifications)
      
     def post(self,request):
@@ -347,7 +353,7 @@ def compose_mail(request):
             [request.user.pk, secrets.token_hex(16)], salt='compose-mail-direct'),
     }
     if data.get('action') in ('send', 'send_direct') and not receipts_ready:
-        return HttpResponse('尚未寄出。請先完成寄送紀錄資料庫更新（0024）。', status=503)
+        return HttpResponse(_('Nothing was sent. Apply migration 0024 to enable delivery records.'), status=503)
 
     def form(error=None):
         if 'token' not in context:
@@ -360,23 +366,23 @@ def compose_mail(request):
     body = data.get('body', '').strip()
     scope = data.get('scope')
     if not subject or len(subject) > 255 or '\n' in subject or '\r' in subject or not body:
-        return form('請填寫單行主旨及信件內容。')
+        return form(_('Enter a single-line subject and a message.'))
     if scope == 'selected':
         ids = {v.strip() for entry in data.getlist('accounts') for v in entry.splitlines() if v.strip()}
         if not ids:
-            return form('請選擇收件人的帳號。')
+            return form(_('Select at least one recipient account.'))
         users = User.objects.filter(reg_id__in=ids)
         missing = ids - set(users.values_list('reg_id', flat=True))
         if missing:
-            return form('找不到帳號，請確認大小寫：' + '、'.join(sorted(missing)))
+            return form(_('Accounts not found. Check capitalization: {accounts}').format(accounts=', '.join(sorted(missing))))
     elif scope == 'all':
         users = User.objects.all()
     else:
-        return form('請選擇收件範圍。')
+        return form(_('Select a recipient group.'))
 
     addresses, skipped = verified_addresses(users)
     if not addresses:
-        return form('沒有可寄送的已驗證信箱，請重新選擇收件人。')
+        return form(_('No verified addresses are available for delivery. Choose different recipients.'))
     body = body.replace('\r\n', '\n').replace('\r', '\n')
     payload = json.dumps([request.user.pk, scope, subject, body, addresses, skipped])
     digest = hashlib.sha256(payload.encode()).hexdigest()
@@ -385,7 +391,7 @@ def compose_mail(request):
         context.update(token=token, count=len(addresses), skipped=skipped, subject=subject, body=body)
         return form()
     if data.get('action') not in ('send', 'send_direct') or not context['enabled'] or not addresses:
-        return form('請確認郵件服務與有效收件人，再重新預覽。')
+        return form(_('Check the email service and recipients, then preview the message again.'))
     try:
         if data.get('action') == 'send_direct':
             owner, reference = signing.loads(data.get('send_token', ''), salt='compose-mail-direct', max_age=3600)
@@ -397,9 +403,9 @@ def compose_mail(request):
     except signing.BadSignature:
         context['send_token'] = signing.dumps(
             [request.user.pk, secrets.token_hex(16)], salt='compose-mail-direct')
-        return form('寄送授權已過期，請重新確認收件人後再寄出。')
+        return form(_('The delivery authorization expired. Check the recipients again before sending.'))
     if not secrets.compare_digest(digest, expected):
-        return form('收件名單或信件內容已變更，請重新預覽。')
+        return form(_('The recipients or message changed. Preview the message again.'))
 
     # A unique preview reference prevents double-clicks and browser resubmits.
     receipt, created = MailDispatch.objects.get_or_create(
@@ -419,9 +425,9 @@ def compose_mail(request):
                     receipt.save(update_fields=['accepted', 'refused'])
         except GmailError as exc:
             logging.getLogger(__name__).warning('Mail dispatch %s: %s', reference, exc)
-            messages.error(request, f'寄送中止，請檢查 Gmail 授權及寄信設定。{exc}')
+            messages.error(request, _('Sending stopped. Check Gmail authorization and email settings. {error}').format(error=exc))
         except (OSError, ValueError, HTTPError):
-            messages.error(request, '郵件服務連線或寄送失敗，請核對伺服器紀錄。')
+            messages.error(request, _('Email connection or delivery failed. Check the server logs.'))
         receipt.finished = True
         receipt.save(update_fields=['finished'])
     return redirect('mail_receipt', reference=reference)

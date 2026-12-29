@@ -26,7 +26,7 @@
                             <th scope="col" class="text-center" >
                                 <div class="add">
                                     {% if user|has_perm('SystemManager') %}
-                                    <button type="button" class="btn list-page-icon-button is-primary" onclick="window.location.href='{{ url('word_library_create') }}'" aria-label="新增單字"><i class="fa fa-plus"></i></button>
+                                    <button type="button" class="btn list-page-icon-button is-primary" onclick="window.location.href='{{ url('word_library_create') }}'" aria-label="{{ trans('Add word') }}"><i class="fa fa-plus"></i></button>
                                     {% endif %}
                                     <button type="button" class="btn list-page-icon-button list-page-help-button" data-toggle="modal" data-target="#promptContent" aria-label="{{ trans('Tips') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
                                 </div>
@@ -78,8 +78,8 @@
                             </td>
                             <td class="text-center" data-title="{{ trans('Other') }}">
                                 {% if user|has_perm('SystemManager') %}
-                                <a class="list-page-icon-button is-muted" href="{{ url('word_library_edit',args=[word.words, word.translations]) }}" aria-label="編輯單字"><i class="fa fa-pencil-square-o"></i></a>
-                                <button class="list-page-icon-button is-danger" form="post-action" formaction="{{ url('word_library_del',args=[word.words]) }}" onclick="return confirm('確定從共用單字庫刪除？')" aria-label="刪除單字"><i class="fa fa-trash"></i></button>
+                                <a class="list-page-icon-button is-muted" href="{{ url('word_library_edit',args=[word.words, word.translations]) }}" aria-label="{{ trans('Edit word') }}"><i class="fa fa-pencil-square-o"></i></a>
+                                <button class="list-page-icon-button is-danger" form="post-action" formaction="{{ url('word_library_del',args=[word.words]) }}" data-confirm="{{ trans('Delete this word from the shared word library?') }}" onclick="return confirm(this.dataset.confirm)" aria-label="{{ trans('Delete word') }}"><i class="fa fa-trash"></i></button>
                                 {% endif %}
                             </td>
                         </tr>

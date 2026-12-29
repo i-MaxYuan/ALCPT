@@ -51,7 +51,7 @@
             if (!file.type.startsWith('image/')) {
                 restoreInput();
                 active = null;
-                alert('無法開啟圖片裁切，請選擇有效圖片並使用支援的瀏覽器。');
+                alert(dialog.dataset.invalidImage);
                 return;
             }
             source = new Image();
@@ -64,11 +64,11 @@
                 const cover = input.closest('.profile-cover');
                 canvas.height = kind === 'avatar' ? 512 : Math.max(1, Math.round(canvas.width * cover.clientHeight / cover.clientWidth));
                 zoom.value = 1; x.value = 50; y.value = 50;
-                document.getElementById('image-crop-title').textContent = kind === 'avatar' ? '裁切頭像' : '裁切背景';
+                document.getElementById('image-crop-title').textContent = kind === 'avatar' ? dialog.dataset.avatarTitle : dialog.dataset.coverTitle;
                 draw();
                 dialog.showModal();
             };
-            source.onerror = () => { if (image !== source) return; restoreInput(); close(); alert('無法讀取此圖片。'); };
+            source.onerror = () => { if (image !== source) return; restoreInput(); close(); alert(dialog.dataset.loadError); };
             source.src = sourceUrl;
         });
     }
@@ -81,7 +81,7 @@
         canvas.toBlob(blob => {
             if (source !== imageBeingCropped) return;
             confirm.disabled = false;
-            if (!blob) { error.textContent = '圖片處理失敗，請重新選擇圖片。'; error.hidden = false; return; }
+            if (!blob) { error.textContent = dialog.dataset.cropError; error.hidden = false; return; }
             const file = new File([blob], 'cropped-profile.jpg', {type: 'image/jpeg'});
             const transfer = new DataTransfer();
             transfer.items.add(file);

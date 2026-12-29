@@ -28,15 +28,15 @@
                 {% for unit in items %}
                 <tr>
                     <td data-label="{{ trans('Order') }}">{{ loop.index }}</td>
-                    <td data-label="{{ column_heading }}">{{ unit.name }}</td>
+                    <td data-label="{{ column_heading }}">{{ unit.name|unit_name }}</td>
                     <td data-label="{{ trans('Members') }}">{{ unit.student_count }}</td>
                     <td data-label="{{ trans('Edit') }}">
-                        <a href="{{ url('unit_edit', args=[unit_kind, unit.name]) }}" class="unit-action-button unit-edit-button" aria-label="{{ trans('Edit') }} {{ unit.name }}">
+                        <a href="{{ url('unit_edit', args=[unit_kind, unit.name]) }}" class="unit-action-button unit-edit-button" aria-label="{{ trans('Edit') }} {{ unit.name|unit_name }}">
                             <i class="fa fa-pencil-square-o" aria-hidden="true"></i>
                         </a>
                     </td>
                     <td data-label="{{ trans('Delete') }}">
-                        <button type="button" class="unit-action-button unit-delete-button" data-url="{{ url('unit_delete', args=[unit_kind, unit.id]) }}" data-name="{{ unit.name }}" onclick="confirmDelete(this)"  aria-label="{{ trans('Delete') }} {{ unit.name }}">
+                        <button type="button" class="unit-action-button unit-delete-button" data-url="{{ url('unit_delete', args=[unit_kind, unit.id]) }}" data-name="{{ unit.name|unit_name }}" onclick="confirmDelete(this)"  aria-label="{{ trans('Delete') }} {{ unit.name|unit_name }}">
                             <i class="fa fa-trash" aria-hidden="true"></i>
                         </button>
                     </td>
@@ -93,10 +93,10 @@
     <form method="post">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
         <h2 class="h5" id="delete-title"></h2>
-        <p>有成員的單位無法刪除。</p>
-        <label>管理員密碼 <input type="password" name="password" required autocomplete="current-password"></label>
-        <button type="button" onclick="this.closest('dialog').close()">取消</button>
-        <button type="submit" class="btn btn-danger">確認刪除</button>
+        <p>{{ trans('You cannot delete a unit that still has members.') }}</p>
+        <label>{{ trans('Administrator password') }} <input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="button" onclick="this.closest('dialog').close()">{{ trans('Cancel') }}</button>
+        <button type="submit" class="btn btn-danger">{{ trans('Confirm deletion') }}</button>
     </form>
 </dialog>
 </main>
@@ -128,7 +128,7 @@ function confirmDelete(button) {
     const form = dialog.querySelector('form');
     form.reset();
     form.action = button.dataset.url;
-    dialog.querySelector('h2').textContent = '刪除單位「' + button.dataset.name + '」？';
+    dialog.querySelector('h2').textContent = {{ trans('Delete the unit “{name}”?')|tojson }}.replace('{name}', () => button.dataset.name);
     dialog.showModal();
 }
 document.addEventListener("DOMContentLoaded", function() {

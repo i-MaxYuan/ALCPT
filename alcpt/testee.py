@@ -357,7 +357,7 @@ def favorite_question(request, question_id, answersheet_id):
     question = get_object_or_404(Question, pk=question_id)
     if question.favorite.filter(pk=request.user.pk).exists():
         question.favorite.remove(request.user)
-        messages.warning(request, 'Question has removed from your favorite...')
+        messages.warning(request, _('Question removed from favorites.'))
     else:
         question.favorite.add(request.user)
         messages.success(request, _('Question has added to your favorite!'))
@@ -458,7 +458,7 @@ class FavoriteQuestionListView(View,OnlineUserStat):
 
         if keywords['question_content'] and any(char in punctuation for char in keywords['question_content']):
             keywords['question_content'] = None
-            messages.warning(request, "Name cannot contains any special character.")
+            messages.warning(request, _('The search text cannot contain special characters.'))
 
         query_content, favorite_questions_search = query_questions(
             favorite_questions_search.order_by('pk'), **keywords,
@@ -486,7 +486,7 @@ def favorite_question_delete(request, question_id):
     question = get_object_or_404(Question, pk=question_id)
     if question.favorite.filter(pk=request.user.pk).exists():
         question.favorite.remove(request.user)
-        messages.warning(request, 'Question has removed from your favorite...')
+        messages.warning(request, _('Question removed from favorites.'))
     return redirect('favorite_question_list')
 
 
@@ -707,10 +707,10 @@ def word_library_del(request,words):
     try:
         word = Word_library.objects.get(words=words)       
         word.delete()
-        messages.success(request, ("Successfully deleted word"))
+        messages.success(request, _('Word deleted.'))
         return redirect('word_library')
     except ObjectDoesNotExist:
-        messages.error(request,'error')
+        messages.error(request, _('Word not found.'))
         return redirect('word_library')
 
 @method_decorator(permission_check(UserType.SystemManager), name='dispatch')
@@ -721,7 +721,7 @@ class WorldLibraryEdit(View,OnlineUserStat):
     def do_content_works(self,request,words,translations):
         word = Word_library.objects.filter(words=words).first()
         if not word:
-            messages.error(request, 'Word not found.')
+            messages.error(request, _('Word not found.'))
             return redirect('word_library')
         return dict(word=word)
 
@@ -733,7 +733,7 @@ def _save_word(request, word):
     word.words = request.POST.get('word_english', '').strip()
     word.translations = request.POST.get('word_chinese', '').strip()
     if not word.words or not word.translations or max(len(word.words), len(word.translations)) > 255:
-        messages.error(request, '單字與翻譯都須填寫，且各自不能超過 255 字。')
+        messages.error(request, _('Enter both the word and its translation, up to 255 characters each.'))
         return redirect('word_library')
     creating = word.pk is None
     try:
@@ -742,7 +742,7 @@ def _save_word(request, word):
     except IntegrityError:
         if not Word_library.objects.filter(words=word.words).exclude(pk=word.pk).exists():
             raise
-        messages.error(request, 'exist word')
+        messages.error(request, _('This word already exists.'))
         return redirect('word_library')
-    messages.success(request, 'Word Added successful.' if creating else 'Word updated successfully.')
+    messages.success(request, _('Word added.') if creating else _('Word updated successfully.'))
     return redirect('word_library')
