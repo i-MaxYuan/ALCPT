@@ -1,5 +1,6 @@
 from django.views.decorators.http import require_POST
-from django.http import Http404, HttpResponseBadRequest
+from django.conf import settings
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -22,6 +23,7 @@ from django.utils.translation import gettext as _, gettext_lazy
 from .models import Question, Choice
 from .decorators import permission_check
 from .definitions import UserType, QuestionType
+from .forms import STORAGE_UNAVAILABLE
 from .managerfuncs import tboperator
 from .managerfuncs.questions import query_questions
 
@@ -308,6 +310,8 @@ class QuestionCreate(View,OnlineUserStat):
             audio = request.FILES.get('question_file')
             if not audio:
                 return HttpResponseBadRequest('請上傳聽力音檔。')
+            if settings.RENDER_EPHEMERAL_MEDIA:
+                return HttpResponse(STORAGE_UNAVAILABLE, status=503, content_type='text/plain; charset=utf-8')
             question = tboperator.create_listening_question(audio, q_type, request.user, difficulty)
         else:
             content = request.POST.get('question_content', '').strip()

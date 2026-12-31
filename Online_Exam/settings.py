@@ -148,10 +148,20 @@ DATABASES = {
         'NAME': os.environ.get('DB_NAME', 'alcpt'),
         'USER': os.environ.get('DB_USER', 'root'),
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),  # 改這裡
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '3306'),
     }
 }
+
+# TiDB Cloud with Connector/Python. Leave unset for local SQLite or MySQL.
+if db_ssl_ca := os.getenv('DB_SSL_CA', '').strip():
+    if DATABASES['default']['ENGINE'] != 'mysql.connector.django':
+        raise ImproperlyConfigured('DB_SSL_CA requires DB_ENGINE=mysql.connector.django.')
+    DATABASES['default']['OPTIONS'] = {
+        'ssl_ca': db_ssl_ca,
+        'ssl_verify_cert': True,
+        'ssl_verify_identity': True,
+    }
 
 EMAIL_BACKEND = os.environ.get(
     'EMAIL_BACKEND',
@@ -299,6 +309,9 @@ ALLOWED_HOSTS = [
     for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
     if host.strip()
 ]
+if env_flag('RENDER') and (render_host := os.getenv('RENDER_EXTERNAL_HOSTNAME')):
+    if render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(render_host)
 if DEBUG and not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 

@@ -8,6 +8,7 @@ dash-core-components==2.0.0
 dash-html-components==2.0.0
 dash-table==5.0.0
 Django==5.2.20
+gunicorn==27.0.1
 whitenoise>=6.9,<7
 django-storages[s3]>=1.14.4,<2
 django-crontab==0.7.1

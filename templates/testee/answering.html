@@ -1,4 +1,4 @@
-{% extends 'layout/answering_base.html' %}
+{% extends 'layout/new_base.html' %}
 {% block title %}ALCPT - {{ trans("Answering") }}{% endblock %}
 {% block body_class %}answering-mode{% endblock %}
 {% block before_content %}{% endblock %}
@@ -64,10 +64,14 @@
 
                     {% if answer.question.q_type|question_kind == 'listening' %}
                     <div class="question-audio" role="group" aria-label="{{ trans('Listening question') }}">
+                        {% if answer.question.q_file %}
                         <audio id="question-audio" controls preload="metadata">
                             <source src="{{ answer.question.q_file.url }}" type="audio/mpeg" />
                             {{ trans("Your browser does not support the audio tag") }}
                         </audio>
+                        {% else %}
+                        <p role="alert">{{ 'Audio is missing. Please report this question.' if nav_en else '這題缺少音檔，請回報題號。' }}</p>
+                        {% endif %}
                     </div>
                     {% elif answer.question.q_type|question_kind == 'reading' %}
                     <p class="question-copy">{{ answer.question }}</p>

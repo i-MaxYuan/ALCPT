@@ -1,3 +1,5 @@
+from django.db import transaction
+
 from alcpt.managerfuncs.system import question_file_storage
 from alcpt.models import Question, User
 
@@ -15,5 +17,12 @@ def create_listening_question(q_file, q_type: str, created_by: User, difficulty:
 
 
 def delete_question(question: Question):
-    question.q_file.delete(save=False)
+    name, storage = question.q_file.name, question.q_file.storage
     question.delete()
+    if name:
+        # A corrected question can refer to the same recording as the original.
+        def delete_unreferenced_audio():
+            if not Question.objects.filter(q_file=name).exists():
+                storage.delete(name)
+
+        transaction.on_commit(delete_unreferenced_audio, robust=True)

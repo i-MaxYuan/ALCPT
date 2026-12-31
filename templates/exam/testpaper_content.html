@@ -70,10 +70,14 @@
 
                                     {% if question.q_type|question_kind == 'listening' %}
                                     <td style="text-align: left">
+                                        {% if question.q_file %}
                                         <audio controls preload="none">
                                             <source src="{{ question.q_file.url }}" type="audio/mpeg" />
                                             {{trans("Your browser does not support the audio tag")}}
                                         </audio>
+                                        {% else %}
+                                        <span class="text-danger">{{ 'Missing audio file' if nav_en else '缺少聽力音檔' }}</span>
+                                        {% endif %}
                                     </td>
 
                                     {% elif question.q_type|question_kind == 'reading' %}

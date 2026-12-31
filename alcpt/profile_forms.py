@@ -1,7 +1,7 @@
 from django import forms
-from django.conf import settings
 from django.utils.translation import gettext as _
 
+from .forms import validate_persistent_upload
 from .models import Department, Squadron, Student
 
 
@@ -17,8 +17,8 @@ class ProfileEditForm(forms.Form):
     department = forms.ModelChoiceField(Department.objects.all(), required=False)
     squadron = forms.ModelChoiceField(Squadron.objects.all(), required=False)
     grade = forms.IntegerField(required=False, min_value=1, max_value=200)
-    photo_file = forms.ImageField(required=False)
-    cover_photo = forms.ImageField(required=False)
+    photo_file = forms.ImageField(required=False, validators=[validate_persistent_upload])
+    cover_photo = forms.ImageField(required=False, validators=[validate_persistent_upload])
     year_level = forms.IntegerField(required=False, min_value=1, max_value=4)
 
     def __init__(self, data, files, *, user, is_student):
@@ -46,8 +46,6 @@ class ProfileEditForm(forms.Form):
             image = data.get(key)
             if not image:
                 continue
-            if settings.RENDER_EPHEMERAL_MEDIA:
-                raise forms.ValidationError(_('Persistent storage is unavailable. Ask your administrator to configure R2.'))
             if image.image.format not in ('JPEG', 'PNG', 'GIF', 'WEBP'):
                 raise forms.ValidationError(_('Choose a JPEG, PNG, GIF or WebP image.'))
         return data

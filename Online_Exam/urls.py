@@ -4,6 +4,7 @@ from django.views.generic import RedirectView
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
+from django.templatetags.static import static as static_url
 from django.urls import include, path, re_path
 from django.conf.urls.i18n import i18n_patterns
 
@@ -28,7 +29,7 @@ urlpatterns = [
     path('community/classes/', community, name='classrooms'),
     path('community/', community, name='community'),
     path('v1/models', views.unavailable_models, name='unavailable_models'),
-    re_path(r'^favicon.ico$', RedirectView.as_view(url=r'static/favicon.ico')), 
+    path('favicon.ico', RedirectView.as_view(url=static_url('logo/favicon.ico'))),
     re_path(r'^health$', views.health, name='health'), #健康檢查
     re_path(r'^robots\.txt$', views.robots, name='robots'), #爬蟲管制
     re_path(r'^admin/', admin.site.urls),

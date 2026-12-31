@@ -1,7 +1,8 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.staticfiles import finders
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import F
-from django.http import FileResponse, HttpResponse, HttpResponseBase, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBase, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
@@ -187,11 +188,10 @@ def about1(request):
     return render(request, 'SystemDocument/About1.html', locals())
 
 def _download_document(filename):
-    file = open(f'./static/document/{filename}', 'rb')
-    response = FileResponse(file)
-    response['Content-Type'] = 'application/octet-stream'
-    response['Content-Disposition'] = f'attachment;filename="{filename}"'
-    return response
+    path = finders.find(f'document/{filename}')
+    if not path:
+        raise Http404
+    return FileResponse(open(path, 'rb'), as_attachment=True, filename=filename)
 
 
 def downloadSystemPDF(request):

@@ -1,7 +1,17 @@
 from captcha.fields import CaptchaField
 from django import forms
+from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 
 from .models import Achievement, ReportCategory
+
+
+STORAGE_UNAVAILABLE = _('Persistent storage is unavailable. Ask your administrator to configure R2.')
+
+
+def validate_persistent_upload(upload):
+    if upload and settings.RENDER_EPHEMERAL_MEDIA:
+        raise forms.ValidationError(STORAGE_UNAVAILABLE)
 
 
 class CaptchaForm(forms.Form):
@@ -17,7 +27,7 @@ class ReportForm(forms.Form):
 
 
 class AchievementForm(forms.ModelForm):
-    trophy = forms.ImageField(required=False)
+    trophy = forms.ImageField(required=False, validators=[validate_persistent_upload])
 
     class Meta:
         model = Achievement
