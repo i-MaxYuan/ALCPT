@@ -8,13 +8,16 @@
 
 {% block path %}
 <li class="breadcrumb-item" aria-current="page">
-    <a href="{{ url('testee_score_list', args=[1]) }}">{{trans("Score List")}}</a>
+    <a href="{{ url('testee_score_list', args=[answersheet.exam.exam_type]) }}">{{trans("Score List")}}</a>
 </li>
 <li class="breadcrumb-item active" aria-current="page">
     {{trans("View Test paper Content")}}
 </li>
 {% endblock %} {% block content %}
 <main class="testee-score-list">
+    {% if legacy_sheet %}
+    <div class="alert alert-warning" role="status">此為舊版答案卷，未保存當時題目版本。總分是交卷時的紀錄，逐題解析與圖表依目前題庫顯示，可能與原分數不同。</div>
+    {% endif %}
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-12">
@@ -139,7 +142,7 @@
                                 <td></td>
                                 <td colspan="2" style="text-align: left">
                                     <ol type="A">
-                                        {% for option in answer.question.choice_set.all() %}
+                                        {% for option in answer.display_options %}
                                         {% if answer.selected == loop.index and option.is_answer %}
                                         <span style="color: green">
                                             <li>{{ option }}</li>
@@ -278,7 +281,7 @@
                 {% endif %}
             </div>
             <div class="text-center">
-                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_score_list', args=[1]) }}'">{{trans("OK")}}</button>
+                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url('testee_score_list', args=[answersheet.exam.exam_type]) }}'">{{trans("OK")}}</button>
             </div>
         </div>
     </div>

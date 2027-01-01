@@ -705,3 +705,11 @@ class RoomMessage(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['room', 'id'], name='room_message_page')]
+
+
+class ExamAttempt(models.Model):
+    """Only attempts started under this version are eligible for automatic settlement."""
+
+    sheet = models.OneToOneField(AnswerSheet, on_delete=models.CASCADE, related_name='attempt', db_constraint=False)
+    questions = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)

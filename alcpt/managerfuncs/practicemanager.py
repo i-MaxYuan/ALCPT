@@ -15,13 +15,17 @@ QUESTION_TYPES = {
 }
 
 
-def _random_question_ids(practice_type, question_num):
-    """Sample the entire section without per-type quotas or a difficulty filter."""
+def _candidates(practice_type):
     candidates = Question.objects.filter(q_type__in=QUESTION_TYPES[practice_type])
     if practice_type == ExamType.Listening:
         candidates = candidates.filter(q_file__isnull=False).exclude(q_file='')
     else:
         candidates = candidates.filter(q_content__isnull=False).exclude(q_content='')
+    return candidates
+
+
+def _random_question_ids(practice_type, question_num):
+    candidates = _candidates(practice_type)
     # Group by ID only when ready_for_use() counts the choices.
     ids = list(candidates.order_by().values_list('pk', flat=True).ready_for_use())
     if len(ids) < question_num:
@@ -46,7 +50,8 @@ def create_practice(*, user: User, practice_type: ExamType, question_types: list
         label += f'-隨機{question_num}題'
     else:
         counts = QuestionTypeCounts.Exam.value[0] if integration else _question_counts(question_types, question_num)
-        selected_questions = testmanager.random_select(counts, difficulty)
+        selected_questions = testmanager.random_select(
+            counts, difficulty, candidates=None if integration else _candidates(practice_type))
         if len(selected_questions) != sum(counts):
             raise ValueError(f'符合題型與難度的題目只有 {len(selected_questions)} 題，請調整條件。')
 
@@ -57,3 +62,16 @@ def create_practice(*, user: User, practice_type: ExamType, question_types: list
         name=practice_name, exam_type=practice_type.value[0], testpaper=paper, duration=0,
         created_by=user, finish_time=finish_time, remaining_time=remaining_time,
     )
+
+
+def availability(section):
+    """Supply counts for the same filters and quotas used by create_practice."""
+    qs = _candidates(section).order_by()
+    pools = {'1': {}, '2': {}, '3': {}}
+    total = 0
+    for _, kind, level in qs.values_list('pk', 'q_type', 'difficulty').ready_for_use():
+        total += 1
+        if str(level) in pools:
+            pool = pools[str(level)]
+            pool[str(kind)] = pool.get(str(kind), 0) + 1
+    return {'levels': pools, 'total': total}

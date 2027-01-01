@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ static('/css/form-pages.css') }}?v=20261228">
 {% endblock %}
 {% block scripts %}
-<script src="{{ static('/javascript/practice/select.js') }}?v=20261228"></script>
+<script src="{{ static('/javascript/practice/select.js') }}?v=20270101-7"></script>
 {% endblock %}
 
 {% block path %}
@@ -86,6 +86,7 @@
                 </div>
             </div>
 
+            <p id="pool-info" role="status" data-pools='{{ availability|tojson }}'></p>
             <div class="form-page-actions">
                 <button type="submit" id="submit" class="btn btn-primary">{{ trans("Create quiz") }}</button>
                 <button type="reset" class="btn btn-light">{{ trans("Reset") }}</button>

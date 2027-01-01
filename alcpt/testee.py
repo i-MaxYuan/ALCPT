@@ -1,7 +1,8 @@
 from django.views.decorators.http import require_POST
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef, Prefetch
-from django.http import Http404, HttpResponseBadRequest
+from . import attempts
+from django.http import JsonResponse, Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 import random
@@ -254,7 +255,9 @@ class PracticeCreateView(View, OnlineUserStat):
     question_numbers = ('10', '20', '30', '50', '100')
 
     def do_content_works(self, request, kind):
+        section = ExamType.Listening if kind == 'listening' else ExamType.Reading
         return dict(kind=kind, question_numbers=self.question_numbers,
+                    availability=practicemanager.availability(section),
                     random_mode=request.POST.get('practice_mode') == 'random',
                     selected_types=request.POST.getlist('question_type'))
 
@@ -320,20 +323,22 @@ class ViewAnswersheetContent(View,OnlineUserStat):
             _forum_comments('question__'),
         ).order_by('pk')
 
+        items = attempts.snapshot(answersheet)
         rows = []
         totals = {'Listening': 0, 'Reading': 0}
         correct = dict.fromkeys(totals, 0)
         for answer in answers:
             question = answer.question
-            choice = question.choice_at(answer.selected)
-            is_correct = bool(choice and choice.is_answer)
+            answer.display_options = attempts.options(items, answer, question, display=True)
+            is_correct = (1 <= answer.selected <= len(answer.display_options)
+                          and answer.display_options[answer.selected - 1].is_answer)
             section = 'Listening' if question.q_type in (1, 2) else 'Reading'
             totals[section] += 1
             correct[section] += is_correct
             rows.append((answer, is_correct, answer.is_favorite))
 
         context = dict(
-            answersheet=answersheet, exam_average_score=exam_average_score, PR=PR,
+            answersheet=answersheet, legacy_sheet=items is None, exam_average_score=exam_average_score, PR=PR,
             rank=rank, testee_count=testee_count, answers_correction_favorites=rows,
         )
         if rows:
@@ -501,24 +506,35 @@ def _eligible_exam(user, exam_id, lock=False):
     return exam
 
 
+def remaining_ms(exam):
+    if not exam.finish_time:
+        return None
+    return max(0, int((exam.finish_time - timezone.now()).total_seconds() * 1000))
+
+
 def _open(exam):
     now = timezone.now()
     return (exam.is_started and (not exam.start_time or exam.start_time <= now)
             and (not exam.finish_time or now < exam.finish_time))
 
 
+def grade_locked(exam, sheet, user):
+    """Caller holds exam then sheet locks in an atomic transaction."""
+    User.objects.select_for_update().get(pk=user.pk)
+    score = testmanager.calculate_score(exam.pk, sheet)
+    stats = IntegrateTestResults()
+    stats.score_records(user, exam.exam_type)
+    if exam.is_public:
+        stats.exam_results(exam)
+    request_achievement_signal.send(sender='AnswerSheet', user=user.pk,
+                                    score=score, exam_type=exam.exam_type)
+
+
 def _finish(request, exam, sheet):
     if not sheet.is_finished:
         if not sheet.is_tested or not sheet.answer_set.exists():
             return HttpResponseBadRequest('尚未開始作答或試卷沒有題目。')
-        User.objects.select_for_update().get(pk=request.user.pk)
-        score = testmanager.calculate_score(exam.pk, sheet)
-        stats = IntegrateTestResults()
-        stats.score_records(request.user, exam.exam_type)
-        if exam.is_public:
-            stats.exam_results(exam)
-        request_achievement_signal.send(sender='AnswerSheet', user=request.user.pk,
-                                        score=score, exam_type=exam.exam_type)
+        grade_locked(exam, sheet, request.user)
         messages.success(request, '已完成交卷。')
     return redirect('testee_score_list', exam_type=exam.exam_type)
 
@@ -574,6 +590,8 @@ def _start(request, exam):
     exam.is_started = True
     exam.save()
     TestPaper.objects.filter(pk=exam.testpaper_id).update(is_used=True)
+    if not sheet.is_tested:
+        attempts.capture(sheet)
     sheet.is_tested = True
     sheet.save(update_fields=['is_tested'])
     return redirect('testee_answering', exam_id=exam.pk, answer_id=first.pk)
@@ -592,11 +610,15 @@ class AnsweringView(View, OnlineUserStat):
             return redirect('testee_score_list', exam_type=exam.exam_type)
         if not sheet.is_tested:
             raise Http404
+        if request.GET.get('clock') == '1':
+            return JsonResponse({'remaining': remaining_ms(exam)})
         if not _open(exam):
             return redirect('testee_exam_list', exam_type=exam.exam_type)
         answer = get_object_or_404(sheet.answer_set, pk=answer_id)
+        choices = attempts.options(attempts.snapshot(sheet), answer, answer.question, display=True)
         return dict(exam=exam, answer=answer, selected_answer=answer, answer_sheet=sheet,
-                    answers=sheet.answer_set.all(), answer_count=sheet.answer_set.filter(selected=-1).count(),
+                    display_options=choices, remaining_ms=remaining_ms(exam),
+                    answers=sheet.answer_set.order_by('pk'), answer_count=sheet.answer_set.filter(selected=-1).count(),
                     deadline=exam.finish_time.isoformat() if exam.finish_time else '')
 
     @transaction.atomic
@@ -614,10 +636,22 @@ class AnsweringView(View, OnlineUserStat):
             exam.refresh_from_db(fields=['is_started', 'finish_time'])
         answer = get_object_or_404(sheet.answer_set, pk=answer_id)
         selected = request.POST.get('answer_' + str(answer_id))
-        if selected not in {str(i+1) for i in range(answer.question.choice_set.count())}:
+        choices = attempts.options(attempts.snapshot(sheet), answer, answer.question)
+        if selected not in {str(i+1) for i in range(len(choices))}:
             return HttpResponseBadRequest('選項無效。')
         if not _open(exam):
             return HttpResponseBadRequest('目前不在作答時間內。')
+        autosave = request.POST.get('autosave') == '1'
+        expected = request.POST.get('expected')
+        if (autosave or expected is not None) and str(answer.selected) not in (expected, selected):
+            if autosave:
+                return JsonResponse({'conflict': True}, status=409)
+            messages.warning(request, '答案已在其他頁變更，請確認後重試。')
+            return redirect('testee_answering', exam_id=exam.pk, answer_id=answer.pk)
+        if autosave:
+            answer.selected = int(selected)
+            answer.save(update_fields=['selected'])
+            return JsonResponse({'saved': answer.selected, 'remaining': remaining_ms(exam)})
         target = request.POST.get('next_answer_id')
         following = None
         if target:

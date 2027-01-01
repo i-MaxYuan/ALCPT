@@ -12,8 +12,6 @@
     const currentAnswerId = String(page.dataset.answerId || '');
     const submitUrl = page.dataset.submitUrl || '';
     const skippedStorageKey = `alcpt-skipped-${page.dataset.examId || 'exam'}-${page.dataset.answerSheetId || 'sheet'}`;
-    const deadlineValue = page.dataset.deadline || '';
-    const durationSeconds = Number.parseInt(page.dataset.durationSeconds || '', 10);
     const headerClock = document.getElementById('answering-header-clock');
     const pauseModal = document.getElementById('pause-modal');
     const submitModal = document.getElementById('submit-modal');
@@ -43,10 +41,84 @@
         link.classList.toggle('is-marked', !answered && skippedAnswerIds.has(link.dataset.answerId));
     });
     persistMarks();
-    const parsedDeadline = deadlineValue ? Date.parse(deadlineValue) : Number.NaN;
-    let remainingSeconds = Number.isFinite(parsedDeadline)
-        ? Math.max(0, Math.floor((parsedDeadline - Date.now()) / 1000))
-        : (Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : null);
+    const status = document.getElementById('save-status');
+    const timed = Boolean(page.dataset.deadline);
+    let deadline = timed ? performance.now() + Number(page.dataset.remainingMs) : null;
+    let remainingSeconds = timed ? Math.ceil(Number(page.dataset.remainingMs) / 1000) : null;
+    let lastSync = -1;
+    let stored = selectedInput.value || '-1';
+    let saving = null;
+    let conflict = false;
+
+    // Use elapsed time only. Late responses must not replace a newer clock sample.
+    function syncTime(ms, started) {
+        if (!timed || !Number.isFinite(ms) || started < lastSync) return;
+        lastSync = started;
+        deadline = performance.now() + ms;
+    }
+
+    async function refreshClock() {
+        if (!timed || submitting) return;
+        const started = performance.now();
+        try {
+            const response = await fetch(form.action + '?clock=1', {cache: 'no-store'});
+            if (response.ok && !response.redirected) syncTime((await response.json()).remaining, started);
+        } catch {
+            // Keep counting from the last server sample while offline.
+        }
+    }
+
+    async function saveChanges() {
+        while (selectedInput.value !== stored) {
+            const value = selectedInput.value;
+            const body = new FormData(form);
+            body.set('autosave', '1');
+            body.set('expected', stored);
+            status.textContent = '儲存中…';
+            const started = performance.now();
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 8000);
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST', body, signal: controller.signal, keepalive: true,
+                });
+                if (response.status === 409) {
+                    conflict = true;
+                    status.textContent = '答案已在其他頁變更，請重新整理';
+                    return;
+                }
+                if (!response.ok || response.redirected) throw new Error();
+                const data = await response.json();
+                if (String(data.saved) !== value) throw new Error();
+                stored = value;
+                syncTime(data.remaining, started);
+                const link = questionLinks[getCurrentIndex()];
+                if (link) {
+                    link.dataset.selected = value;
+                    link.classList.add('is-answered');
+                }
+                status.textContent = '已儲存';
+            } catch {
+                status.textContent = '未確認儲存，請重選或換題重試';
+                return;
+            } finally {
+                clearTimeout(timeout);
+            }
+        }
+    }
+
+    function saveSelection() {
+        if (submitting || conflict || saving || !selectedInput.value) return;
+        if (stored === selectedInput.value) {
+            status.textContent = '已儲存';
+            return;
+        }
+        saving = saveChanges().finally(() => { saving = null; });
+    }
+    window.addEventListener('online', saveSelection);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshClock();
+    });
 
     function getCurrentIndex() {
         return questionLinks.findIndex((link) => link.dataset.answerId === currentAnswerId);
@@ -95,9 +167,10 @@
         if (secondsNode) secondsNode.textContent = seconds;
     }
 
-    function submitStoredAnswers() {
+    async function submitStoredAnswers() {
         if (submitUrl && !submitting) {
             submitting = true;
+            await saving;
             const submit = document.getElementById('post-action');
             submit.action = submitUrl;
             submit.submit();
@@ -108,10 +181,10 @@
         clearInterval(timerHandle);
         renderClock();
         if (remainingSeconds === null) return;
+        refreshClock();
+        window.setInterval(refreshClock, 30000);
         timerHandle = window.setInterval(() => {
-            remainingSeconds = Number.isFinite(parsedDeadline)
-                ? Math.ceil((parsedDeadline - Date.now()) / 1000)
-                : remainingSeconds - 1;
+            remainingSeconds = Math.ceil((deadline - performance.now()) / 1000);
             renderClock();
             if (remainingSeconds <= 0) {
                 clearInterval(timerHandle);
@@ -121,7 +194,9 @@
     }
 
     function setSelectedOption(value) {
+        if (submitting || conflict) return;
         selectedInput.value = value;
+        saveSelection();
         const currentLink = questionLinks[getCurrentIndex()];
         if (currentLink) {
             currentLink.classList.remove('is-marked');
@@ -135,10 +210,20 @@
         });
     }
 
-    function submitSelection(nextLink, finishAfter) {
+    async function submitSelection(nextLink, finishAfter) {
         if (!form || submitting) return;
         submitting = true;
 
+        await saving;
+        if (timed && performance.now() >= deadline) {
+            submitting = false;
+            return submitStoredAnswers();
+        }
+        if (conflict) {
+            window.location.reload();
+            return;
+        }
+        document.getElementById('expected-answer').value = stored;
         nextAnswerInput.value = nextLink ? nextLink.dataset.answerId : '';
         finishAfterInput.value = finishAfter ? '1' : '';
         form.submit();

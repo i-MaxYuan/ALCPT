@@ -4,11 +4,11 @@
 {% block before_content %}{% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}?v=20261221-1" />
+<link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}?v=20270101-7" />
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ static('/javascript/testee/answering.js') }}?v=20261221-1"></script>
+<script src="{{ static('/javascript/testee/answering.js') }}?v=20270101-7"></script>
 {% endblock %}
 
 {% block content %}
@@ -18,6 +18,7 @@
       data-answer-sheet-id="{{ answer_sheet.id }}"
       data-submit-url="{{ url('submit_answersheet', args=[exam.id]) }}"
       data-duration-seconds="{{ duration_seconds|default(0) }}"
+      data-remaining-ms="{{ remaining_ms if remaining_ms is not none else '' }}"
       data-deadline="{% if deadline is not none %}{{ deadline }}{% endif %}">
     <div class="answering-workspace">
         <aside id="answering-question-sidebar" class="answering-question-sidebar" aria-label="題數">
@@ -45,6 +46,7 @@
 
         <section class="answering-main">
             <div class="answering-toolbar">
+                <span id="save-status" role="status" aria-live="polite"></span>
                 <button id="pause-answering" class="pause-answering" type="button">
                     <i class="fas fa-pause" aria-hidden="true"></i>暫時離開
                 </button>
@@ -59,6 +61,7 @@
                 <form id="answer-form" action="{{ url('testee_answering', args=[exam.id, answer.id]) }}" method="post">
                     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
                     <input type="hidden" id="selected-answer" name="answer_{{ answer.id }}" value="{% if answer.selected != -1 %}{{ answer.selected }}{% endif %}" />
+                    <input type="hidden" id="expected-answer" name="expected" value="{{ answer.selected }}" />
                     <input type="hidden" id="next-answer-id" name="next_answer_id" value="" />
                     <input type="hidden" id="finish-after" name="finish_after" value="" />
 
@@ -80,7 +83,7 @@
                     {% endif %}
 
                     <div id="answer-options" class="answer-options" role="radiogroup" aria-label="答案選項">
-                        {% for option in answer.question.choice_set.all() %}
+                        {% for option in display_options %}
                         <button type="button"
                                 class="answer-option{% if loop.index == answer.selected %} is-selected{% endif %}"
                                 data-answer-value="{{ loop.index }}"
@@ -116,7 +119,7 @@
     <div class="answering-modal-dialog">
         <div class="answering-modal-icon" aria-hidden="true"><i class="fas fa-mug-hot"></i></div>
         <h2 id="pause-modal-title">暫時離開</h2>
-        <p>有時限的測驗仍會繼續倒數。換題或交卷時才會儲存選項。</p>
+        <p>有時限的測驗仍會繼續倒數。選擇後會自動儲存，請確認已顯示「已儲存」。</p>
         <div class="answering-modal-actions">
             <button id="resume-answering" class="answering-modal-button answering-modal-continue" type="button">繼續作答</button>
             <button id="pause-submit" class="answering-modal-button answering-modal-confirm" type="button">交卷</button>

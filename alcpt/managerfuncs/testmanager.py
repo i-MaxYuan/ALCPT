@@ -5,6 +5,7 @@ from collections import Counter
 from django.db.models import Avg
 from django.utils import timezone
 
+from alcpt import attempts
 from alcpt.definitions import QuestionTypeCounts
 from alcpt.models import AnswerSheet, Exam, Question, TestPaper, User
 
@@ -13,10 +14,12 @@ def create_testpaper(name: str, created_by: User, is_testpaper: int):
     return TestPaper.objects.create(name=name, created_by=created_by, is_testpaper=is_testpaper)
 
 
-def random_select(types_counts: list, difficulty=0):
+def random_select(types_counts: list, difficulty=0, *, candidates=None):
     """Draw only requested types, retaining the exam's section order."""
     pools = {kind: [] for kind, count in enumerate(types_counts, start=1) if count > 0}
-    candidates = Question.objects.ready_for_use().filter(q_type__in=list(pools))
+    if candidates is None:
+        candidates = Question.objects.all()
+    candidates = candidates.ready_for_use().filter(q_type__in=list(pools))
     if difficulty:
         candidates = candidates.filter(difficulty=difficulty)
     for question in candidates.order_by():
@@ -81,12 +84,13 @@ def calculate_score(exam_id: int, answer_sheet: AnswerSheet):
     questions = {q.pk: q for q in Question.objects.select_for_update().filter(
         pk__in=[a.question_id for a in answers]).order_by('pk').prefetch_related('choice_set')}
     score = 0
+    items = attempts.snapshot(answer_sheet)
     changed = []
     for answer in answers:
         question = questions[answer.question_id]
-        choice = question.choice_at(answer.selected)
-        if choice is not None:
-            correct = int(choice.is_answer)
+        choices = attempts.options(items, answer, question)
+        if 1 <= answer.selected <= len(choices):
+            correct = int(choices[answer.selected - 1].is_answer)
             score += correct
             question.q_correct_time += correct
             question.q_time += 1
