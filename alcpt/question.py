@@ -310,6 +310,8 @@ class QuestionCreate(View,OnlineUserStat):
             audio = request.FILES.get('question_file')
             if not audio:
                 return HttpResponseBadRequest('請上傳聽力音檔。')
+            if not audio.size:
+                return HttpResponseBadRequest('聽力音檔是空檔，請選擇有內容的 MP3 後重新上傳。')
             if settings.RENDER_EPHEMERAL_MEDIA:
                 return HttpResponse(STORAGE_UNAVAILABLE, status=503, content_type='text/plain; charset=utf-8')
             question = tboperator.create_listening_question(audio, q_type, request.user, difficulty)

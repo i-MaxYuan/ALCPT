@@ -126,7 +126,9 @@ backup_files/
 # Runtime files, database exports and private credentials
 /*.sql
 *.dump
-/media/question_files/
+/media/question_files/*
+# Restored course recording from the original question bank.
+!/media/question_files/question_174.mp3
 /media/photos/*
 !/media/photos/default_badge.png
 !/media/photos/default_trophy.png

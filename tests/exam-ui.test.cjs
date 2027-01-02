@@ -18,6 +18,40 @@ function setup() {
     return {node, document, window};
 }
 
+test('return to the list waits for the server and keeps an unconfirmed edit on screen', async () => {
+    const {node, document, window} = setup();
+    const visits = [];
+    window.location = {assign(url) { visits.push(url); }};
+    node('page').dataset = {answerId:'1'};
+    node('question').dataset = {answerId:'1'};
+    node('return-to-list').dataset.url = '/testee/exam/list/4';
+    node('pause-answering').focus = () => {};
+    document.body = node('body');
+    document.querySelector = () => node('page');
+    document.querySelectorAll = selector => selector === '.answer-option' ? [] : [node('question')];
+    let respond;
+    const fetch = () => new Promise(resolve => { respond = resolve; });
+    vm.runInNewContext(readFileSync('static/javascript/testee/answering.js','utf8'), {
+        document, window, FormData: class extends Map { constructor() { super(); } },
+        fetch, performance:{now:()=>0},
+        AbortController, setTimeout, clearTimeout, clearInterval,
+    });
+    node('selected-answer').value = '2';
+    const leave = node('return-to-list');
+    const failed = leave.click();
+    assert.equal(leave.disabled, true);
+    assert.deepEqual(visits, []);
+    respond({ok:false});
+    await failed;
+    assert.deepEqual(visits, []);
+    assert.match(node('save-status').textContent, /未確認儲存/);
+    const retry = leave.click();
+    assert.deepEqual(visits, []);
+    respond({ok:true, json:async()=>({saved:2})});
+    await retry;
+    assert.deepEqual(visits, ['/testee/exam/list/4']);
+});
+
 test('fast reselection is serialized and deadline settles only acknowledged choices', async () => {
     const {node, document, window} = setup();
     const calls = [], submitted = [];

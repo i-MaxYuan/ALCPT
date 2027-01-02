@@ -24,6 +24,11 @@ from .test_exam_workflows import ExamWorkflowTests
 
 
 class StaticFileTests(SimpleTestCase):
+    def test_bundled_recordings_have_content(self):
+        folder = Path(settings.BASE_DIR) / 'media' / 'question_files'
+        self.assertTrue((folder / 'question_174.mp3').is_file())
+        self.assertEqual([f.name for f in folder.glob('*.mp3') if f.stat().st_size == 0], [])
+
     def test_static_paths_have_one_source(self):
         sources = {}
         for finder in finders.get_finders():
@@ -59,6 +64,18 @@ class DocumentTests(TransactionTestCase):
 
 
 class UploadTests(ExamWorkflowTests):
+    def test_empty_audio_rejected_before_creating_a_draft_or_writing_a_file(self):
+        storage = Question._meta.get_field('q_file').storage
+        with patch.object(storage, 'save') as save:
+            response = self.client.post(reverse('question_create', args=['listening']), {
+                'question_type': '1', 'question_difficulty': '1',
+                'choice1': 'A', 'choice2': 'B', 'choice3': 'C', 'choice4': 'D',
+                'question_file': SimpleUploadedFile('empty.mp3', b'', content_type='audio/mpeg'),
+            })
+        self.assertContains(response, '空檔', status_code=400)
+        self.assertFalse(Question.objects.exists())
+        save.assert_not_called()
+
     def test_audio_audit_reports_missing_and_empty_files_without_changing_questions(self):
         storage = Question._meta.get_field('q_file').storage
         self.question(q_type=1)

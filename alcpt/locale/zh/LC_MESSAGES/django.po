@@ -1892,11 +1892,11 @@ msgstr "更換相片"
 msgid "Check icon represents valid testpaper."
 msgstr "勾選圖示表示試卷已啟用。"
 
-msgid "Choose 'continue', you can modify answers."
-msgstr "選擇「繼續」可修改答案。"
+msgid "Continue opens your saved practice without stopping the timer."
+msgstr "選「繼續」可接著作答，限時練習仍會倒數。"
 
-msgid "Choose 'settle', this practice end and get a score."
-msgstr "選擇「結算」會結束練習並計算成績。"
+msgid "Confirming submission ends the practice and grades only saved answers."
+msgstr "確認「交卷」後練習結束，只計算已儲存的答案。"
 
 msgid "Choose Achievement"
 msgstr "選擇成就"
@@ -2018,8 +2018,23 @@ msgstr "隱藏密碼"
 msgid "Home"
 msgstr "首頁"
 
-msgid "If finish this practice, you can choose 'continue' or 'settle'."
-msgstr "練習結束後，可選擇「繼續」或「結算」。"
+msgid "After the deadline you can only grade saved answers."
+msgstr "練習逾時後只能結算已儲存的答案。"
+
+msgid "Submit practice"
+msgstr "交卷"
+
+msgid "Submit this practice? Only saved answers will be graded. You cannot change your answers afterwards."
+msgstr "確定要交卷嗎？只會計算已儲存的答案，交卷後無法再修改。"
+
+msgid "Grade saved answers"
+msgstr "結算已儲存答案"
+
+msgid "Expired"
+msgstr "已截止"
+
+msgid "Return to list"
+msgstr "返回清單"
 
 msgid "If the word have any errors, you can click "
 msgstr "若單字有誤，可點選"

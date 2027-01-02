@@ -160,6 +160,8 @@ body.answering-mode .main-navbar .navbar-nav { justify-content: flex-end; }
 .answering-modal-actions { display: flex; justify-content: center; gap: clamp(1.1rem, 10vw, 7rem); margin-top: 1.7rem; }
 .answering-modal-button { min-width: 10.5rem; padding: .9rem 1.1rem; background: #fff; border: 4px solid #dca8eb; border-radius: 1.2rem; font-size: 1.2rem; }
 .answering-modal-confirm { border-color: #8092f1; }
+#pause-modal .answering-modal-actions { gap: .75rem; flex-wrap: wrap; }
+#pause-modal .answering-modal-button { flex: 1 1 7rem; min-width: 0; }
 .answering-modal-button:hover, .answering-modal-button:focus-visible { background: #f8f9fb; }
 #unanswered-submit-modal .answering-modal-dialog { width: min(100%, 540px); padding: clamp(2rem, 6vw, 4rem) 1.5rem 2.1rem; }
 body.answering-paused .answering-page { filter: blur(4px); }

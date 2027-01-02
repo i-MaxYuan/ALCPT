@@ -1,10 +1,12 @@
-from datetime import timedelta
-from io import BytesIO
+from datetime import datetime, timedelta, timezone as dt_timezone
+from io import BytesIO, StringIO
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.messages import get_messages
 from django.contrib.sessions.models import Session
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command, CommandError
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
@@ -20,6 +22,50 @@ from .models import (
 )
 from .test_exam_workflows import ExamWorkflowTests
 from .testee import request_achievement_signal
+
+
+class StudentGradeTests(SimpleTestCase):
+    def test_default_follows_taipei_new_year_without_restarting(self):
+        before = datetime(2026, 12, 31, 15, 59, tzinfo=dt_timezone.utc)
+        with timezone.override('UTC'), patch('django.utils.timezone.now') as now:
+            now.return_value = before
+            earlier = Student()
+            self.assertEqual(earlier.grade, 115)
+            now.return_value = before + timedelta(minutes=1)
+            self.assertEqual(Student().grade, 116)
+            self.assertEqual(earlier.grade, 115)
+            self.assertEqual(Student(grade=111).grade, 111)
+
+
+class DeploymentMigrationTests(SimpleTestCase):
+    @patch('alcpt.management.commands.prepare_attempts.MigrationExecutor')
+    def test_only_reviewed_forward_migrations_run_on_startup(self, factory):
+        executor = factory.return_value
+        attempts = ('alcpt', '0032_exam_attempt')
+        grade = ('alcpt', '0033_alter_student_grade')
+        for applied, expected in (([], [attempts, grade]), ([attempts], [grade]), ([attempts, grade], [])):
+            with self.subTest(applied=applied):
+                executor.reset_mock()
+                executor.loader.applied_migrations = set(applied)
+                plan = [(SimpleNamespace(app_label=app, name=name), False) for app, name in expected]
+                executor.migration_plan.return_value = plan
+                call_command('prepare_attempts', stdout=StringIO())
+                if expected:
+                    executor.migrate.assert_called_once_with([grade], plan=plan)
+                else:
+                    executor.migration_plan.assert_not_called()
+                    executor.migrate.assert_not_called()
+
+    @patch('alcpt.management.commands.prepare_attempts.MigrationExecutor')
+    def test_rejects_rollback_or_unexpected_schema_change(self, factory):
+        executor = factory.return_value
+        executor.loader.applied_migrations = {('alcpt', '0032_exam_attempt')}
+        for name, backwards in [('0033_alter_student_grade', True), ('0031_merge_audit_and_chat', False)]:
+            with self.subTest(name=name, backwards=backwards):
+                executor.migration_plan.return_value = [(SimpleNamespace(app_label='alcpt', name=name), backwards)]
+                with self.assertRaisesMessage(CommandError, 'Unexpected migration plan'):
+                    call_command('prepare_attempts')
+                executor.migrate.assert_not_called()
 
 
 class QuestionImportTests(ExamWorkflowTests):

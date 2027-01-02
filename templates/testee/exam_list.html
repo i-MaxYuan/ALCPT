@@ -22,17 +22,17 @@
         <div class="container">
         <ul class="nav nav-tabs list-page-tabs" id="newTab" role="tablist">
             <li class="nav-item">
-                <a class="nav-link activate" id="exam-list-tab" href="{{url ('testee_exam_list', args=[3])}}">{{trans("Practice")}}</a>
+                            <a class="nav-link{% if exam_type != '1' %} active{% endif %}" id="practice-tab" href="{{ url('testee_exam_list', args=[3]) }}">{{ trans("Practice") }}</a>
                
             </li>
             <li class="nav-item">
-                <a class="nav-link activate" id="exam-list-tab" href="{{url ('testee_exam_list', args=[1])}}">{{trans("Exam")}}</a>
+                            <a class="nav-link{% if exam_type == '1' %} active{% endif %}" id="exam-tab" href="{{ url('testee_exam_list', args=[1]) }}">{{ trans("Exam") }}</a>
                 
             </li>
         </ul>
 
         <div class="tab-content" id="tabContent">
-            <div class="tab-pane fade show active" id="practice" role="tabpanel" aria-labelledby="practice-tab">
+            <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="{{ 'exam-tab' if exam_type == '1' else 'practice-tab' }}">
                 <div class="container">
                     <div class="row justify-content-center">
                         <div class="col-md-12">
@@ -73,7 +73,7 @@
                                                     {% endif %}
                                                 </button>
                                                 {% elif exam.started_by_me %}
-                                                <button type="submit" form="post-action" class="btn btn-primary list-page-action-button" formaction="{{ url('submit_answersheet', args=[exam.id]) }}"><i class="fas fa-check" aria-hidden="true"></i>結算已儲存答案</button>
+                                                <button type="submit" form="post-action" class="btn btn-primary list-page-action-button" formaction="{{ url('submit_answersheet', args=[exam.id]) }}"><i class="fas fa-check" aria-hidden="true"></i>{{ trans("Grade saved answers") }}</button>
                                                 {% else %}
                                                 <button type="button" class="btn btn-success" disabled>
                                                     <i class="fas fa-check-circle" aria-hidden="true"></i>
@@ -113,13 +113,13 @@
                                                                         <p>{{trans("Click the start button, practice will start.")}}</p>
                                                                     </li>
                                                                     <li>
-                                                                        <p>{{trans("If finish this practice, you can choose 'continue' or 'settle'.")}}</p>
+                                                                        <p>{{ trans("Continue opens your saved practice without stopping the timer.") }}</p>
                                                                     </li>
                                                                     <li>
-                                                                        <p>{{trans("Choose 'continue', you can modify answers.")}}</p>
+                                                                        <p>{{ trans("Confirming submission ends the practice and grades only saved answers.") }}</p>
                                                                     </li>
                                                                     <li>
-                                                                        <p>{{trans("Choose 'settle', this practice end and get a score.")}}</p>
+                                                                        <p>{{ trans("After the deadline you can only grade saved answers.") }}</p>
                                                                     </li>
                                                                 </ul>
                                                             </div>
@@ -142,24 +142,30 @@
                                                 {{ exam.exam_type|readable_exam_type }}
                                             </td>
                                             <td class="text-center" data-title="{{ trans('Other') }}">
-                                                {% if not exam.finished_by_me %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_practice', args=[exam.id]) }}" class="btn btn-primary list-page-action-button" onclick="event.stopPropagation();">
-                                                    <i class="fas fa-play" aria-hidden="true"></i>
+                                                {% if exam.finished_by_me %}
+                                                    <span class="list-page-status is-success">{{ trans("Finished") }}</span>
+                                                {% elif exam.finish_time and exam.finish_time <= now %}
                                                     {% if exam.started_by_me %}
-                                                    {{trans("Continue")}}
+                                                    <button type="submit" form="post-action" formaction="{{ url('testee_settle_exam', args=[exam.id]) }}" class="btn btn-primary list-page-action-button">
+                                                        <i class="fas fa-check" aria-hidden="true"></i> {{ trans("Grade saved answers") }}
+                                                    </button>
                                                     {% else %}
-                                                    {{trans("Start")}}
+                                                    <span class="list-page-status is-muted">{{ trans("Expired") }}</span>
                                                     {% endif %}
-                                                </button>
-                                                <form method="post" action="{{ url('testee_settle_exam', args=[exam.id]) }}">
-                                                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-                                                <button class="btn btn-danger list-page-action-button" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ trans("Continue") }}</button>
-                                                </form>
                                                 {% else %}
-                                                <button type="button" class="btn btn-success" disabled>
-                                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                                    {{trans("Finished")}}
-                                                </button>
+                                                    <button type="submit" form="post-action" formaction="{{ url('testee_start_practice', args=[exam.id]) }}" class="btn btn-primary list-page-action-button">
+                                                        <i class="fas fa-play" aria-hidden="true"></i> {{ trans("Continue") if exam.started_by_me else trans("Start") }}
+                                                    </button>
+                                                    {% if exam.started_by_me %}
+                                                    <form class="d-inline" method="post" action="{{ url('testee_settle_exam', args=[exam.id]) }}"
+                                                          data-confirm="{{ trans('Submit this practice? Only saved answers will be graded. You cannot change your answers afterwards.') }}"
+                                                          onsubmit="return confirm(this.dataset.confirm)">
+                                                        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                                                        <button class="btn btn-danger list-page-action-button" type="submit">
+                                                            <i class="fas fa-check" aria-hidden="true"></i> {{ trans("Submit practice") }}
+                                                        </button>
+                                                    </form>
+                                                    {% endif %}
                                                 {% endif %}
 
                                             </td>
@@ -173,64 +179,6 @@
                                 </table>
                             </div>
                             {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="tab-pane fade" id="exam" role="tabpanel" aria-labelledby="exam-tab">
-                <div class="container">
-                    <div class="row justify-content-center">
-                        <div class="col-md-12">
-                            <div class="table-responsive-md">
-                                <table class="table list-page-table table-hover table-striped table-bordered table-mc-light-blue">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th scope="col" class="text-center">{{trans("Name")}}</th>
-                                            <th scope="col" class="text-center">{{trans("Type")}}</th>
-                                            <th scope="col" class="text-center">{{trans("Start Time")}}</th>
-                                            <th scope="col" class="text-center">{{trans("Duration")}}</th>
-                                            <th scope="col" class="text-center">{{trans("Other")}}</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {% for exam in examList %}
-                                        <tr>
-                                            <td class="text-center" data-label="{{ trans('Name') }}">{{ exam }}</td>
-                                            <td class="text-center" data-label="{{ trans('Type') }}">
-                                                {{ exam.exam_type|readable_exam_type }}
-                                            </td>
-                                            <td class="text-center" data-label="{{ trans('Start Time') }}">
-                                                
-                                            </td>
-                                            <td class="text-center" data-label="{{ trans('Duration') }}">{{ exam.duration }} min.</td>
-                                            <td class="text-center" data-label="{{ trans('Other') }}">
-                                                {% if not exam.finished_by_me %}
-                                                <button type="submit" form="post-action" formaction="{{ url('testee_start_exam', args=[exam.id]) }}" class="btn btn-primary list-page-action-button" onclick="event.stopPropagation();">
-                                                    <i class="fas fa-play" aria-hidden="true"></i>
-                                                    {% if exam.started_by_me %}
-                                                    {{trans("Continue")}}
-                                                    {% else %}
-                                                    {{trans("Start")}}
-                                                    {% endif %}
-                                                </button>
-                                                {% else %}
-                                                <button type="button" class="btn btn-success" disabled>
-                                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                                    {{trans("Finished")}}
-                                                </button>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% else %}
-                                        <tr>
-                                            <td class="text-center" colspan="5">{{trans("No Data")}}</td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
                         </div>
                     </div>
                 </div>

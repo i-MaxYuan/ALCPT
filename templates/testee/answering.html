@@ -4,11 +4,11 @@
 {% block before_content %}{% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}?v=20270101-7" />
+<link rel="stylesheet" type="text/css" href="{{ static('/css/testee/answering.css') }}?v=20270101-8" />
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ static('/javascript/testee/answering.js') }}?v=20270101-7"></script>
+<script src="{{ static('/javascript/testee/answering.js') }}?v=20270101-8"></script>
 {% endblock %}
 
 {% block content %}
@@ -122,6 +122,8 @@
         <p>有時限的測驗仍會繼續倒數。選擇後會自動儲存，請確認已顯示「已儲存」。</p>
         <div class="answering-modal-actions">
             <button id="resume-answering" class="answering-modal-button answering-modal-continue" type="button">繼續作答</button>
+            <button id="return-to-list" class="answering-modal-button" type="button"
+                    data-url="{{ url('testee_exam_list', args=[1 if exam.is_public else exam.exam_type]) }}">{{ trans("Return to list") }}</button>
             <button id="pause-submit" class="answering-modal-button answering-modal-confirm" type="button">交卷</button>
         </div>
     </div>

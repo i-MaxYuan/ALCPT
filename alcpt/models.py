@@ -1,8 +1,9 @@
-import time, datetime, json, ast
+import datetime, json, ast
 
 from django.db import connection, models
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from simple_history.models import HistoricalRecords
 
@@ -220,6 +221,11 @@ class Squadron(models.Model):
         return self.name
 
 
+def current_roc_year():
+    """Use the site's calendar year when a student is created, including after New Year."""
+    return timezone.localdate(timezone=timezone.get_default_timezone()).year - 1911
+
+
 # 學生
 # stu_id: student's registration id
 # user: student is related to the user
@@ -231,7 +237,7 @@ class Student(models.Model):
     stu_id = models.CharField(max_length=50, unique=True)
     user = models.OneToOneField("User", on_delete=models.CASCADE, related_name="student")
     department = models.ForeignKey("Department", on_delete=models.PROTECT, blank=True, null=True)
-    grade = models.PositiveSmallIntegerField(default=time.localtime().tm_year - 1911)
+    grade = models.PositiveSmallIntegerField(default=current_roc_year)
     squadron = models.ForeignKey("Squadron", on_delete=models.PROTECT, blank=True, null=True)
 
     def get_ID(self):

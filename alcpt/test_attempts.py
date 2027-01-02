@@ -34,6 +34,42 @@ class AttemptTests(ExamWorkflowTests):
     def expire(self):
         Exam.objects.filter(pk=self.exam.pk).update(finish_time=timezone.now()-timedelta(seconds=1))
 
+    def test_practice_actions_follow_the_individual_sheet(self):
+        listing = reverse('testee_exam_list', args=[4])
+        settle = reverse('testee_settle_exam', args=[self.exam.pk])
+        other = Exam.objects.create(name='Not started', created_by=self.student, exam_type=4,
+                                    testpaper=self.exam.testpaper)
+        response = self.client.get(listing)
+        self.assertContains(response, reverse('testee_start_practice', args=[other.pk]))
+        self.assertNotContains(response, reverse('testee_settle_exam', args=[other.pk]))
+        self.assertContains(response, self.start, count=1)
+        buttons = ' '.join(response.content.decode().split())
+        self.assertEqual(buttons.count('</i> 繼續 </button>'), 1)
+        self.assertContains(response, f'action="{settle}"', count=1)
+        self.assertContains(response, 'data-confirm="確定要交卷嗎？')
+        self.assertContains(response, 'onsubmit="return confirm(this.dataset.confirm)"')
+        self.assertIn('</i> 交卷 </button>', buttons)
+        self.assertNotContains(response, reverse('testee_start_exam', args=[self.exam.pk]))
+        self.assertContains(self.client.get(self.url), f'data-url="{listing}"')
+        self.sheet.refresh_from_db()
+        self.assertFalse(self.sheet.is_finished)
+
+    def test_expired_practice_only_offers_settlement_then_no_action(self):
+        listing = reverse('testee_exam_list', args=[4])
+        settle = reverse('testee_settle_exam', args=[self.exam.pk])
+        self.save(2)
+        self.expire()
+        response = self.client.get(listing)
+        self.assertNotContains(response, self.start)
+        self.assertContains(response, f'formaction="{settle}"')
+        self.assertContains(response, '結算已儲存答案')
+        self.client.post(settle)
+        self.sheet.refresh_from_db()
+        self.assertEqual(self.sheet.score, 100)
+        response = self.client.get(listing)
+        self.assertNotContains(response, settle)
+        self.assertNotContains(response, self.start)
+
     def test_autosave_reselection_conflicts_and_server_deadline(self):
         self.assertEqual(self.save(2).json()['saved'], 2)
         self.assertEqual(self.save(2).status_code, 200)

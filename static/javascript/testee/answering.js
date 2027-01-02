@@ -302,6 +302,21 @@
 
     function openPauseModal() { showModal(pauseModal); }
     function resumeAnswering() { hideModal(pauseModal); document.getElementById('pause-answering').focus(); }
+    async function returnToList() {
+        if (submitting || this.disabled) return;
+        this.disabled = true;
+        saveSelection();
+        await saving;
+        this.disabled = false;
+        if (submitting || pauseModal.classList.contains('is-hidden')) return;
+        if (timed && performance.now() >= deadline) return submitStoredAnswers();
+        if (conflict || (selectedInput.value && selectedInput.value !== stored)) {
+            // Keep the answer visible with the save error instead of losing the edit.
+            resumeAnswering();
+            return;
+        }
+        window.location.assign(this.dataset.url);
+    }
     function openSubmitModal() {
         if (pauseModal) pauseModal.classList.add('is-hidden');
         if (getUnansweredCount() > 0) showModal(unansweredSubmitModal);
@@ -332,6 +347,7 @@
     document.getElementById('later-answer').addEventListener('click', markLater);
     document.getElementById('pause-answering').addEventListener('click', openPauseModal);
     document.getElementById('resume-answering').addEventListener('click', resumeAnswering);
+    document.getElementById('return-to-list').addEventListener('click', returnToList);
     document.getElementById('pause-submit').addEventListener('click', openSubmitModal);
     document.getElementById('submit-answer').addEventListener('click', openSubmitModal);
     document.getElementById('cancel-submit').addEventListener('click', cancelSubmit);
